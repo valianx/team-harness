@@ -13,6 +13,46 @@ import (
 	"time"
 )
 
+func TestRetiredClaudeInvocationPreservesInstallation(t *testing.T) {
+	const guard = "TH_TEST_RETIRED_CLAUDE_INVOCATION"
+	if os.Getenv(guard) == "1" {
+		os.Args = []string{"install"}
+		main()
+		os.Exit(0)
+	}
+	if os.Getenv(guard) == "force" {
+		os.Args = []string{"install", "--force"}
+		main()
+		os.Exit(0)
+	}
+	for _, invocation := range []string{"1", "force"} {
+		t.Run(invocation, func(t *testing.T) {
+			directory := t.TempDir()
+			claudeRoot := filepath.Join(directory, ".claude")
+			if err := os.Mkdir(claudeRoot, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			for _, path := range []string{filepath.Join(directory, ".claude.json"), filepath.Join(claudeRoot, ".team-harness.json")} {
+				if err := os.WriteFile(path, []byte(`{"operator":"retained"}`), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			before := snapshotFiles(t, directory)
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			command := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestRetiredClaudeInvocationPreservesInstallation$")
+			command.Env = append(os.Environ(), guard+"="+invocation, "HOME="+directory, "USERPROFILE="+directory, "MEMORY_MCP_URL=", "CONTEXT7_API_KEY=")
+			output, err := command.CombinedOutput()
+			if err != nil || !strings.Contains(string(output), "/plugin install th") {
+				t.Fatalf("retired invocation should return marketplace guidance: err=%v output=%s", err, output)
+			}
+			if !reflect.DeepEqual(before, snapshotFiles(t, directory)) {
+				t.Error("retired invocation changed the installation")
+			}
+		})
+	}
+}
+
 func TestLifecycleHelpPreservesInstallation(t *testing.T) {
 	const guard = "TH_TEST_LIFECYCLE_HELP_ARGS"
 	if raw := os.Getenv(guard); raw != "" {
