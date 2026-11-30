@@ -97,11 +97,9 @@ Setup explicitly changes defaults; an existing effort is not migrated by that ch
 
 ## Installer file overwrite behavior
 
-Agents, skills, and hooks in `~/.claude/` are canonical bytes from this repo. Direct edits to those files are not a supported customization path — they are replaced on every install. The installer:
-
-- Skips files whose hash matches the embedded source (unchanged files are not re-written).
-- Backs up `~/.claude.json` before every merge.
-- Presents a Keep/Change preservation menu for operator-specific identity (`mcpServers.memory` URL/bearer, context7 API key) — these are never silently clobbered.
+The native installer previews managed-file changes, skips matching hashes and
+records ownership for later updates and removal. The selected native runtime
+owns its package lifecycle and settings.
 
 ## Native runtime settings
 
