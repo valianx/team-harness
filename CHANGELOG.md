@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.60.2] - 2026-11-30
+
+### Fixed
+
+- Keep routine activation diagnostics out of update messages while retaining session reload and actionable errors.
+
 ## [3.60.1] - 2026-11-30
 
 ### Changed

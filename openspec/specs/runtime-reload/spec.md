@@ -88,9 +88,8 @@ approval or failed update SHALL NOT trigger activation of an unverified target.
 Across Claude Code, Codex, OpenCode and Pi, the ordinary update response SHALL report
 the version and actual installation outcome without routine restart or reconnect
 commentary, including negative assurances and hypothetical advice. Activation
-observations SHALL remain distinct in retained diagnostic evidence. The response
-SHALL briefly disclose unsupported current-session reload or unverified activation;
-missing host controls alone SHALL NOT add a restart caveat or imply full activation. Explicit
+observations SHALL remain distinct in retained diagnostic evidence. Missing host
+controls or observations alone SHALL appear only in those diagnostics. Explicit
 reload or diagnostic requests SHALL still receive the detailed activation result.
 Every successful update, including current-version verification on any OS, SHALL
 include one native reload reminder for other open sessions without requiring
@@ -107,7 +106,7 @@ ordinary summaries SHALL NOT include conditional reconnect boilerplate.
 
 #### Scenario: Update succeeds with incomplete activation visibility
 - **WHEN** installation converges but the host exposes no control to inspect part of live activation
-- **THEN** the update response states the installed version, outcome and unverified activation without restart or reconnect commentary, while diagnostic evidence retains the component details without claiming it active
+- **THEN** update attempts the available refreshes, reports the installed version and outcome, and retains missing activation evidence only in diagnostics
 
 #### Scenario: Installation is already current
 - **WHEN** update verifies the current version, including an equal-version run

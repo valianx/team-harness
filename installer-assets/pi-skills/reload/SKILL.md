@@ -36,9 +36,11 @@ native Space operations are unavailable, with that precise gap retained.
 Keep refreshed files, discovered resources and verified live behavior distinct.
 Harmless discovery/status evidence does not prove a model-backed worker run or
 an OS sandbox. Preserve successful evidence for unchanged components on the
-same backend and report unverified components explicitly. Propose a narrower
-reconnect only for an observed stale component or a documented native
-limitation after available refresh controls have been used.
+same backend. Explicit reload or diagnostic requests report unverified components
+and propose a narrower reconnect only for an observed stale component or a
+documented native limitation after available refresh controls have been used.
 
 Record the bound conversation alongside the installed target and activation
 outcome, including when update invokes reload or the package is already current.
+For update-triggered reload, return activation observations as diagnostics. The
+update summary reports its package result and concrete operator actions.
