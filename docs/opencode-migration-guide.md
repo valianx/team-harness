@@ -22,7 +22,7 @@ own adapter.
 
 ### Agents and commands
 
-**Emit-time frontmatter delta.** The body content of agent and command files requires no modification. The migration applies a frontmatter transformation at emit time, driven by the Item 1 adapter descriptor — not by hand-editing each file. The transform covers:
+**Emit-time frontmatter delta.** `opencodeRuntimeTransform` in `cmd/install/transform.go` projects canonical agent and command frontmatter during installation. The transform covers:
 
 - **Tool permissions:** omitted from general installed agents and commands so the host's native policy remains authoritative. `reviewer`, `pr-review-qa`, `pr-review-security`, and `reviewer-consolidator` instead receive `"*": deny` plus read/glob/grep allows.
 - **Mode:** add explicit `mode` field if absent.
@@ -61,19 +61,10 @@ The following table shows where each converted asset type lands after migration:
 
 ### Installer mechanism
 
-The installer mechanism is the roadmap's **Item 2** design (two-layer install manifest + ownership ledger + `plan`/`apply` split + clean uninstall) running on the **Item 3** single data-home resolver (`TEAM_HARNESS_DATA_HOME`). Per **Decision B (LOCKED)**, the installer is the repurposed single-binary Go installer (`cmd/install/`), which the roadmap already reserves as the opencode agents installer. This guide does not re-specify the Item 2 or Item 3 contracts — refer to `docs/opencode-distribution-roadmap.md` for the full mechanism.
-
-### Install-path options
-
-Three options are available for placing assets on the target harness:
-
-1. **Dedicated installer binary (implemented — Decision B).** The Go installer (`cmd/install/`) places the file-based assets and merges `opencode.json` while preserving operator-owned keys.
-
-2. **Native npm plugin referenced from `opencode.json` `plugins`.** The target harness can load a published npm package as a plugin. This option can serve the TS hook plugins but cannot place the file-based agents, commands, skills, or rules — it is insufficient on its own for a full harness install.
-
-3. **Hybrid: installer for file-based assets + npm package for hooks.** The installer materializes the file-based assets; the TS hook plugins are distributed as a published npm package and referenced in `opencode.json`. This option adds value once the hook plugins exist as a publishable artifact. Recommended as a complement to option 1 at that stage.
-
-**Current implementation:** option 1 without OpenCode hook plugins.
+The Go installer uses a two-layer manifest and ownership ledger with separate
+`plan`, `apply`, `update` and `uninstall` operations. See the
+[installer reference](./opencode-distribution-roadmap.md) for its ownership and
+data-home contracts.
 
 ### Uninstall
 

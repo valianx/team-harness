@@ -87,10 +87,7 @@ func (p *claudeCodePlacer) Place(src []byte, templatedDest string, kind string) 
 	return concreteDest, nil
 }
 
-// SettingsDocPath returns ~/.claude/.team-harness.json — the document holding
-// ledger-owned configKeys. This is the same path as manifestPath() in
-// manifest.go (claudeDir + manifestFilename), verified as the correct target
-// for the two-config-file uninstall model.
+// SettingsDocPath returns the document holding ledger-owned configuration keys.
 func (p *claudeCodePlacer) SettingsDocPath() string {
 	return filepath.Join(p.configRoot, manifestFilename)
 }

@@ -355,7 +355,6 @@ try {
   await syncSharedPipelineAssets({ check: true, rootDir: pipelineProjectionFixture });
   for (const targetRoot of [
     "plugins/team-harness/skills/pipeline",
-    "installer-assets/opencode-skills/pipeline",
   ]) {
     assert.equal(
       await readFile(join(pipelineProjectionFixture, targetRoot, "openspec-policy.json"), "utf8"),

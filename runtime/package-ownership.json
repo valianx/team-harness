@@ -3,14 +3,15 @@
   "kind": "team_harness_package_ownership",
   "packages": {
     "claude": [
-      "plugins/team-harness/.claude-plugin",
-      "plugins/team-harness/agents",
-      "plugins/team-harness/hooks",
-      "plugins/team-harness/skills"
+      ".claude-plugin",
+      "agents",
+      "hooks",
+      "skills"
     ],
     "codex": [
       "plugins/team-harness/.codex-plugin",
-      "plugins/team-harness/hooks",
+      "plugins/team-harness/agents",
+      "plugins/team-harness/docs",
       "plugins/team-harness/skills"
     ],
     "go-installer": [

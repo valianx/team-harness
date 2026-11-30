@@ -550,38 +550,6 @@ func agentToolsToOpencodePermission(toolsStr string) orderedPermission {
 	return perm
 }
 
-func commandAllowedToolsToPermissionAllow(allowedTools interface{}) []string {
-	if allowedTools == nil {
-		return []string{}
-	}
-	switch v := allowedTools.(type) {
-	case []interface{}:
-		out := make([]string, 0, len(v))
-		for _, item := range v {
-			trimmed := strings.TrimSpace(fmt.Sprintf("%v", item))
-			if trimmed != "" {
-				out = append(out, trimmed)
-			}
-		}
-		return out
-	case string:
-		if strings.Contains(v, ",") {
-			return agentToolsToPermissionAllow(v)
-		}
-		// whitespace-separated
-		parts := strings.Fields(v)
-		out := make([]string, 0, len(parts))
-		for _, p := range parts {
-			if p != "" {
-				out = append(out, p)
-			}
-		}
-		return out
-	default:
-		return []string{}
-	}
-}
-
 // ---------------------------------------------------------------------------
 // Security gates (SEC-DR-4)
 // ---------------------------------------------------------------------------

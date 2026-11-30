@@ -132,7 +132,7 @@ function parseSiteVersion(site, source, label) {
 }
 
 function isDistributedChange(file) {
-  if (file === "assets.go") return true;
+  if (file === "assets.go" || file === "asset_resources.go") return true;
   if (/^bin\/[^/]+\.(?:sh|ps1|cmd)$/.test(file)) return true;
   if (DISTRIBUTED_PREFIXES.some((prefix) => file.startsWith(prefix))) return true;
   return file.startsWith("cmd/install/") && !file.startsWith("cmd/install/testdata/") && !file.endsWith("_test.go");

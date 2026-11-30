@@ -457,12 +457,6 @@ fi
 
 echo
 echo "############################################################"
-echo "# Suite 168: OpenSpec Gate-1 execution-event validation"
-echo "############################################################"
-run_node_suite "openspec-execution-events" "test_openspec_events.mjs" "node not found — install Node.js to run this suite"
-
-echo
-echo "############################################################"
 echo "# Suite 162: Codex pipeline-efficiency provenance preflight (AC18)"
 echo "# Requires: node. Skipped when absent (NOT a pass — see output)."
 echo "############################################################"

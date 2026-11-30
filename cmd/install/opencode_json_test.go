@@ -187,9 +187,7 @@ func TestRegisterOpencodeMCP_EnvRef_WritesEnvRefs(t *testing.T) {
 // AC-6: tokenModeLiteral produces literal bearer + key
 // ---------------------------------------------------------------------------
 
-// TestBuildOpencodeMemoryEntry_Literal verifies that tokenModeLiteral produces
-// "Bearer <token>" in the Authorization header (AC-6 / plan pattern mirrors
-// buildMemoryEntry in claude_json.go).
+// TestBuildOpencodeMemoryEntry_Literal verifies the explicit literal-token header.
 func TestBuildOpencodeMemoryEntry_Literal(t *testing.T) {
 	secrets := opencodeMCPSecrets{MemoryBearer: "tok", Context7Key: "key"}
 	entry := buildOpencodeMemoryEntry("https://mcp.example.com/mcp", tokenModeLiteral, secrets)

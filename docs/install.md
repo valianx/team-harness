@@ -111,7 +111,8 @@ go run ./cmd/install apply --runtime opencode --scope global
 the native Claude marketplace path; pass `apply`, `plan`, `update`, or
 `uninstall` with `--runtime opencode|codex` for a native engine. The
 `//go:embed` directive snapshots `agents/`, `skills/`, and `hooks/` at compile
-time, so the binary reflects your working tree exactly. The bootstrap scripts
+time, including shared resources from canonical skills, so a clean checkout builds
+a self-contained binary. The bootstrap scripts
 always download the released binary — they do not use the local clone.
 
 ---

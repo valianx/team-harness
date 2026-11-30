@@ -93,11 +93,10 @@ forbidden without exception.
 |---|---|
 | **KEEP** | Doc comments on every exported type, const, function, and package. Full sentence, begins with the element name (Go `godoc` convention). WHY-comments on non-obvious invariants. Cross-file provenance (`// Source of truth: …`). |
 | **CUT** | WHAT-comments on unexported bodies where well-named identifiers already express the intent. Session/issue-reference cruft. Commented-out code. |
-| **EXCEPTION — never strip** | A non-obvious cross-file invariant contract, bounded to the block that states it, not the file's entire comment surface — e.g. the `modes.go` `lowCostMatrix` invariants block and its provenance header (verified at test time by `TestLowCostMatrixInvariants`), or the `preservation.go` clobber-avoidance comments. Background on `modes.go`'s current status: `docs/lifecycle.md § Installer identity`. |
+| **EXCEPTION — never strip** | A non-obvious cross-file invariant contract, bounded to the block that states it — e.g. `ComputePlan`'s explanation that hashing and writing use the same transformed bytes, preserving idempotency across `plan.go` and `apply.go`. |
 
-**Exemplar:** `cmd/install/modes.go:16` — `// ModeStandard is the default: agent files are
-copied byte-identical.` A one-line doc comment per exported identifier is the authoring model;
-the adjacent invariants block is the bounded EXCEPTION above, not the general pattern to copy.
+**Exemplar:** `cmd/install/plan.go` — `// PlannedFile is a file action in the computed diff.`
+Use a one-line doc comment when it fully describes the exported identifier.
 
 ### 5b. Runtime assets — retained Claude context/observation
 

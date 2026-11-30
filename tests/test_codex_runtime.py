@@ -127,7 +127,6 @@ def check_config_and_manifests() -> None:
 
     manifests = [
         ROOT / ".claude-plugin/plugin.json",
-        ROOT / "plugins/team-harness/.claude-plugin/plugin.json",
         ROOT / "plugins/team-harness/.codex-plugin/plugin.json",
     ]
     versions = set()

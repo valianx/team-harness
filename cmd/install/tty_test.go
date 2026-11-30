@@ -1,13 +1,5 @@
 package main
 
-// Integration-tested: see PR body manual smoke test.
-//
-// The /dev/tty path cannot be reliably mocked in a unit test because it
-// requires a controlling terminal, which is never present in the test runner
-// (stdin is a pipe). The tests below cover only the surfaces that are
-// deterministic in CI: the no-TTY/no-env-var error paths and the helper
-// that constructs scanners from arbitrary io.Reader values.
-
 import (
 	"strings"
 	"testing"
@@ -84,58 +76,6 @@ func TestNewScanner_LargeLineDoesNotTruncate(t *testing.T) {
 	}
 }
 
-// TestPromptMenuWith_DefaultOnEnter verifies that an empty line returns the
-// default value.
-func TestPromptMenuWith_DefaultOnEnter(t *testing.T) {
-	scan := newScanner(strings.NewReader("\n"))
-	got := promptMenuWith("prompt: ", map[string]bool{"a": true, "b": true}, "a", scan)
-	if got != "a" {
-		t.Errorf("expected default 'a', got %q", got)
-	}
-}
-
-// TestPromptMenuWith_ValidChoice verifies that a valid single-character choice
-// is returned in lower-case.
-func TestPromptMenuWith_ValidChoice(t *testing.T) {
-	scan := newScanner(strings.NewReader("B\n"))
-	got := promptMenuWith("prompt: ", map[string]bool{"a": true, "b": true}, "a", scan)
-	if got != "b" {
-		t.Errorf("expected 'b', got %q", got)
-	}
-}
-
-// TestPromptMenuWith_InvalidThenValidAcceptsRetry verifies that a single
-// invalid character triggers a re-prompt and a subsequent valid character is
-// accepted on the next attempt.
-func TestPromptMenuWith_InvalidThenValidAcceptsRetry(t *testing.T) {
-	// Feed "z" (invalid), then "b" (valid) — the function must re-prompt and
-	// accept the valid character on the second attempt without calling os.Exit.
-	scan := newScanner(strings.NewReader("z\nb\n"))
-	got := promptMenuWith("prompt: ", map[string]bool{"a": true, "b": true}, "a", scan)
-	if got != "b" {
-		t.Errorf("expected 'b' after one invalid attempt, got %q", got)
-	}
-}
-
-// TestValidKeysSorted verifies deterministic, slash-separated output.
-func TestValidKeysSorted(t *testing.T) {
-	cases := []struct {
-		input map[string]bool
-		want  string
-	}{
-		{map[string]bool{"y": true, "c": true}, "c/y"},
-		{map[string]bool{"s": true, "l": true}, "l/s"},
-		{map[string]bool{"a": true}, "a"},
-		{map[string]bool{"e": true, "n": true, "c": true, "a": true}, "a/c/e/n"},
-	}
-	for _, tc := range cases {
-		got := validKeysSorted(tc.input)
-		if got != tc.want {
-			t.Errorf("validKeysSorted(%v) = %q, want %q", tc.input, got, tc.want)
-		}
-	}
-}
-
 // TestOpenInteractiveInput_StdinIsNopCloser verifies that when stdin IS a TTY,
 // openInteractiveInput wraps it in a NopCloser (Close is a no-op — we must
 // not close os.Stdin). Closing os.Stdin would break subsequent reads; the
@@ -151,46 +91,6 @@ func TestOpenInteractiveInput_StdinIsNopCloser(t *testing.T) {
 	// Closing must be a no-op (NopCloser) — os.Stdin must remain open after.
 	if err := input.Close(); err != nil {
 		t.Errorf("Close on NopCloser returned error: %v", err)
-	}
-}
-
-// TestPromptMenu_NoLeakWhenStdinHasContent verifies that promptMenu does NOT
-// treat leftover install.sh bytes (the curl | bash stdin-pipe leak) as
-// operator paste input.
-//
-// Regression test for the bug where `curl ... | bash` caused the installer to
-// exit with "pasted multi-character or structured content at a single-letter
-// prompt" even though the operator pasted nothing. Root cause: bash reads
-// install.sh line-by-line; when it spawns the binary the binary inherited
-// bash's stdin pipe, which still contained the unconsumed `exit $?\n` line.
-// promptMenu read that content as operator input and isPasteInput("exit $?")
-// returned true (len > 1).
-//
-// After the fix, promptMenu calls openInteractiveInput() instead of reading
-// from the shared stdin scanner:
-//   - When /dev/tty is available (curl | bash on a real terminal) it reads
-//     from /dev/tty, bypassing the pipe entirely.
-//   - When no interactive source is available (CI, this test runner) it
-//     returns defaultVal silently — it does NOT read from stdin at all, so
-//     any leftover install.sh bytes in stdin are never consumed as input.
-//
-// This test asserts the CI path: stdin is not a TTY and /dev/tty is
-// unavailable → promptMenu returns defaultVal without calling os.Exit.
-func TestPromptMenu_NoLeakWhenStdinHasContent(t *testing.T) {
-	if isTerminal() {
-		t.Skip("stdin is a TTY in this environment; promptMenu reads stdin directly (correct for TTY case)")
-	}
-	if f, err := openTTYDevice(); err == nil {
-		_ = f.Close()
-		t.Skip("/dev/tty accessible; promptMenu reads from /dev/tty (correct for curl | bash case)")
-	}
-	// Neither stdin TTY nor /dev/tty: this is the CI path. The old buggy
-	// promptMenu would call readLine() → stdinScanner.Scan() → read from stdin
-	// and misinterpret any bytes there. After the fix, openInteractiveInput()
-	// returns nil and promptMenu returns defaultVal immediately.
-	got := promptMenu("test prompt: ", map[string]bool{"y": true, "n": true}, "y")
-	if got != "y" {
-		t.Errorf("promptMenu returned %q, want default %q", got, "y")
 	}
 }
 

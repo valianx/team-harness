@@ -136,9 +136,7 @@ func collectOpencodeSetupInteractive(cand *importCandidate, importSource string)
 	// JSON snippet. Extract URL + bearer via the existing snippet reader (inside
 	// the interactive gate, safe after form.Run()).
 	if data.configureMCP && strings.HasPrefix(strings.TrimSpace(data.memoryURL), "{") {
-		tuiData := &tuiFormData{memURL: data.memoryURL, memBearer: ""}
-		handleJSONSnippetFallback(tuiData)
-		data.memoryURL = tuiData.memURL
+		data.memoryURL = handleJSONSnippetFallback(data.memoryURL)
 		// Bearer from snippet is discarded — secret values are never persisted
 		// (SEC-OC-R1). Only the URL is retained for registerOpencodeMCPFromValues.
 	}
@@ -240,9 +238,7 @@ func collectOpencodeSetupInteractivePreFilled(cand *importCandidate, importSourc
 	}
 
 	if data.configureMCP && strings.HasPrefix(strings.TrimSpace(data.memoryURL), "{") {
-		tuiData := &tuiFormData{memURL: data.memoryURL, memBearer: ""}
-		handleJSONSnippetFallback(tuiData)
-		data.memoryURL = tuiData.memURL
+		data.memoryURL = handleJSONSnippetFallback(data.memoryURL)
 	}
 
 	return buildOpencodeSetupValues(data)

@@ -269,8 +269,7 @@ func registerOpencodeMCP(memURL, context7URL, docPath string, mode tokenMode, se
 // URL is written literally (not a secret).
 //
 // On tokenModeEnvRef (default): Authorization = "{env:MEMORY_MCP_BEARER}".
-// On tokenModeLiteral: Authorization = "Bearer <secrets.MemoryBearer>" —
-// mirrors buildMemoryEntry in claude_json.go (AC-6 / plan patterns).
+// On tokenModeLiteral: Authorization = "Bearer <secrets.MemoryBearer>".
 // Returns nil when url is empty.
 func buildOpencodeMemoryEntry(url string, mode tokenMode, secrets opencodeMCPSecrets) map[string]interface{} {
 	if url == "" {

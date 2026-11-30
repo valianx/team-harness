@@ -36,6 +36,5 @@ OpenCode owns permissions and approvals. Unknown manually installed adapters are
 not removed automatically; use the native guide for supported installations.
 
 The TypeScript source and committed `.cjs` bundles are kept in the repository
-so the Claude Code marketplace package works without a build step. The
-packaged `plugins/team-harness/hooks` copy mirrors the context and
-observability files.
+so the Claude Code marketplace package works without a build step. Its root
+manifest loads these hooks directly from `hooks/`.

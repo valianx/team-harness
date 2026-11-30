@@ -318,3 +318,4 @@ superseded unless a bullet explicitly records the current two-posture contract.
 - [pattern] Excalidraw corrections combine native geometry findings, focused captures and common-framing revision comparisons; visual judgment stays separate.
 - [decision] UI design consults Google's official Modern Web Guidance CLI for bounded technical decisions without vendoring its catalog or replacing Impeccable.
 - [decision] TH update maintains operator-selected dependencies with owner-scoped lifecycles and independent receipts.
+- [decision] Clean OpenCode builds embed shared skill resources once through a generated alias index while preserving installed paths.

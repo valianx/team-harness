@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.60.1] - 2026-11-30
+
+### Changed
+
+- Build OpenCode from shared skill resources while preserving the installed layout.
+
 ## [3.60.0] - 2026-11-21
 
 ### Added
