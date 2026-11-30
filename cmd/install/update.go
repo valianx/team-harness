@@ -250,9 +250,9 @@ func applyUpdateDiff(diff PlanDiff, cfgPath string, placer *opencodePlacer) {
 	// in runUpdateCommand, which would have exited non-zero on an invalid
 	// selection before applyUpdateDiff was ever called.
 
-	// Installation and activation are separate; reload verifies the live host.
+	// The operator activates the installed assets through the native reload.
 	fmt.Println()
-	fmt.Println("Asset files updated on disk. Use /th-reload to verify activation in this conversation.")
+	fmt.Println("Asset files updated on disk. Run /th-reload in your current session.")
 	fmt.Println("Remember to run /th-reload in other open OpenCode sessions before continuing with TH.")
 }
 
@@ -324,6 +324,6 @@ func printAlreadyCurrent(installedVersion string) {
 	fmt.Println("th update — already current")
 	fmt.Printf("  installed version   %s\n", installedVersion)
 	fmt.Printf("  latest version      %s\n", version)
-	fmt.Println("Session activation is unverified. Run /th-reload in your current session.")
+	fmt.Println("Run /th-reload in your current session.")
 	fmt.Println("Remember to run /th-reload in other open OpenCode sessions before continuing with TH.")
 }

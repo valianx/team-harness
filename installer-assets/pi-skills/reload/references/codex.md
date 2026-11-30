@@ -18,7 +18,7 @@ active host and supported by its installed protocol:
 
 Do not fabricate `codex plugin reload` or assume that every host exposes App
 Server requests as model tools. If a bound control is missing, refresh the
-remaining components and report that component as unverified (`partial`).
+remaining components and record the missing observation in the reload result (`partial`).
 Missing evidence is not a restart requirement. If actual hook execution remains
 stale after supported refreshes, explain the affected behavior and the specific
 remaining reconnect need. An old version string in a path alone

@@ -50,8 +50,9 @@ when the operator explicitly requests an OpenSpec, Superpowers, TEA, or quality-
 update. Unselected providers remain untouched; selected dependencies follow the maintenance pass above.
 For an explicit request, use the provider's official package, plugin, Skills CLI, or BMAD module
 lifecycle under native permissions; preserve its files and configuration. Report installed,
-discoverable and usable capability separately from active session and propose reload/restart only
-for a documented host limitation or observed stale activation.
+discoverable and usable capability from the provider's actual result. Keep session-activation
+observations in diagnostics and surface a reload action only for an observed problem that
+requires the operator's intervention.
 
 For `quality`/`quality-tools` without a concrete provider, list the selected objective/stack and
 ask which one to update; do not update every quality provider. Update only the chosen owner:
@@ -63,9 +64,9 @@ ask which one to update; do not update every quality provider. Update only the c
   `getsentry/skills` source/ref and native Codex discovery. Resolve the same-name TH skill by
   owner/source plus objective and never overwrite it.
 
-After updating, verify the command/skill and workspace output on the active host. A provider
-update does not itself require a session restart; report pending activation and the smallest
-documented reload/reconnect only if the host cannot activate the changed entry.
+After updating, check the command/skill and workspace output on the active host. Keep missing
+session visibility in diagnostics. Report a failed provider operation with its concrete recovery
+action when intervention is needed.
 
 ## Execution and sandbox contract
 
@@ -233,11 +234,11 @@ computer remotely does not establish activation in that computer's open conversa
 
 Keep the operator summary focused on the version, actual outcome and any concrete
 action. An ordinary successful update has no restart or reconnect commentary,
-including "no restart needed" or "reconnect only if needed". State briefly when
-current-session reload is unsupported or activation remains unverified; retain
-component details in diagnostics. Report actual failures or demonstrated
-activation problems with the affected component, impact and supported next step;
-do not turn an unknown observation into hypothetical advice.
+including "no restart needed" or "reconnect only if needed". Keep unavailable
+refresh controls, missing activation visibility and partial reload outcomes in
+diagnostics. Installation completion follows the convergence receipt. Report a
+reload problem only when an observed failure or stale component requires an
+operator action, identifying the affected component, impact and supported remedy.
 Keep `skipped-symlink-privilege` and `skipped-read-only` snapshot-alias statuses
 in the diagnostic record, not the ordinary operator summary. These optional
 omissions are not update failures or operator actions; actual failed bridge

@@ -49,20 +49,20 @@ nothing else.
 After the command exits, retain exactly one of the three TH states:
 
 - **already current** — no writes, no download.
-- **updated** — asset files were applied; activation is verified separately.
+- **updated** — asset files were applied.
 - **installed ahead** — the installed version is newer than the latest
   release; no action is possible until the next release ships.
 
 After `already current` or `updated`, load the native `reload` skill and execute
 its activation procedure for this conversation using its result contract for an
 update invocation. Retain activation diagnostics separately. The ordinary summary
-reports the version and outcome without restart/reconnect commentary or negative
-assurances. Briefly disclose unsupported reload or unverified activation, retaining
-component details in diagnostics. Include one reminder to run the native TH reload
+reports the version and outcome. Keep unavailable refresh controls and incomplete
+activation observations in diagnostics. Include one reminder to run the native TH reload
 in other open OpenCode sessions before continuing with TH, even when the reload
 skill cannot be loaded. Do not discover, switch to or reload those sessions.
-Surface actual failures and concrete operator actions with their impact and
-supported next step.
+Surface failed operations that need operator action with their impact and
+supported next step. Ordinary summaries omit activation-verification commentary
+and speculative restart/reconnect advice.
 Do not run reload after an updater failure or `installed ahead`.
 
 After `already current` or `updated`, validate the resulting installation at the

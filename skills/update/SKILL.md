@@ -88,7 +88,7 @@ Operators run this skill routinely; the value is a clean result, not a play-by-p
 - **The harness's activity indicator is the progress bar.** While the tool calls run, Claude Code shows its own running-command indicator; that is the progress signal. A skill cannot render an animated progress bar of its own, and must not simulate one with repeated text, percentage prints, or spinner characters. Rely on the harness indicator during execution and the single final report after it.
 - **Emit exactly one operator-facing message: the final report** (step 7), after all steps complete. There are two, and only two, exceptions: (1) an error that halts the flow (see Error handling) — report it immediately, then stop; (2) the **gated python3-install offer** in Step 6b. It is the sole inline consent step because it authorizes a system package action outside this repository's scope; it is exempt from the single-final-report rule for that reason, not a silent narration leak. No other step in this flow gets a third exception.
 - **The report is the product.** It must read like the output of a mature CLI tool: a titled status block with left-aligned labels and aligned values, neutral declarative voice, no emoji, no celebration, no filler. Keep it scannable in a couple of seconds.
-- **Report the actual outcome.** Ordinary updates have no restart/reconnect commentary, including negative assurances and hypothetical advice. Briefly state pending native reload or unverified activation; keep component details in diagnostics. Report a failure or concrete operator action with its impact and supported next step.
+- **Report the actual outcome.** Give the version and native reload command. Keep activation checks in diagnostics. Report a failed operation or required action with its impact and next step.
 
 ---
 
@@ -542,7 +542,7 @@ Install python3 now for full coverage? [Y/n]
      managed blocks      <per-block outcome — examples: "in sync (2/2)", "orchestrator-dispatch-rule: updated; voice-rule: already current", "orchestrator-dispatch-rule: preserved (operator-edited); voice-rule: already current", "orchestrator-dispatch-rule: force-adopted; voice-rule: already current", "orchestrator-dispatch-rule: inserted; voice-rule: inserted">
      python3             <"available" | "WARN: absent — python-dependent skills degraded" | "installed — full coverage active" | "installed — unavailable on this session's PATH">
    ```
-   Closing line: `Next: /reload-plugins in this session to activate <Y>; activation is not verified.`
+   Closing line: `Run /reload-plugins in this session to activate <Y>.`
 
    **(b) Already current** (no download):
    ```
@@ -554,7 +554,7 @@ Install python3 now for full coverage? [Y/n]
      managed blocks      <e.g. "in sync (2/2)" or "orchestrator-dispatch-rule: updated; voice-rule: already current" or "orchestrator-dispatch-rule: preserved (operator-edited); voice-rule: already current">
      python3             <"available" | "WARN: absent — python-dependent skills degraded" | "installed — full coverage active" | "installed — unavailable on this session's PATH">
    ```
-   Closing line: `Next: /reload-plugins in this session; activation is not verified.`
+   Closing line: `Run /reload-plugins in this session.`
 
    **(c) Installed ahead** (installed > latest): use template (b) with the title `th update — installed ahead of catalog`, show both versions, and a closing line noting the catalog may not have propagated the latest release yet.
 

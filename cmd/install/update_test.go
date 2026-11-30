@@ -241,18 +241,21 @@ func TestApplyUpdateDiff_ReportsChangedOpenCodeWithoutRestartAdvice(t *testing.T
 	assertUpdateOutputHasNoSessionAdvice(t, "changed OpenCode update", output)
 }
 
-func TestPrintAlreadyCurrent_ReportsPendingActivationAndOtherSessions(t *testing.T) {
+func TestPrintAlreadyCurrent_ReportsVersionAndNativeReload(t *testing.T) {
 	output := captureUpdateStdout(t, func() { printAlreadyCurrent(version) })
 	assertOpenCodeUpdateReminder(t, output)
-	if !strings.Contains(output, "activation is unverified") || strings.Contains(output, "No action required") {
-		t.Fatalf("current installation must not imply current-session activation: %q", output)
-	}
 }
 
 func assertOpenCodeUpdateReminder(t *testing.T, output string) {
 	t.Helper()
+	if !strings.Contains(output, "Run /th-reload in your current session.") {
+		t.Fatalf("successful terminal update lost the current-session reload hint: %q", output)
+	}
 	if strings.Count(output, "Remember to run /th-reload in other open OpenCode sessions before continuing with TH.") != 1 {
 		t.Fatalf("successful terminal update must emit one other-session reminder: %q", output)
+	}
+	if regexp.MustCompile(`(?i)unverified|verify activation|could not verify|unable to verify`).MatchString(output) {
+		t.Fatalf("successful terminal update contains activation-verification commentary: %q", output)
 	}
 }
 
@@ -291,9 +294,6 @@ function Invoke-WebRequest {
 		t.Fatalf("PowerShell already-current fixture: %v: %s", err, output)
 	}
 	assertOpenCodeUpdateReminder(t, string(output))
-	if !strings.Contains(string(output), "activation is unverified") {
-		t.Fatalf("PowerShell bootstrap must not imply session activation: %s", output)
-	}
 }
 
 func assertUpdateOutputHasNoSessionAdvice(t *testing.T, label, output string) {

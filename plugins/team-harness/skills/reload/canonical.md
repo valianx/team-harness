@@ -90,10 +90,10 @@ For an explicit reload or diagnostic request, report in the operator's language:
 When update invokes reload, return these observations to the update flow as
 diagnostic evidence. The ordinary operator summary gives the installed version
 and actual update outcome. Omit routine restart/reconnect commentary, including
-negative assurances and hypothetical next steps. State briefly when current-session
-reload is unsupported or activation remains unverified; retain component details
-in diagnostics. Report a failed operation, observed stale component or actual
-operator action with its impact and supported remedy. A demonstrated
+negative assurances and hypothetical next steps. Keep unavailable controls,
+missing observations and partial verification in diagnostics. Report a failed
+operation, observed stale component or required operator action with its impact
+and supported remedy. A demonstrated
 reconnect need still follows the component-evidence contract above.
 
 An update-triggered reload covers only its bound conversation, on every supported

@@ -31,7 +31,7 @@ does not prove those were replaced. Require active-host skill and hook evidence
 where applicable, and leave unsupported observations unverified.
 
 Without host control, reread the active workflow from the verified native
-installation and report unverifiable components as `partial`; missing controls
+installation and record unverifiable components as `partial`; missing controls
 alone do not establish a need to recycle. After a supported reconnect, use
 OpenCode's native session continuation/history to reopen this conversation
 after reconnecting its backend; do not create a new session by default. Check the
