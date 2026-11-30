@@ -246,7 +246,11 @@ try {
   assert.equal(resolve(dirname(nestedProjection), nestedTarget), join(fixtureRoot, "installer-assets/opencode-skills/th-find-bugs/SKILL.md"));
   const codexRouting = await readFile(join(fixtureRoot, "plugins/team-harness/skills/full-audit/canonical.md"), "utf8");
   assert.equal(codexRouting.match(/\[local fixture\]\(([^)]+)\)/)?.[1], "../find-bugs/SKILL.md", "Codex retains its native owner name");
-  assert.deepEqual(await readFile(projectedResource), await readFile(resourceSource));
+  const sharedResources = join(fixtureRoot, "installer-assets/opencode-resources.json");
+  const resourceAlias = "cross-repo/references/fixture.bin";
+  const initialIndex = await readFile(sharedResources, "utf8");
+  assert.equal(JSON.parse(initialIndex)[resourceAlias], "skills/cross-repo/references/fixture.bin");
+  await assert.rejects(readFile(projectedResource), { code: "ENOENT" });
   const firstProjection = await readFile(projectedCanonical);
   const canonicalSource = join(fixtureRoot, "skills/cross-repo/SKILL.md");
   await writeFile(canonicalSource, `${await readFile(canonicalSource, "utf8")}\nSynthetic revision for projection testing.\n`);
@@ -254,7 +258,7 @@ try {
   await syncSkills({ rootDir: fixtureRoot });
   const refreshedProjection = await readFile(projectedCanonical);
   assert.notDeepEqual(refreshedProjection, firstProjection, "source updates must reach OpenCode");
-  assert.deepEqual(await readFile(projectedResource), await readFile(resourceSource), "source resources must reach OpenCode");
+  assert.equal(await readFile(sharedResources, "utf8"), initialIndex, "OpenCode keeps reading the canonical resource after updates");
   assert.deepEqual(await readFile(join(piRoot, "cross-repo/references/fixture.bin")), await readFile(resourceSource),
     "canonical resource changes reach Pi");
   await writeFile(projectedCanonical, firstProjection);

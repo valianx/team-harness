@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { syncClaudePackageAssets } from "../tools/codex-runtime/sync-skills.mjs";
+import { syncCodexPackageAssets } from "../tools/codex-runtime/sync-skills.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ownership = JSON.parse(await readFile(path.join(root, "runtime/package-ownership.json"), "utf8"));
@@ -27,8 +27,8 @@ assert.equal(marketplace.plugins.length, 1);
 assert.deepEqual(marketplace.plugins[0].source, { source: "github", repo: "valianx/team-harness" });
 
 for (const relative of [
-  "plugins/team-harness/.claude-plugin/plugin.json",
-  "plugins/team-harness/.claude-plugin/hooks.json",
+  ".claude-plugin/plugin.json",
+  ".claude-plugin/hooks.json",
   "plugins/team-harness/agents/ref-pipeline.md",
   "plugins/team-harness/skills/pipeline/SKILL.md",
   "skills/find-bugs/SKILL.md",
@@ -38,8 +38,8 @@ for (const relative of [
   "plugins/team-harness/skills/cloudflare-security/SKILL.md",
   "installer-assets/opencode-skills/cloudflare-security/SKILL.md",
   "installer-assets/pi-skills/cloudflare-security/SKILL.md",
-  "plugins/team-harness/hooks/run-ts-hook.sh",
-]) assert.ok((await readFile(path.join(root, relative))).length > 0, `missing curated Claude asset: ${relative}`);
+  "hooks/run-ts-hook.sh",
+]) assert.ok((await readFile(path.join(root, relative))).length > 0, `missing runtime asset: ${relative}`);
 
 const opencodeBugSkill = await readFile(path.join(root, "installer-assets/opencode-skills/th-find-bugs/SKILL.md"), "utf8");
 assert.match(opencodeBugSkill, /^---\r?\nname: th-find-bugs\r?\n/,
@@ -157,7 +157,7 @@ try {
   await writeFile(path.join(fixtureRoot, "runtime/schema/runtime-docs.json"), JSON.stringify({
     schema_version: 1, documents: ["agent-authoring.md"],
   }));
-  await syncClaudePackageAssets({ rootDir: fixtureRoot, check: false });
+  await syncCodexPackageAssets({ rootDir: fixtureRoot, check: false });
   assert.equal(await readFile(path.join(fixtureRoot, "plugins/team-harness/agents/fixture.md"), "utf8"), "TH owned fixture\n");
 
   const shipped = new Set();

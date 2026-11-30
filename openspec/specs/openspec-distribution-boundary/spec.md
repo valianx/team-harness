@@ -23,6 +23,10 @@ Every TH distribution path SHALL select artifacts from an explicit set of TH-own
 - **WHEN** the Go installer, Codex plugin, OpenCode bundle, Claude plugin, or another supported distribution is assembled
 - **THEN** only declared TH-owned roots are packaged and OpenSpec-generated project adapters are absent from the result
 
+#### Scenario: The OpenCode installer uses a shared skill resource
+- **WHEN** the Go installer is built directly from a clean checkout and applies the OpenCode plan
+- **THEN** a resource shared with a canonical Team Harness skill is installed at its projected path with the same bytes as the canonical resource
+
 #### Scenario: A generated OpenSpec file is committed to the source repository
 - **WHEN** a release is built from a Git tree that contains committed OpenSpec runtime adapters
 - **THEN** package assembly still excludes those files unless they are explicitly declared as an external dependency rather than a TH-owned skill

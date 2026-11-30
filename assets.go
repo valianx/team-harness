@@ -27,12 +27,15 @@ import (
 // runtime/schema/runtime-docs.json registry; other contributor docs are inert.
 //
 //go:embed all:agents skills hooks installer-assets all:.codex/agents runtime/schema/runtime-docs.json docs/*.md
+//go:embed installer-assets/opencode-resources.json
 var embeddedAssets embed.FS
+
+var installerAssets = withSharedOpenCodeResources(embeddedAssets)
 
 // FS returns the read-only embedded filesystem containing runtime assets.
 // Imported by the installer binary (cmd/install) as the canonical
 // byte source; the binary is fully self-contained and does not require a repo
 // clone at runtime.
 func FS() fs.FS {
-	return embeddedAssets
+	return installerAssets
 }

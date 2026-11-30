@@ -345,7 +345,7 @@ async function canonicalNames(rootDir) {
   return names.sort();
 }
 
-async function expectedProjection(rootDir, name, runtime) {
+async function expectedProjection(rootDir, name, runtime, aliases) {
   const sourceDir = join(rootDir, "skills", name);
   const sourceFiles = await walkFiles(sourceDir);
   const canonicalBytes = sourceFiles.get("SKILL.md");
@@ -360,9 +360,18 @@ async function expectedProjection(rootDir, name, runtime) {
   }
   for (const [rel, bytes] of sourceFiles) {
     if (rel === "SKILL.md" || rel === "agents/openai.yaml") continue;
-    expected.set(rel, runtime === "opencode" && rel.endsWith(".md")
+    const projected = runtime === "opencode" && rel.endsWith(".md")
       ? Buffer.from(projectSkillLinks(bytes.toString("utf8"), runtime))
-      : bytes);
+      : bytes;
+    // Preserve OpenCode's installed resource paths while embedding unchanged
+    // bytes once. Go's embed directory rules exclude dot and underscore paths.
+    if (runtime === "opencode" && projected.equals(bytes) &&
+        !rel.split("/").some(part => part.startsWith(".") || part.startsWith("_"))) {
+      const target = `${projectedSkillName(name, runtime)}/${rel}`;
+      aliases[target] = `skills/${name}/${rel}`;
+    } else {
+      expected.set(rel, projected);
+    }
   }
   return expected;
 }
@@ -393,11 +402,12 @@ async function syncProjection({ check, rootDir, names, runtime, targetRoot, over
   }
 
   let stale = false;
+  const aliases = {};
   for (const name of names) {
     if (overrides.has(name)) continue;
     const targetDir = join(targetRoot, projectedSkillName(name, runtime));
     if (runtime === "pi") await assertSafeDestinationPath(rootDir, targetDir, "directory");
-    const expected = await expectedProjection(rootDir, name, runtime);
+    const expected = await expectedProjection(rootDir, name, runtime, aliases);
     if (await projectionMatches(targetDir, expected)) continue;
     stale = true;
     if (check) {
@@ -433,6 +443,23 @@ async function syncProjection({ check, rootDir, names, runtime, targetRoot, over
     stale = true;
     if (check) process.stderr.write(`stale generated skill: ${entry.name}\n`);
     else await rm(targetDir, { recursive: true });
+  }
+
+  if (runtime === "opencode") {
+    const index = join(rootDir, "installer-assets/opencode-resources.json");
+    await assertSafeDestinationPath(rootDir, index, "file");
+    const expected = `${JSON.stringify(aliases, Object.keys(aliases).sort(), 2)}\n`;
+    let current;
+    try {
+      current = await readFile(index, "utf8");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    if (current !== expected) {
+      stale = true;
+      if (check) process.stderr.write("stale OpenCode shared resources index\n");
+      else await writeFile(index, expected);
+    }
   }
 
   if (check && stale) throw new Error(`${runtime} skill projections are stale`);
@@ -497,15 +524,10 @@ async function syncSetupAsset({ check, rootDir, name, executable, directory }) {
   if (check && stale) throw new Error("shared setup assets are stale");
 }
 
-function isOpenCodeScratchBundle(relativePath) {
-  return /^ts\/dist\/(?:opencode-plugin|[^/]+\.opencode)\.cjs$/.test(relativePath);
-}
-
-function isProjectedSourcePath(relativePath, files, allowlist, excluded = () => false) {
+function isProjectedSourcePath(relativePath, files, allowlist) {
   const prefix = `${relativePath}/`;
   for (const sourcePath of files.keys()) {
     if (allowlist !== null && !allowlist.has(sourcePath)) continue;
-    if (excluded(sourcePath)) continue;
     if (sourcePath === relativePath || sourcePath.startsWith(prefix)) return true;
   }
   return false;
@@ -517,18 +539,15 @@ async function assertSafeLinkRemoval(rootDir, target) {
   if (!stat.isSymbolicLink()) throw new Error(`refusing to remove non-symbolic-link package asset: ${target}`);
 }
 
-/** Synchronize curated Claude assets; check mode reports drift without writing. */
-export async function syncClaudePackageAssets({ check, rootDir }) {
+/** Synchronize Codex reference assets; check mode reports drift without writing. */
+export async function syncCodexPackageAssets({ check, rootDir }) {
   const documents = await runtimeDocuments(rootDir);
   const projections = [
-    [join(rootDir, ".claude-plugin"), join(rootDir, "plugins/team-harness/.claude-plugin"), new Set(["plugin.json", "hooks.json"])],
     [join(rootDir, "agents"), join(rootDir, "plugins/team-harness/agents"), null],
-    [join(rootDir, "hooks"), join(rootDir, "plugins/team-harness/hooks"), null],
     [join(rootDir, "docs"), join(rootDir, "plugins/team-harness/docs"), new Set(documents)],
   ];
   let stale = false;
   for (const [sourceRoot, targetRoot, allowlist] of projections) {
-    const hooks = sourceRoot === join(rootDir, "hooks");
     // These are repository-owned package projections. The explicit boundary
     // keeps cleanup inside each generated tree and rejects a redirected target
     // before either stale removal or synchronization can touch it.
@@ -536,30 +555,25 @@ export async function syncClaudePackageAssets({ check, rootDir }) {
     const files = await walkFiles(sourceRoot);
     for (const [relativePath, targetBytes] of await walkFiles(targetRoot, targetRoot, { symbolicLinks: "include" })) {
       const generatedPath = allowlist === null || allowlist.has(relativePath);
-      const scratchPath = hooks && isOpenCodeScratchBundle(relativePath);
       // A projection with an allowlist owns only those entries. Preserve
       // unrelated operator files that happen to share its package directory.
-      if (!generatedPath && !scratchPath) continue;
+      if (!generatedPath) continue;
       const symbolicLink = targetBytes === null;
       if (symbolicLink && isProjectedSourcePath(
         relativePath,
         files,
         allowlist,
-        hooks ? isOpenCodeScratchBundle : undefined,
       )) {
         // A current projection must never be allowed to redirect reads or
         // writes, including when the link is a directory ancestor.
         await assertSafeDestinationPath(rootDir, join(targetRoot, relativePath), "file");
       }
-      const presentInSource = files.has(relativePath) && generatedPath && !scratchPath;
+      const presentInSource = files.has(relativePath);
       if (presentInSource) continue;
       stale = true;
       const target = join(targetRoot, relativePath);
-      const reason = scratchPath
-        ? "packaged local scratch bundle"
-        : "stale Claude package asset missing canonical source";
       if (check) {
-        process.stderr.write(`${reason}: ${relative(rootDir, target)}\n`);
+        process.stderr.write(`stale Codex package asset missing canonical source: ${relative(rootDir, target)}\n`);
         continue;
       }
       if (symbolicLink) await assertSafeLinkRemoval(rootDir, target);
@@ -568,8 +582,6 @@ export async function syncClaudePackageAssets({ check, rootDir }) {
     }
     for (const [relativePath, expected] of files) {
       if (allowlist !== null && !allowlist.has(relativePath)) continue;
-      // OpenCode test bundles are local scratch output; the runtime ships raw TS.
-      if (hooks && isOpenCodeScratchBundle(relativePath)) continue;
       const source = join(sourceRoot, relativePath);
       const target = join(targetRoot, relativePath);
       const sourceMode = (await lstat(source)).mode & 0o777;
@@ -584,7 +596,7 @@ export async function syncClaudePackageAssets({ check, rootDir }) {
       if (current?.equals(expected) && currentMode === sourceMode) continue;
       stale = true;
       if (check) {
-        process.stderr.write(`stale Claude package asset: ${relative(rootDir, target)}\n`);
+        process.stderr.write(`stale Codex package asset: ${relative(rootDir, target)}\n`);
         continue;
       }
       await assertSafeDestinationPath(rootDir, target, "file");
@@ -593,7 +605,7 @@ export async function syncClaudePackageAssets({ check, rootDir }) {
       await chmod(target, sourceMode);
     }
   }
-  if (check && stale) throw new Error("Claude package assets are stale");
+  if (check && stale) throw new Error("Codex package assets are stale");
 }
 
 async function assertSafeDestinationPath(rootDir, target, leafKind) {
@@ -627,60 +639,32 @@ async function assertSafeDestinationPath(rootDir, target, leafKind) {
 }
 
 export async function syncSharedPipelineAssets({ check, rootDir }) {
-  const sourceRoot = join(rootDir, "skills/pipeline/scripts");
-  const targetRoots = [
-    join(rootDir, "plugins/team-harness/skills/pipeline/scripts"),
-    join(rootDir, "installer-assets/opencode-skills/pipeline/scripts"),
+  const sourceRoot = join(rootDir, "skills/pipeline");
+  const targetRoot = join(rootDir, "plugins/team-harness/skills/pipeline");
+  const resources = [
+    ...sharedPipelineScripts.map(name => join("scripts", name)),
+    ...sharedPipelinePolicies,
   ];
   let stale = false;
-  for (const name of sharedPipelineScripts) {
-    const source = join(sourceRoot, name);
-    const expected = await readFile(source);
-    for (const targetRoot of targetRoots) {
-      const target = join(targetRoot, name);
-      let current;
-      try {
-        await assertSafeDestinationPath(rootDir, target, "file");
-        current = await readFile(target);
-      } catch (error) {
-        if (error?.code !== "ENOENT") throw error;
-      }
-      if (current?.equals(expected)) continue;
-      stale = true;
-      if (check) {
-        process.stderr.write(`stale shared pipeline asset: ${relative(rootDir, target)}\n`);
-        continue;
-      }
-      await assertSafeDestinationPath(rootDir, targetRoot, "directory");
-      await mkdir(dirname(target), { recursive: true });
+  for (const name of resources) {
+    const expected = await readFile(join(sourceRoot, name));
+    const target = join(targetRoot, name);
+    let current;
+    try {
       await assertSafeDestinationPath(rootDir, target, "file");
-      await writeFile(target, expected);
+      current = await readFile(target);
+    } catch (error) {
+      if (error?.code !== "ENOENT") throw error;
     }
-  }
-  for (const name of sharedPipelinePolicies) {
-    const source = join(rootDir, "skills/pipeline", name);
-    const expected = await readFile(source);
-    for (const target of [
-      join(rootDir, "plugins/team-harness/skills/pipeline", name),
-      join(rootDir, "installer-assets/opencode-skills/pipeline", name),
-    ]) {
-      let current;
-      try {
-        await assertSafeDestinationPath(rootDir, target, "file");
-        current = await readFile(target);
-      } catch (error) {
-        if (error?.code !== "ENOENT") throw error;
-      }
-      if (current?.equals(expected)) continue;
-      stale = true;
-      if (check) {
-        process.stderr.write(`stale shared pipeline asset: ${relative(rootDir, target)}\n`);
-        continue;
-      }
-      await mkdir(dirname(target), { recursive: true });
-      await assertSafeDestinationPath(rootDir, target, "file");
-      await writeFile(target, expected);
+    if (current?.equals(expected)) continue;
+    stale = true;
+    if (check) {
+      process.stderr.write(`stale shared pipeline asset: ${relative(rootDir, target)}\n`);
+      continue;
     }
+    await mkdir(dirname(target), { recursive: true });
+    await assertSafeDestinationPath(rootDir, target, "file");
+    await writeFile(target, expected);
   }
   if (check && stale) throw new Error("shared pipeline assets are stale");
 }
@@ -714,7 +698,7 @@ export async function syncSkills({ check = false, rootDir = defaultRoot } = {}) 
   });
   await syncSharedSetupAssets({ check, rootDir });
   await syncSharedPipelineAssets({ check, rootDir });
-  await syncClaudePackageAssets({ check, rootDir });
+  await syncCodexPackageAssets({ check, rootDir });
   return { names, codexGenerated, opencodeGenerated, piGenerated };
 }
 

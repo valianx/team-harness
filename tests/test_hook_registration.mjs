@@ -43,6 +43,9 @@ assert.deepEqual(
 );
 
 for (const path of [
+  "plugins/team-harness/.claude-plugin/plugin.json",
+  "plugins/team-harness/.claude-plugin/hooks.json",
+  "plugins/team-harness/hooks/run-ts-hook.sh",
   "plugins/team-harness/hooks/hooks.json",
   "plugins/team-harness/hooks/run-codex-hook.sh",
   "tools/codex-runtime/sync-hooks.mjs",

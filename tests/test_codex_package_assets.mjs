@@ -1,16 +1,14 @@
 #!/usr/bin/env node
 
 import assert from "node:assert/strict";
-import { access, lstat, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { access, chmod, lstat, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
-import { syncClaudePackageAssets } from "../tools/codex-runtime/sync-skills.mjs";
+import { syncCodexPackageAssets } from "../tools/codex-runtime/sync-skills.mjs";
 
 const rootDir = await mkdtemp(join(tmpdir(), "th-package-assets-"));
-const shipped = ["ts/dist/session-start.cjs", "ts/entry/session-start.cc.ts"];
-const scratch = ["ts/dist/opencode-plugin.cjs", "ts/dist/session-enforcement.opencode.cjs"];
 
-async function assertCheckReportsEach(rootDir, relativePaths) {
+async function assertCheckReportsEach(relativePaths) {
   const writes = [];
   const originalWrite = process.stderr.write;
   process.stderr.write = (chunk) => {
@@ -18,174 +16,129 @@ async function assertCheckReportsEach(rootDir, relativePaths) {
     return true;
   };
   try {
-    await assert.rejects(syncClaudePackageAssets({ rootDir, check: true }), /assets are stale/);
+    await assert.rejects(syncCodexPackageAssets({ rootDir, check: true }), /assets are stale/);
   } finally {
     process.stderr.write = originalWrite;
   }
   const output = writes.join("");
   for (const relativePath of relativePaths) {
     const platformPath = relativePath.split("/").join(sep);
-    assert.equal(
-      output.includes(`plugins${sep}team-harness${sep}${platformPath}`),
-      true,
-      `check mode must report the specific stale asset: ${relativePath}`,
-    );
+    assert.equal(output.includes(`plugins${sep}team-harness${sep}${platformPath}`), true,
+      `check mode must report the specific stale asset: ${relativePath}`);
   }
 }
 
 try {
-  for (const directory of [".claude-plugin", "agents", "docs", "hooks/ts/dist", "hooks/ts/entry", "runtime/schema"]) {
+  for (const directory of [".claude-plugin", "agents/_shared", "docs", "hooks", "runtime/schema"]) {
     await mkdir(join(rootDir, directory), { recursive: true });
   }
-  for (const file of [...shipped, ...scratch]) {
-    await writeFile(join(rootDir, "hooks", file), `fixture:${file}\n`);
-  }
-  await writeFile(join(rootDir, ".claude-plugin", "plugin.json"), "retired plugin fixture\n");
-  await writeFile(join(rootDir, ".claude-plugin", "hooks.json"), "active hooks fixture\n");
-  await writeFile(join(rootDir, "agents", "retired-agent.md"), "retired agent fixture\n");
-  await writeFile(join(rootDir, "docs", "agent-authoring.md"), "retired doc fixture\n");
+  await writeFile(join(rootDir, ".claude-plugin/plugin.json"), "Claude manifest fixture\n");
+  await writeFile(join(rootDir, "hooks/run-ts-hook.sh"), "Claude hook fixture\n");
+  await writeFile(join(rootDir, "agents/retired-agent.md"), "retired agent fixture\n");
+  await writeFile(join(rootDir, "agents/_shared/context.md"), "shared agent context\n");
+  await writeFile(join(rootDir, "docs/agent-authoring.md"), "retired doc fixture\n");
   await writeFile(join(rootDir, "runtime/schema/runtime-docs.json"), JSON.stringify({
     schema_version: 1, documents: ["agent-authoring.md"],
   }));
 
-  await syncClaudePackageAssets({ rootDir, check: false });
-  for (const file of shipped) {
-    assert.equal(
-      await readFile(join(rootDir, "plugins/team-harness/hooks", file), "utf8"),
-      await readFile(join(rootDir, "hooks", file), "utf8"),
-      `distributed hook must remain synchronized: ${file}`,
-    );
+  await syncCodexPackageAssets({ rootDir, check: false });
+  const packageRoot = join(rootDir, "plugins/team-harness");
+  for (const relativePath of ["agents/retired-agent.md", "agents/_shared/context.md", "docs/agent-authoring.md"]) {
+    assert.equal(await readFile(join(packageRoot, relativePath), "utf8"),
+      await readFile(join(rootDir, relativePath), "utf8"));
   }
-  for (const file of scratch) {
-    await assert.rejects(access(join(rootDir, "plugins/team-harness/hooks", file)), { code: "ENOENT" });
-    assert.equal(await readFile(join(rootDir, "hooks", file), "utf8"), `fixture:${file}\n`);
-    await writeFile(join(rootDir, "hooks", file), "new local scratch output\n");
+  for (const relativePath of [".claude-plugin", "hooks"]) {
+    await assert.rejects(access(join(packageRoot, relativePath)), { code: "ENOENT" });
   }
-  await syncClaudePackageAssets({ rootDir, check: true });
+  await syncCodexPackageAssets({ rootDir, check: true });
 
-  // Every generated projection must report and remove a retired owned asset,
-  // while unowned files sharing an allowlisted projection root remain intact.
-  await rm(join(rootDir, ".claude-plugin", "plugin.json"));
-  await rm(join(rootDir, "agents", "retired-agent.md"));
-  await rm(join(rootDir, "docs", "agent-authoring.md"));
-  const unownedPlugin = join(rootDir, "plugins/team-harness/.claude-plugin/operator.json");
-  const unownedDoc = join(rootDir, "plugins/team-harness/docs/operator.md");
-  await writeFile(unownedPlugin, "preserve operator plugin file\n");
+  await rm(join(rootDir, "agents/retired-agent.md"));
+  await rm(join(rootDir, "docs/agent-authoring.md"));
+  const unownedDoc = join(packageRoot, "docs/operator.md");
   await writeFile(unownedDoc, "preserve operator doc file\n");
-  const retiredAssets = [
-    ".claude-plugin/plugin.json",
-    "agents/retired-agent.md",
-    "docs/agent-authoring.md",
-  ];
-  await assertCheckReportsEach(rootDir, retiredAssets);
+  const retiredAssets = ["agents/retired-agent.md", "docs/agent-authoring.md"];
+  await assertCheckReportsEach(retiredAssets);
   for (const relativePath of retiredAssets) {
-    assert.equal(
-      await access(join(rootDir, "plugins/team-harness", relativePath)).then(() => true, () => false),
-      true,
-      `check mode must not remove retired generated asset: ${relativePath}`,
-    );
+    assert.equal(await access(join(packageRoot, relativePath)).then(() => true, () => false), true,
+      `check mode must preserve the retired generated asset: ${relativePath}`);
   }
-  await syncClaudePackageAssets({ rootDir, check: false });
-  for (const relativePath of [
-    ".claude-plugin/plugin.json",
-    "agents/retired-agent.md",
-    "docs/agent-authoring.md",
-  ]) {
-    await assert.rejects(access(join(rootDir, "plugins/team-harness", relativePath)), { code: "ENOENT" });
+  await syncCodexPackageAssets({ rootDir, check: false });
+  for (const relativePath of retiredAssets) {
+    await assert.rejects(access(join(packageRoot, relativePath)), { code: "ENOENT" });
   }
-  assert.equal(await readFile(unownedPlugin, "utf8"), "preserve operator plugin file\n");
   assert.equal(await readFile(unownedDoc, "utf8"), "preserve operator doc file\n");
-  await syncClaudePackageAssets({ rootDir, check: true });
+  await syncCodexPackageAssets({ rootDir, check: true });
 
-  // An unowned link in an allowlisted projection is opaque to the walker and
-  // survives both modes without exposing or mutating its external sentinel.
   const unownedLinkTarget = join(rootDir, "external-unowned");
   const unownedLinkSentinel = join(unownedLinkTarget, "sentinel.txt");
-  const unownedLink = join(rootDir, "plugins/team-harness/docs/operator-link.md");
+  const unownedLink = join(packageRoot, "docs/operator-link.md");
   await mkdir(unownedLinkTarget, { recursive: true });
   await writeFile(unownedLinkSentinel, "preserve external sentinel\n");
   await symlink(unownedLinkTarget, unownedLink, process.platform === "win32" ? "junction" : "dir");
   for (const check of [true, false]) {
-    await syncClaudePackageAssets({ rootDir, check });
-    assert.equal((await lstat(unownedLink)).isSymbolicLink(), true, "unowned link must remain in place");
+    await syncCodexPackageAssets({ rootDir, check });
+    assert.equal((await lstat(unownedLink)).isSymbolicLink(), true);
     assert.equal(await readFile(unownedLinkSentinel, "utf8"), "preserve external sentinel\n");
   }
 
-  // A stale owned agent link is reportable in check mode and write mode removes
-  // only the link, leaving the linked target untouched.
   const staleAgentSource = join(rootDir, "agents/retired-agent.md");
-  const staleAgentTarget = join(rootDir, "plugins/team-harness/agents/retired-agent.md");
+  const staleAgentTarget = join(packageRoot, "agents/retired-agent.md");
   const staleAgentExternal = join(rootDir, "external-agent");
   const staleAgentSentinel = join(staleAgentExternal, "sentinel.txt");
   await writeFile(staleAgentSource, "owned stale agent\n");
-  await syncClaudePackageAssets({ rootDir, check: false });
+  await syncCodexPackageAssets({ rootDir, check: false });
   await rm(staleAgentSource);
   await rm(staleAgentTarget);
   await mkdir(staleAgentExternal, { recursive: true });
   await writeFile(staleAgentSentinel, "preserve stale-agent target\n");
   await symlink(staleAgentExternal, staleAgentTarget, process.platform === "win32" ? "junction" : "dir");
-  await assertCheckReportsEach(rootDir, ["agents/retired-agent.md"]);
-  assert.equal((await lstat(staleAgentTarget)).isSymbolicLink(), true, "check mode must retain stale link");
-  assert.equal(await readFile(staleAgentSentinel, "utf8"), "preserve stale-agent target\n");
-  await syncClaudePackageAssets({ rootDir, check: false });
+  await assertCheckReportsEach(["agents/retired-agent.md"]);
+  assert.equal((await lstat(staleAgentTarget)).isSymbolicLink(), true);
+  await syncCodexPackageAssets({ rootDir, check: false });
   await assert.rejects(lstat(staleAgentTarget), { code: "ENOENT" });
   assert.equal(await readFile(staleAgentSentinel, "utf8"), "preserve stale-agent target\n");
-  await syncClaudePackageAssets({ rootDir, check: true });
 
-  const leftover = join(rootDir, "plugins/team-harness/hooks/ts/dist/retired-hook.opencode.cjs");
-  await writeFile(leftover, "old packaged scratch with no source counterpart\n");
-  await assert.rejects(syncClaudePackageAssets({ rootDir, check: true }), /assets are stale/);
-  assert.equal(await readFile(leftover, "utf8"), "old packaged scratch with no source counterpart\n");
-  await syncClaudePackageAssets({ rootDir, check: false });
-  await assert.rejects(access(leftover), { code: "ENOENT" });
-  await syncClaudePackageAssets({ rootDir, check: true });
-
-  await rm(join(rootDir, "hooks", shipped[1]));
-  const removedCanonicalMirror = join(rootDir, "plugins/team-harness/hooks", shipped[1]);
-  assert.equal(await readFile(removedCanonicalMirror, "utf8"), `fixture:${shipped[1]}\n`);
-  await assert.rejects(syncClaudePackageAssets({ rootDir, check: true }), /assets are stale/);
-  assert.equal(
-    await readFile(removedCanonicalMirror, "utf8"),
-    `fixture:${shipped[1]}\n`,
-    "check mode must not remove a mirror whose canonical source was removed",
-  );
-  await syncClaudePackageAssets({ rootDir, check: false });
-  await assert.rejects(access(removedCanonicalMirror), { code: "ENOENT" });
-  assert.equal(
-    await readFile(join(rootDir, "plugins/team-harness/hooks", shipped[0]), "utf8"),
-    `fixture:${shipped[0]}\n`,
-    "active canonical hooks must remain packaged",
-  );
-
-  await writeFile(join(rootDir, "hooks", shipped[0]), "changed distributed hook\n");
-  await assert.rejects(syncClaudePackageAssets({ rootDir, check: true }), /assets are stale/);
-  await syncClaudePackageAssets({ rootDir, check: false });
-  await syncClaudePackageAssets({ rootDir, check: true });
+  const sharedSource = join(rootDir, "agents/_shared/context.md");
+  const sharedTarget = join(packageRoot, "agents/_shared/context.md");
+  await writeFile(sharedSource, "changed shared agent context\n");
+  await assertCheckReportsEach(["agents/_shared/context.md"]);
+  await syncCodexPackageAssets({ rootDir, check: false });
+  assert.equal(await readFile(sharedTarget, "utf8"), "changed shared agent context\n");
+  if (process.platform !== "win32") {
+    await chmod(sharedSource, 0o755);
+    await assertCheckReportsEach(["agents/_shared/context.md"]);
+    await syncCodexPackageAssets({ rootDir, check: false });
+    assert.equal((await lstat(sharedTarget)).mode & 0o777, 0o755);
+  }
+  await syncCodexPackageAssets({ rootDir, check: true });
 
   const nestedUnrelated = join(rootDir, "nested-unrelated");
-  const nestedTarget = join(rootDir, "plugins/team-harness/hooks/ts/dist");
-  const nestedSentinel = join(nestedUnrelated, "session-start.cjs");
-  await mkdir(nestedUnrelated, { recursive: true });
-  await writeFile(nestedSentinel, "preserve nested unrelated file\n");
+  const nestedTarget = join(packageRoot, "agents/_shared");
+  const nestedSentinel = join(nestedUnrelated, "context.md");
+  await mkdir(nestedUnrelated);
+  await writeFile(nestedSentinel, "preserve nested sentinel\n");
   await rm(nestedTarget, { recursive: true });
   await symlink(nestedUnrelated, nestedTarget, process.platform === "win32" ? "junction" : "dir");
   for (const check of [true, false]) {
-    await assert.rejects(syncClaudePackageAssets({ rootDir, check }), /symbolic[- ]link/);
-    assert.equal(await readFile(nestedSentinel, "utf8"), "preserve nested unrelated file\n");
+    await assert.rejects(syncCodexPackageAssets({ rootDir, check }), /symbolic[- ]link/);
+    assert.equal(await readFile(nestedSentinel, "utf8"), "preserve nested sentinel\n");
   }
+  await rm(nestedTarget);
+  await syncCodexPackageAssets({ rootDir, check: false });
 
   const unrelated = join(rootDir, "unrelated");
-  const sentinel = join(unrelated, "ts/dist/opencode-plugin.cjs");
-  await mkdir(join(unrelated, "ts/dist"), { recursive: true });
-  await writeFile(sentinel, "preserve unrelated files\n");
-  const hookTarget = join(rootDir, "plugins/team-harness/hooks");
-  await rm(hookTarget, { recursive: true });
-  await symlink(unrelated, hookTarget, process.platform === "win32" ? "junction" : "dir");
+  const sentinel = join(unrelated, "sentinel.txt");
+  const agentTarget = join(packageRoot, "agents");
+  await mkdir(unrelated);
+  await writeFile(sentinel, "preserve root sentinel\n");
+  await rm(agentTarget, { recursive: true });
+  await symlink(unrelated, agentTarget, process.platform === "win32" ? "junction" : "dir");
   for (const check of [true, false]) {
-    await assert.rejects(syncClaudePackageAssets({ rootDir, check }), /symbolic-link/);
-    assert.equal(await readFile(sentinel, "utf8"), "preserve unrelated files\n");
+    await assert.rejects(syncCodexPackageAssets({ rootDir, check }), /symbolic-link/);
+    assert.equal(await readFile(sentinel, "utf8"), "preserve root sentinel\n");
   }
-  process.stdout.write("Codex package assets: PASS\n");
 } finally {
   await rm(rootDir, { recursive: true, force: true });
 }
+
+process.stdout.write("Codex package assets: PASS\n");
