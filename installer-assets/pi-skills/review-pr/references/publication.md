@@ -8,7 +8,7 @@
 Verdict: **APPROVE | REQUEST CHANGES | COMMENT**
 Findings: **{N} blocking**, **{M} suggestions**
 Checks: {concise CI summary or "not available"}
-Lenses: {coordinator-inserted coverage line}
+Lenses: {same-agent review, completed checks, scope limits and verification status}
 Reviewed commit: `{short_head_sha}`
 
 {Only cross-file findings that cannot be anchored to one changed line. Omit when empty.}
@@ -59,27 +59,31 @@ Never dismiss prior reviews automatically.
 
 ## Preview
 
-Require a non-empty body and valid inline JSON. A missing or invalid artifact after a validated
-return is a coordinator persistence failure: rewrite it once from that return, then stop. A return
-already recorded `absent` is never retried.
+Require a non-empty body and valid inline JSON. Repair a missing or invalid artifact
+from retained evidence when possible. Keep unverified coverage explicit.
 
 Unless `--auto-publish` was supplied, show `PR #{number} review ready — nothing has been
 published.`, the reviewed commit, the exact body, every inline comment with path, line, and side,
 each Main ledger entry that changes or leaves a claim unresolved, with its evidence and any
-verifier disagreement, a note when the review supplements an earlier review, a concise note about
+unresolved verification, a note when the review supplements an earlier review, a concise note about
 relevant newer changes or missing current coverage, and an informational mergeability-drift line
 when reported. End with a closing
 `Recommendation:` with the event in plain language and one rationale grounded in the supported
 findings and checks: the blocking count and consequence for `REQUEST_CHANGES`, the absence of
 supported blockers for `APPROVE`, and the reason the draft is informational for `COMMENT` (an
-absent lens, an absent verifier, or no supported blocker). Never add findings here.
+acceptance coverage gap, an unverified claim, or no supported blocker).
 
 When selected external evidence exists, the same preview includes its tool/scope status, skipped or
 error limitations, captured identity and raw-artifact digest through the existing Main ledger entry.
 Do not turn a scanner result into a new verdict, publication event or public finding channel; only
 the normalized finding and its existing disposition are publishable.
 
-Show one menu: the recommended event first, marked `**(recommended)**`, then the two other
+For review-only requests, stop at the findings and recommendation. With
+`--auto-publish`, use the policy-compatible event and skip the menu.
+If required coverage is missing, restrict publication to `COMMENT` and explain
+what is missing. A menu choice cannot turn missing evidence into approval.
+
+For a complete interactive review, show the recommended event first, marked `**(recommended)**`, then the two other
 events in the order `Comment only`, `Request changes`, `Approve` minus the recommended one, then
 `4 — Defer` and `5 — Cancel`:
 
@@ -114,11 +118,12 @@ A newer remote head or conversation does not invalidate it by itself. If reconci
 content, destination or event beyond existing authorization, show the complete revised preview and
 ask only for that missing authorization. Never authorize undisclosed changes by refreshing hashes.
 
-`defer` keeps the owned run, frozen snapshot, latest observations, canonical body, inline JSON,
-source reports, original verification input, verifier return and finding ledger for
-`--resume-from-draft`. Preserve supplemental reproduction receipts and captured workspace evidence
+`defer` keeps the owned run, frozen snapshot, latest observations, canonical body,
+inline JSON, original draft artifacts, verification input and assessment
+(`pr-review-assessments.json`) and the finding ledger for `--resume-from-draft`.
+Preserve supplemental reproduction receipts and captured workspace evidence
 with their hashes. Do not clean the run on defer, failed publication, or uncertain GitHub outcome.
-`cancel` removes the run only after every dispatched reviewer has joined. For operator edits,
+`cancel` removes the run only after operations using it have finished. For operator edits,
 reuse explicit publication authority covering those edits; otherwise show the complete new preview.
 
 **`--auto-publish` path.** Keep this explicit opt-in unchanged. It skips the menu and approval; the
@@ -132,7 +137,7 @@ requires changing the payload, preserve the run and use the normal preview befor
 ## Pre-publish freshness
 
 After Preview, refresh the latest observation once through `refresh-context`. The canonical
-captured context and reviewer evidence remain unchanged; Main reads only the separate latest
+captured context and review evidence remain unchanged; Main reads only the separate latest
 context/conversation leaves for reconciliation. Remote movement does not reset the reviewed
 identity or discard evidence.
 

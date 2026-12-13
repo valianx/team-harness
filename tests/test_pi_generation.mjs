@@ -13,12 +13,11 @@ const expectedWorkers = [
   "adversary", "agent-builder", "architect", "cleaner", "code-researcher", "d2-diagrammer",
   "delivery", "diagrammer", "documenter", "gcp-cost-analyzer", "gcp-infra", "implementer",
   "init-project", "inline-reviewer", "likec4-diagrammer", "mentor", "plan-reviewer",
-  "pr-review-qa", "pr-review-security", "pr-review-verifier", "qa", "research-consolidator",
-  "researcher", "reviewer", "reviewer-consolidator", "security", "tester", "translator", "ux-reviewer",
+  "qa", "research-consolidator",
+  "researcher", "security", "tester", "translator", "ux-reviewer",
 ].sort();
 const expectedReaders = [
-  "code-researcher", "inline-reviewer", "plan-reviewer", "pr-review-qa", "pr-review-security",
-  "pr-review-verifier", "research-consolidator", "researcher", "reviewer", "reviewer-consolidator",
+  "code-researcher", "inline-reviewer", "plan-reviewer", "research-consolidator", "researcher",
 ].sort();
 
 try {

@@ -322,9 +322,8 @@ legitimate configuration write or explicit migration.
    <verified-python-argv> scripts/manage_agents.py sync --scope SCOPE
    ```
 
-   The independent local review role is `inline-reviewer`. The PR-review
-   set is `reviewer`, `pr-review-qa`, `pr-review-security`, `pr-review-verifier`, and
-   `reviewer-consolidator`. Missing files are installed and stale Team Harness-managed
+   The independent local review role is `inline-reviewer`. PR review runs in
+   the current session. Missing files are installed and stale Team Harness-managed
    files are refreshed automatically. Remove retired aliases only when marked
    as Team Harness-generated. A same-name unmanaged file is a blocking
    conflict: report it and do not overwrite it. Writes outside the repository

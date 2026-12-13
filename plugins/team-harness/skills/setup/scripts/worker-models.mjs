@@ -18,6 +18,8 @@ export const WORKER_PROFILES = WORKER_MODEL_CATEGORIES.profiles;
 export const ROLE_PROFILES = WORKER_MODEL_CATEGORIES.role_profiles;
 /** Reserved coordinator identities; consumers also exclude primary agents by native type. */
 export const EXCLUDED_ROLES = WORKER_MODEL_CATEGORIES.excluded_roles;
+/** Historical overrides remain readable for updates and rollback. */
+export const RETIRED_ROLES = WORKER_MODEL_CATEGORIES.retired_roles;
 
 const profiles = new Set(WORKER_PROFILES);
 const excluded = new Set(EXCLUDED_ROLES);
@@ -95,7 +97,7 @@ export function validateWorkerModels(value, options = {}) {
   normalized.role_overrides = Object.fromEntries(Object.entries(overrides).map(([role, choice]) => {
     identity(role, "role");
     if (excluded.has(role)) invalid("primary_role_excluded");
-    if (!roles.has(role)) invalid("unknown_role");
+    if (!roles.has(role) && !RETIRED_ROLES.includes(role)) invalid("unknown_role");
     if (record(choice) && Object.hasOwn(choice, "profile")) {
       fields(choice, ["profile"]);
       if (!profiles.has(choice.profile)) invalid("invalid_profile_reference");

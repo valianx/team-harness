@@ -10,7 +10,6 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..")
 // registry and each instruction adapter; the runtime-enforced boundary is
 // sandbox_mode. No profile is emitted into the TOML as an enforced allowlist.
 const capabilityProfiles = new Map([
-  ["review-read-only", { default: "deny", allow: ["read", "glob", "grep", "command-exec"] }],
   ["inline-review-read-only", { default: "deny", allow: ["read", "glob", "grep", "command-exec"] }]
 ]);
 

@@ -43,14 +43,9 @@ Generated with the `team-harness` profile. This table includes every canonical T
 | `mentor` | `opus` | `high` | `gpt-6.2-sol` | `xhigh` | not shipped in Codex beta |
 | `orchestrator` | `opus` | `high` | `gpt-6.2-sol` | `xhigh` | Main via `init` / `spec` workflows |
 | `plan-reviewer` | `sonnet` | `medium` | `gpt-6.2-sol` | `max` | not shipped in Codex beta |
-| `pr-review-qa` | `sonnet` | `high` | `gpt-6.2-sol` | `max` | installed custom agent |
-| `pr-review-security` | `sonnet` | `high` | `gpt-6.2-sol` | `max` | installed custom agent |
-| `pr-review-verifier` | `opus` | `high` | `gpt-6.2-sol` | `xhigh` | installed custom agent |
 | `qa` | `opus` | `xhigh` | `gpt-6.2-sol` | `xhigh` | installed custom agent |
 | `research-consolidator` | `sonnet` | `high` | `gpt-6.2-sol` | `max` | not shipped in Codex beta |
 | `researcher` | `haiku` | `medium` | `gpt-6.2-sol` | `max` | not shipped in Codex beta |
-| `reviewer-consolidator` | `sonnet` | `medium` | `gpt-6.2-sol` | `max` | installed custom agent |
-| `reviewer` | `sonnet` | `high` | `gpt-6.2-sol` | `max` | installed custom agent |
 | `security` | `opus` | `xhigh` | `gpt-6.2-sol` | `xhigh` | installed custom agent |
 | `tester` | `sonnet` | `high` | `gpt-6.2-sol` | `max` | installed custom agent |
 | `translator` | `sonnet` | `medium` | `gpt-6.2-sol` | `max` | not shipped in Codex beta |

@@ -23,11 +23,6 @@ ROLES = (
     "security",
     "inline-reviewer",
     "delivery",
-    "reviewer",
-    "pr-review-qa",
-    "pr-review-security",
-    "pr-review-verifier",
-    "reviewer-consolidator",
 )
 RETIRED_ROLES = (
     "pipeline-architect",
@@ -37,6 +32,11 @@ RETIRED_ROLES = (
     "pipeline-qa",
     "pipeline-security",
     "pipeline-delivery",
+    "reviewer",
+    "pr-review-qa",
+    "pr-review-security",
+    "pr-review-verifier",
+    "reviewer-consolidator",
 )
 MANAGED_MARKER = "# Code generated from runtime/schema/codex-agents.json; DO NOT EDIT."
 DEFAULT_SUBAGENT_MODEL = "gpt-6.2-sol"

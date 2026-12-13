@@ -206,6 +206,11 @@ func isRetirableLedgerComponent(component string, owned OwnershipTags, placer Pl
 var retiredOpencodeComponents = func() map[string]string {
 	retired := map[string]string{
 		runtimeDocumentComponent("pipeline-lanes.md"): "th-references/docs/pipeline-lanes.md",
+		"agent-reviewer":              "agents/reviewer.md",
+		"agent-pr-review-qa":          "agents/pr-review-qa.md",
+		"agent-pr-review-security":    "agents/pr-review-security.md",
+		"agent-pr-review-verifier":    "agents/pr-review-verifier.md",
+		"agent-reviewer-consolidator": "agents/reviewer-consolidator.md",
 	}
 	replacer := strings.NewReplacer("/", "-", ".", "-", "_", "-")
 	for _, rel := range []string{

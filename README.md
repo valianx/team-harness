@@ -156,7 +156,7 @@ GitHub release; it does not protect against compromise of the release origin.
 
 Use `--scope global` when these agents should be available from your Codex user
 configuration. The roster includes standard specialists, the direct read-only
-`inline-reviewer` and immutable PR reviewers; lightweight `init` remains
+`inline-reviewer`. PR review runs in the current chat. Lightweight `init` remains
 available with the plugin alone.
 
 4. Use `reload` to refresh supported components and check activation in the
@@ -182,10 +182,14 @@ delegation without maintaining separate feature lists.
 
 The native general agent selects the current skill. `init` helps frame the task;
 `spec` retains written intent and tasks. `implement` can start directly.
-Independent reviewers inspect an anchored candidate through native read-only
-capabilities. Main preserves findings and limits, judges recommendations and
-verifies corrections. A PR reference identifies the target; the requested action
-selects review, comment application, publication or merge.
+Use `verify` for independent review of a local commit. For an existing PR,
+`review-pr` runs the [review checklist](skills/review-pr/references/checks.md)
+in this chat. The same agent checks its findings against the captured code.
+Use `--multi` to add architectural coverage or `--reviewers security` for
+security checks. These options select checks without spawning agents.
+Inspect the proposed review before publishing. A PR reference identifies
+the target. The requested action selects review, comment application,
+publication or merge.
 
 Use `review-pr --regressions` to investigate concrete suspected defects with the
 same bounded assertion against the captured base and PR head. The existing

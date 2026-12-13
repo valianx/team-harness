@@ -68,6 +68,25 @@ func TestWorkerModelsPresenceAndPrecedence(t *testing.T) {
 	}
 }
 
+func TestWorkerModelsPreserveRetiredPreference(t *testing.T) {
+	categories := workerCategoriesForTest(t)
+	raw := []byte(`{"schema_version":1,"profiles":{"reasoning":{"mode":"inherit"},"general":{"mode":"inherit"},"mechanical":{"mode":"inherit"}},"role_overrides":{"pr-review-verifier":{"mode":"model","provider":"legacy","model":"unavailable"}}}`)
+	preference, err := validateWorkerModelsJSON(raw, categories)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if preference.RoleOverrides["pr-review-verifier"].Model != "unavailable" {
+		t.Fatal("retired preference was discarded")
+	}
+	if err := validateWorkerModelCatalogSelection(preference, categories, nil); err != nil {
+		t.Fatalf("an inactive role must not require an available model: %v", err)
+	}
+	got, err := resolveWorkerModelSelection(preference, "inline-reviewer", categories)
+	if err != nil || got.Profile != "reasoning" || got.Selection.Mode != "inherit" {
+		t.Fatalf("inline reviewer resolution = %+v, %v", got, err)
+	}
+}
+
 func TestWorkerModelsWholeObjectValidation(t *testing.T) {
 	categories := workerCategoriesForTest(t)
 	base := string(workerPreferenceForTest(`{"mode":"inherit"}`))

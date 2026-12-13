@@ -1334,49 +1334,49 @@ class ReviewContextTests(unittest.TestCase):
             {"path": "src/c.ts", "line": 30, "side": "RIGHT", "body": "**Blocking: phantom race**\n\nEvidence."},
             {"path": "src/d.ts", "line": 40, "side": "LEFT", "body": "**Suggestion: rename**\n\nStyle."},
         ]
-        verifier = {"findings": [
+        assessment = {"findings": [
             {"path": "src/a.ts", "line": 10, "side": "RIGHT", "status": "confirmed", "evidence": "src/a.ts:10 — value may be null"},
             {"path": "src/b.ts", "line": 20, "side": "RIGHT", "status": "unconfirmed", "reason": "middleware not readable"},
             {"path": "src/c.ts", "line": 30, "side": "RIGHT", "status": "refuted", "evidence": "src/c.ts:28 holds the lock"},
         ]}
-        return inline, verifier
+        return inline, assessment
 
     def test_apply_verification_preserves_all_findings_and_advisory_evidence(self):
-        inline, verifier = self.verification_fixture()
-        result = MODULE.apply_verification(inline, verifier, "blocking-only")
+        inline, assessment = self.verification_fixture()
+        result = MODULE.apply_verification(inline, assessment, "blocking-only")
         self.assertEqual(result["coverage"], "verified 1/3")
         self.assertIsNone(result["forced_event"])
         self.assertEqual(result["inline"], inline)
-        self.assertEqual(result["assessments"], verifier["findings"])
+        self.assertEqual(result["assessments"], assessment["findings"])
         self.assertEqual(result["ledger"], [])
-        # Return order follows the input claims, not the verifier's serialization order.
-        reversed_result = MODULE.apply_verification(inline, {"findings": list(reversed(verifier["findings"]))}, "blocking-only")
+        # Return order follows the input claims, not the assessment's serialization order.
+        reversed_result = MODULE.apply_verification(inline, {"findings": list(reversed(assessment["findings"]))}, "blocking-only")
         self.assertEqual(reversed_result, result)
 
     def test_apply_verification_requires_exact_coverage_of_the_selected_findings(self):
-        inline, verifier = self.verification_fixture()
+        inline, assessment = self.verification_fixture()
         extra_finding = {"path": "src/new.ts", "line": 1, "side": "RIGHT", "status": "confirmed", "evidence": "x"}
         with self.assertRaisesRegex(MODULE.ContextError, r"coverage does not match .*\(0 missing, 1 unexpected\)"):
-            MODULE.apply_verification(inline, {"findings": [*verifier["findings"], extra_finding]}, "blocking-only")
+            MODULE.apply_verification(inline, {"findings": [*assessment["findings"], extra_finding]}, "blocking-only")
         with self.assertRaisesRegex(MODULE.ContextError, r"coverage does not match .*\(1 missing, 0 unexpected\)"):
-            MODULE.apply_verification(inline, {"findings": verifier["findings"][1:]}, "blocking-only")
+            MODULE.apply_verification(inline, {"findings": assessment["findings"][1:]}, "blocking-only")
         with self.assertRaisesRegex(MODULE.ContextError, r"coverage does not match .*\(1 missing, 0 unexpected\)"):
-            MODULE.apply_verification(inline, verifier, "all")
+            MODULE.apply_verification(inline, assessment, "all")
         with self.assertRaisesRegex(MODULE.ContextError, "share one path:line side anchor"):
-            MODULE.apply_verification([*inline, dict(inline[0], body="**Blocking: other claim**")], verifier, "blocking-only")
+            MODULE.apply_verification([*inline, dict(inline[0], body="**Blocking: other claim**")], assessment, "blocking-only")
         with self.assertRaisesRegex(MODULE.ContextError, "share one path:line side anchor"):
-            MODULE.apply_verification([*inline, dict(inline[0], body="**Suggestion: other claim**")], verifier, "blocking-only")
+            MODULE.apply_verification([*inline, dict(inline[0], body="**Suggestion: other claim**")], assessment, "blocking-only")
 
     def test_apply_verification_rejects_malformed_or_evidence_free_assessments(self):
         for value in ([], {}, {"findings": {}}, {"findings": None}):
             with self.subTest(value=value), self.assertRaisesRegex(MODULE.ContextError, "JSON array"):
                 MODULE.apply_verification([], value, "all")
-        inline, verifier = self.verification_fixture()
-        verifier["findings"][0].pop("evidence")
+        inline, assessment = self.verification_fixture()
+        assessment["findings"][0].pop("evidence")
         with self.assertRaisesRegex(MODULE.ContextError, "requires non-empty evidence"):
-            MODULE.apply_verification(inline, verifier, "blocking-only")
+            MODULE.apply_verification(inline, assessment, "blocking-only")
 
-    def test_verifier_status_requires_its_own_evidence_field(self):
+    def test_assessment_status_requires_its_own_evidence_field(self):
         inline, _ = self.verification_fixture()
         for status, required, other in (("confirmed", "evidence", "reason"),
                                         ("refuted", "evidence", "reason"),
@@ -1398,29 +1398,29 @@ class ReviewContextTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.ContextError, "0 missing, 1 unexpected"):
             MODULE.apply_verification(inline[-1:], {"findings": [suggestion]}, "blocking-only")
 
-    def test_apply_verification_absent_verifier_and_policy_off(self):
+    def test_apply_verification_missing_checks_and_policy_off(self):
         inline, _ = self.verification_fixture()
         absent = MODULE.apply_verification(inline, None, "blocking-only")
-        self.assertEqual(absent["coverage"], "verified 0/3 (verifier absent)")
+        self.assertEqual(absent["coverage"], "verified 0/3 (verification not performed)")
         self.assertEqual(absent["forced_event"], "COMMENT")
         self.assertEqual(absent["inline"], inline)
         off = MODULE.apply_verification(inline, None, "off")
         self.assertEqual(off["coverage"], "verification off (policy)")
         self.assertIsNone(off["forced_event"])
-        _, verifier = self.verification_fixture()
-        verifier["findings"].append({"path": "src/d.ts", "line": 40, "side": "LEFT", "status": "unconfirmed", "reason": "style only"})
-        every = MODULE.apply_verification(inline, verifier, "all")
+        _, assessment = self.verification_fixture()
+        assessment["findings"].append({"path": "src/d.ts", "line": 40, "side": "LEFT", "status": "unconfirmed", "reason": "style only"})
+        every = MODULE.apply_verification(inline, assessment, "all")
         self.assertEqual(every["coverage"], "verified 1/4")
-        self.assertEqual(every["assessments"], verifier["findings"])
+        self.assertEqual(every["assessments"], assessment["findings"])
         self.assertEqual(every["inline"], inline)
-        with self.assertRaisesRegex(MODULE.ContextError, "verifier status"):
+        with self.assertRaisesRegex(MODULE.ContextError, "assessment status"):
             MODULE.apply_verification(inline, {"findings": [{"path": "a", "line": 1, "side": "RIGHT", "status": "maybe"}]}, "all")
 
     def test_apply_verification_rejects_duplicate_anchors_and_preserves_unknown_bodies(self):
-        inline, verifier = self.verification_fixture()
-        verifier["findings"].append(dict(verifier["findings"][0], status="refuted", evidence="second opinion"))
+        inline, assessment = self.verification_fixture()
+        assessment["findings"].append(dict(assessment["findings"][0], status="refuted", evidence="second opinion"))
         with self.assertRaisesRegex(MODULE.ContextError, "two statuses for src/a.ts:10 RIGHT"):
-            MODULE.apply_verification(inline, verifier, "blocking-only")
+            MODULE.apply_verification(inline, assessment, "blocking-only")
         odd = [
             {"path": "src/e.ts", "line": 5, "side": "RIGHT", "body": "**blocking: lower case**\n\nEvidence."},
             {"path": "src/f.ts", "line": 6, "side": "RIGHT", "body": "Unlabelled claim.\n\nEvidence."},
@@ -1434,176 +1434,71 @@ class ReviewContextTests(unittest.TestCase):
         self.assertEqual(result["ledger"], [])
 
     def test_apply_verification_cli_preserves_inline_leaf(self):
-        inline, verifier = self.verification_fixture()
+        inline, assessment = self.verification_fixture()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "pr-review-draft-inline.json").write_text(json.dumps(inline), encoding="utf-8")
-            (root / "pr-review-verifier.json").write_text(json.dumps(verifier), encoding="utf-8")
-            completed = subprocess.run(
-                [
-                    sys.executable, str(SCRIPT), "apply-verification",
-                    "--artifact-root", str(root), "--inline-name", "pr-review-draft-inline.json",
-                    "--verifier-name", "pr-review-verifier.json", "--verification", "blocking-only",
-                    "--output-name", "pr-review-inline.json",
-                ],
-                check=True, capture_output=True, text=True,
-            )
-            self.assertEqual(json.loads(completed.stdout)["coverage"], "verified 1/3")
-            written = json.loads((root / "pr-review-inline.json").read_text(encoding="utf-8"))
-            self.assertEqual(written, inline)
-            self.assertEqual(json.loads(completed.stdout)["assessments"], verifier["findings"])
-            self.assertEqual(sorted(path.name for path in root.iterdir()), ["pr-review-draft-inline.json", "pr-review-inline.json", "pr-review-verifier.json"])
+            (root / "pr-review-assessments.json").write_text(json.dumps(assessment), encoding="utf-8")
+            argv = [
+                sys.executable, str(SCRIPT), "apply-verification",
+                "--artifact-root", str(root), "--inline-name", "pr-review-draft-inline.json",
+                "--verification", "blocking-only",
+            ]
+            absent = subprocess.run(argv, check=True, capture_output=True, text=True)
+            self.assertEqual(json.loads(absent.stdout)["forced_event"], "COMMENT")
+            for flag in ("--assessment-name", "--verifier-name"):
+                with self.subTest(flag=flag):
+                    completed = subprocess.run(
+                        [*argv, flag, "pr-review-assessments.json", "--output-name", "pr-review-inline.json"],
+                        check=True, capture_output=True, text=True,
+                    )
+                    result = json.loads(completed.stdout)
+                    self.assertEqual(result["coverage"], "verified 1/3")
+                    self.assertEqual(result["assessments"], assessment["findings"])
+            for name in ("pr-review-draft-inline.json", "pr-review-inline.json"):
+                self.assertEqual(json.loads((root / name).read_text(encoding="utf-8")), inline)
 
-    def test_lenses_line_forms(self):
-        self.assertEqual(
-            MODULE.format_lenses_line(["reviewer ran", "security ran"], "verified 3/4"),
-            "Lenses: reviewer ran, security ran, verified 3/4",
-        )
-        self.assertEqual(
-            MODULE.format_lenses_line(["reviewer ran", "qa absent (missing identity echo)"], "verified 0/2 (verifier absent)"),
-            "Lenses: reviewer ran, qa absent (missing identity echo), verified 0/2 (verifier absent)",
-        )
-        self.assertEqual(MODULE.format_lenses_line(["reviewer ran"], "verification off (policy)"), "Lenses: reviewer ran, verification off (policy)")
-        with self.assertRaises(MODULE.ContextError):
-            MODULE.format_lenses_line([], None)
-
-    def test_preflight_reports_blockers_without_raising(self):
+    def test_preflight_reports_github_blockers_and_protects_workspace(self):
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)
             subprocess.run(["git", "init", "-q", str(repo)], check=True)
             tracked_ignore = repo / ".gitignore"
             tracked_ignore.write_text("node_modules\n", encoding="utf-8")
             local_exclude = repo / ".git" / "info" / "exclude"
+            local_exclude.parent.mkdir(exist_ok=True)
             local_exclude.write_text("/build/\n", encoding="utf-8")
-            agents = repo / ".codex" / "agents"
-            agents.mkdir(parents=True)
-            for name in MODULE.REVIEW_AGENT_NAMES[:-1]:
-                (agents / f"{name}.toml").write_text(
-                    f"# Instruction source: runtime/codex/instructions/{name}.md\n"
-                    f"# Semantic source: agents/{name}.md (sonnet/high)\n# Projection tier: x\n"
-                    f'name = "{name}"\nsandbox_mode = "read-only"\n',
-                    encoding="utf-8",
-                )
             real_run = subprocess.run
 
             def fake_run(command, *args, **kwargs):
-                if command and command[0] == "gh":
+                if command == ["gh", "auth", "status"]:
                     raise FileNotFoundError("gh unavailable in fixture")
                 return real_run(command, *args, **kwargs)
 
-            with patch.object(MODULE.subprocess, "run", side_effect=fake_run), patch.dict(
-                os.environ, {"CODEX_HOME": str(repo / "codex-home")}
-            ):
-                result = MODULE.preflight(repo, "codex", None)
-            self.assertFalse(result["ok"])
-            self.assertEqual(result["codex_agents"]["searched"], [str(agents), str(repo / "codex-home" / "agents")])
-            self.assertEqual(result["gh"], "unavailable")
-            self.assertEqual(result["workspaces_ignore"], "local-exclude-added")
-            self.assertEqual(result["codex_agents"]["status"], "complete")
-            self.assertEqual(result["codex_agents"]["missing"], [])
-            self.assertEqual(result["review_agents"], ["reviewer", "pr-review-verifier"])
+            with patch.object(MODULE.subprocess, "run", side_effect=fake_run):
+                result = MODULE.preflight(repo)
+            self.assertEqual(result, {
+                "ok": False,
+                "gh": "unavailable",
+                "workspaces_ignore": "local-exclude-added",
+                "blockers": ["gh unavailable"],
+            })
             self.assertEqual(tracked_ignore.read_text(encoding="utf-8"), "node_modules\n")
             self.assertIn("/build/\n/workspaces/\n", local_exclude.read_text(encoding="utf-8"))
-            (agents / "reviewer-consolidator.toml").write_text('name = "reviewer-consolidator"\n', encoding="utf-8")
-            with patch.object(MODULE.subprocess, "run", side_effect=fake_run), patch.dict(
-                os.environ, {"CODEX_HOME": str(repo / "codex-home")}
-            ):
-                again = MODULE.preflight(repo, "codex", None, ["reviewer-consolidator"])
-            self.assertEqual(again["workspaces_ignore"], "present")
-            self.assertEqual(again["codex_agents"]["invalid"], ["reviewer-consolidator"])
-            global_agents = repo / "codex-home" / "agents"
-            global_agents.mkdir(parents=True)
-            for name in MODULE.REVIEW_AGENT_NAMES:
-                (global_agents / f"{name}.toml").write_text(
-                    f"# Instruction source: runtime/codex/instructions/{name}.md\n"
-                    f"# Semantic source: agents/{name}.md (sonnet/high)\n# Projection tier: x\n"
-                    f'name = "{name}"\nsandbox_mode = "read-only"\n',
-                    encoding="utf-8",
-                )
-            with patch.object(MODULE.subprocess, "run", side_effect=fake_run), patch.dict(
-                os.environ, {"CODEX_HOME": str(repo / "codex-home")}
-            ):
-                from_global = MODULE.preflight(repo, "codex", None, ["reviewer-consolidator"])
-            # A broken project override cannot be hidden by a valid global role.
-            self.assertEqual(from_global["codex_agents"]["invalid"], ["reviewer-consolidator"])
-            (agents / "reviewer-consolidator.toml").unlink()
-            with patch.object(MODULE.subprocess, "run", side_effect=fake_run), patch.dict(
-                os.environ, {"CODEX_HOME": str(repo / "codex-home")}
-            ):
-                from_global = MODULE.preflight(repo, "codex", None, ["reviewer-consolidator"])
-            self.assertEqual(from_global["codex_agents"]["status"], "complete")
-            self.assertEqual(from_global["codex_agents"]["agents_dir"], str(global_agents))
-            self.assertEqual(from_global["blockers"], ["gh unavailable"])
-            with patch.object(MODULE.subprocess, "run", side_effect=fake_run):
-                claude = MODULE.preflight(repo, "claude", None)
-            self.assertIsNone(claude["codex_agents"])
-            self.assertEqual(claude["blockers"], ["gh unavailable"])
 
-    def test_preflight_selected_roles_and_prerequisites_only(self):
-        with tempfile.TemporaryDirectory() as directory:
-            repo = Path(directory)
-            subprocess.run(["git", "init", "-q", str(repo)], check=True)
-            agents = repo / "agents"
-            agents.mkdir()
-            name = "reviewer"
-            (agents / f"{name}.toml").write_text(
-                f"# Instruction source: runtime/codex/instructions/{name}.md\n"
-                f"# Semantic source: agents/{name}.md\n# Projection tier: x\n"
-                f'name = "{name}"\nsandbox_mode = "read-only"\n', encoding="utf-8")
-            real_run = subprocess.run
-
-            def fake_run(command, *args, **kwargs):
-                if command and command[0] == "gh":
+            def authenticated_run(command, *args, **kwargs):
+                if command == ["gh", "auth", "status"]:
                     return subprocess.CompletedProcess(command, 0, b"", b"")
                 return real_run(command, *args, **kwargs)
 
-            with patch.object(MODULE.subprocess, "run", side_effect=fake_run):
-                initial = MODULE.preflight(repo, "codex", agents, prerequisites_only=True)
-                self.assertTrue(initial["ok"])
-                self.assertEqual(initial["review_agents"], [])
-                self.assertEqual(initial["agent_check"], "not-run")
-                self.assertIsNone(initial["codex_agents"])
-                selected = MODULE.preflight(repo, "codex", agents, ["reviewer", "reviewer"])
-                self.assertTrue(selected["ok"])
-                self.assertEqual(selected["review_agents"], ["reviewer"])
-                self.assertEqual(selected["agent_check"], "native-check-required")
-                with patch.object(Path, "read_text", side_effect=PermissionError("fixture unreadable")):
-                    unreadable = MODULE._codex_agent_set_status(agents, ("reviewer",))
-                self.assertEqual(unreadable["status"], "mixed")
-                self.assertEqual(unreadable["invalid"], ["reviewer"])
-                missing = MODULE.preflight(repo, "codex", agents, ["reviewer", "pr-review-security"])
-                self.assertFalse(missing["ok"])
-                self.assertEqual(missing["codex_agents"]["missing"], ["pr-review-security"])
-                for selection in ([], ["implementer"], ["unknown"]):
-                    with self.subTest(selection=selection), self.assertRaises(MODULE.ContextError):
-                        MODULE.preflight(repo, "codex", agents, selection)
-                with self.assertRaises(MODULE.ContextError):
-                    MODULE.preflight(repo, "codex", agents, ["reviewer"], prerequisites_only=True)
-
-    def test_preflight_rejects_linked_agent_directories(self):
-        for linked_level in ("agents", ".codex"):
-            with self.subTest(level=linked_level), tempfile.TemporaryDirectory() as directory:
-                root = Path(directory)
-                target = root / "outside"
-                target.mkdir()
-                link = root / linked_level
-                if os.name == "nt":
-                    subprocess.run(["cmd", "/d", "/c", "mklink", "/J", str(link), str(target)],
-                                   check=True, capture_output=True)
-                else:
-                    link.symlink_to(target, target_is_directory=True)
-                try:
-                    agents = link if linked_level == "agents" else link / "agents"
-                    agents.mkdir(exist_ok=True)
-                    (agents / "reviewer.toml").write_text(
-                        '# Instruction source: runtime/codex/instructions/reviewer.md\n'
-                        '# Semantic source: agents/reviewer.md\n# Projection tier: x\n'
-                        'name = "reviewer"\nsandbox_mode = "read-only"\n', encoding="utf-8")
-                    result = MODULE._codex_agent_set_status(agents, ("reviewer",))
-                    self.assertEqual(result["status"], "mixed")
-                    self.assertEqual(result["invalid"], ["reviewer"])
-                finally:
-                    os.rmdir(link) if os.name == "nt" else link.unlink()
+            with patch.object(MODULE.subprocess, "run", side_effect=authenticated_run):
+                result = MODULE.preflight(repo)
+            self.assertEqual(result, {
+                "ok": True,
+                "gh": "authenticated",
+                "workspaces_ignore": "present",
+                "blockers": [],
+            })
+            self.assertEqual(local_exclude.read_text(encoding="utf-8").count("/workspaces/"), 1)
 
     def test_snapshot_repo_avoids_writes_to_read_only_source_git_dir(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -122,8 +122,10 @@ always download the released binary — they do not use the local clone.
 After installing, two optional scaffolds are available via `/th:bootstrap`:
 
 - `/th:bootstrap --scaffold-rereview-workflow` — adds `.github/workflows/team-harness-rereview.yml` to the consumer repo. The workflow posts a PR comment when new commits arrive on a PR that already has a team-harness review, nudging the operator to re-run `/review-pr`. On private repos, each run consumes ~1 GitHub Actions minute.
-- `/th:bootstrap --scaffold-review-policy` — adds `.team-harness/review-policy.md` with a starter review policy template. The `reviewer` agent reads this file when present and enforces the declared rules.
-  The same file may carry a fenced `yaml` block with `verification: blocking-only | all | off` (default `blocking-only`) and `max_suggestions: <n>` (default `5`); `/th:review-pr` reads both through `review_context.py policy` before dispatching the verifier.
+- `/th:bootstrap --scaffold-review-policy` adds a starter `.team-harness/review-policy.md`.
+  The current chat agent reads the policy from the captured base with `review_context.py policy`.
+  A fenced YAML block may set `verification: blocking-only | all | off` (default `blocking-only`)
+  and `max_suggestions: <n>` (default `5`). The same agent checks selected claims against the code.
 
 ## Implementing fixes and features
 

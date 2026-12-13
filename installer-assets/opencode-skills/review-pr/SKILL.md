@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: "Review a GitHub pull request against an immutable code and conversation snapshot, verify its blocking findings, preview a concise review, and publish it atomically after operator approval."
+description: "Review a GitHub PR in this chat, verify findings against a frozen revision, preview the review and publish only when authorized."
 metadata:
   team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 ---
@@ -23,9 +23,7 @@ workflow:
 2. Keep the current primary thread as coordinator. A canonical instruction to
    invoke `th:orchestrator` means execute that routing decision in the current
    primary thread. Never spawn a persistent or nested orchestrator.
-3. Translate Claude tool names to the closest native opencode tools. Delegate
-   only bounded work to available native agents when delegation is allowed and
-   materially useful. Gate approval and consolidation stay in the primary thread.
+3. Translate Claude tool names to the closest native opencode tools. Run all review checks in the current chat without delegation. Use bounded native reads and preserve the operator's publication decision.
 4. Resolve persistent settings from
    `metadata["team-harness/config"]`. This file's metadata is bound to the selected settings path by the native installer. Never depend on a Claude
    Code installation, `~/.claude`, the `claude` binary, or Claude plugin
@@ -33,7 +31,7 @@ workflow:
 5. Preserve every canonical safety boundary, read-only default, confirmation
    gate, secret rule, and outward-write approval. Native opencode sandbox and
    permission policy remain authoritative.
-6. Main coordinates native OpenCode PR-review subagents and consolidates advisory results; no required consolidator. Use supported native read-only execution for selected roles, including a separate native CLI with their installed instructions and configured model/effort when current dispatch cannot select them. Diagnose permission rules only for observed failures, without demanding unavailable metadata or loaded-byte attestation; never substitute writable agents. The installed compatibility projection uses permission with default deny and read/glob/grep allow, excluding bash/task, edit and external writes. Check the active OpenCode version/config schema before translating newer names such as permissions, shell or subagent; never inject those fields into a legacy configuration. Preserve OPENCODE_CONFIG_DIR/project scope and the independent writing authority of implementers. Projection tests alone do not prove native enforcement or model-backed dispatch; report observed enforcement gaps and missing coverage honestly, preserving explicit operator completion conditions. Follow the canonical phase references progressively; do not require Claude paths or binaries.
+6. Execute the capability directly with opencode-native tools and the current permission policy.
 
 Execute the requested workflow after applying this adapter. Do not merely
 summarize the canonical instructions.

@@ -86,16 +86,20 @@ The Codex plugin SHALL ship no TH PreToolUse permission interceptor or exclusive
 
 ### Requirement: Agent setup installs the complete packaged roster
 Codex agent setup SHALL inspect, install, and repair every bundled generated role,
-including `pr-review-verifier`, in both global and project scopes. Installing a
+including `inline-reviewer`, in both global and project scopes. Installing a
 missing role SHALL report changed installation state; reload SHALL assess its
 effective activation without requiring a new conversation solely from the
 installation receipt. Repeating sync on a current installation SHALL report no
 changed roles and no restart requirement. Regression coverage
 SHALL compare the installed roster and bytes with the packaged agent artifacts.
 
-#### Scenario: The review verifier is absent after an older installation
-- **WHEN** agent setup sync runs with the verifier missing and all other roles current
-- **THEN** it installs the packaged verifier and reports the changed role for activation assessment through supported refresh or reconnect
+#### Scenario: An upgrade retires older review roles
+- **WHEN** agent setup sync finds former managed PR review definitions
+- **THEN** it removes the retired generated roles, leaves user files intact and keeps the independent local reviewer available
+
+#### Scenario: PR review without installed agents
+- **WHEN** the operator selects `review-pr` in the plugin
+- **THEN** the current chat inspects and checks the captured PR without installing or launching additional agents
 
 #### Scenario: All bundled roles are current
 - **WHEN** agent setup sync runs again

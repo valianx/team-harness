@@ -11,6 +11,8 @@ const packages = [
   "installer-assets/opencode-skills",
 ];
 const resources = [
+  "review-pr/references/checks.md",
+  "review-pr/scripts/review_context.py",
   "spec/assets/plan.md",
   "tmux/scripts/herdr-message.mjs",
   "validate/scripts/bounded-command.mjs",
@@ -45,6 +47,9 @@ for (const directory of packages) {
 for (const dir of [".codex/agents", "plugins/team-harness/skills/setup/assets/agents"]) {
   const names = await readdir(join(root, dir));
   assert.ok(names.includes("inline-reviewer.toml"), dir);
+  for (const oldRole of ["reviewer", "pr-review-qa", "pr-review-security", "pr-review-verifier", "reviewer-consolidator"]) {
+    assert.ok(!names.includes(oldRole + ".toml"), dir + "/" + oldRole);
+  }
   assert.deepEqual(names.filter(name => name.startsWith("pipeline-")), [], dir);
 }
 console.log("Direct development entry points and Markdown plan assets passed");

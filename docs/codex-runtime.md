@@ -18,9 +18,9 @@ setup converges the operational installation. It writes native settings to
 `${CODEX_HOME:-$HOME/.codex}/.team-harness.json`, configures workspace and
 language preferences and optional GitHub identity routes, leaves personal MCP
 configuration and credentials untouched, preserves native execution preferences,
-and places bundled specialist agents in project or global scope, including
-standard roles, one direct read-only inline reviewer,
-and five for immutable PR review. Sol 6.2 requires Codex 0.166.0 or later and
+and places eight bundled agents in project or global scope, including the
+read-only inline reviewer. PR review runs directly in the chat.
+Sol 6.2 requires Codex 0.166.0 or later and
 workspace access to that model.
 An explicit setup import can copy missing values from Claude Code or opencode
 without printing opaque values; normal Codex modes never read another
@@ -119,8 +119,8 @@ runtime adapters that package the canonical workflow, references, scripts, and
 assets while translating invocation, configuration paths, tools, delegation,
 and permission boundaries. This includes the diagram family and both GCP
 skills. The generated specialist definitions are optional native role
-adapters used when a workflow benefits from bounded delegation, inline review,
-or PR review. The host controls permissions.
+adapters for bounded delegation and independent local verification.
+The host controls permissions.
 Consumers do not need the Go installer.
 Run `$team-harness:modes` for an alphabetical catalog with concise descriptions,
 or use `/skills` and `$team-harness` completion in the Codex composer.
@@ -141,9 +141,9 @@ distributed runtime input changes. Repositories that predate the Codex plugin
 or installer path retain optional-site compatibility until that path exists.
 
 The direct read-only `inline-reviewer` receives one explicitly selected `tester`,
-`qa`, `security`, or `adversary` lens. The read-only PR review agents
-(`reviewer`, `pr-review-qa`, `pr-review-security`, `pr-review-verifier`, and
-`reviewer-consolidator`) provide optional evidence for `review-pr`. If a role is
+`qa`, `security`, or `adversary` lens for local verification. The `review-pr`
+skill uses its own checklist in the active conversation and requires no
+specialist installation. If a local review role is
 unavailable, Main reports that limit and decides whether to continue directly or
 with another native assignment. A new Codex thread is needed only when the host
 reports that changed declarations cannot activate in the current conversation.
@@ -180,7 +180,7 @@ Returns and findings remain evidence for Main's delivery decision.
 Existing PR reviews use `review-pr` with its separate procedure.
 
 Skill activation cannot itself change Main's selected model, reasoning effort,
-sandbox, or approval policy. The projection below applies to the thirteen
+sandbox, or approval policy. The projection below applies to the eight
 standard installed specialists:
 
 | Claude role metadata | Codex model | Effort |

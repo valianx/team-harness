@@ -16,7 +16,8 @@ For development in this repository, finish with a PR unless the operator request
 2. Move shared code to its surviving owners before retiring the Pipeline entry point, exclusive roles, state transitions and obsolete tests. Prove that identity checks, bounded commands, review scope and independent review still work.
 3. Make spec a Markdown planning skill. Remove required OpenSpec provisioning, validation and archiving from setup, development and delivery. Preserve applicable product requirements in maintained documentation and tests. Leave external projects' specifications alone.
 4. Align setup, resume, contribution guides and generated packages. Check independent installation and update paths for Claude Code, Codex, OpenCode and Pi. Verify stale managed assets disappear without deleting user assets.
-5. Compare a small fix, a feature with a saved plan and a sensitive change with independent review. Check for missing requirements, duplicate work, publication without authorization and retries without progress. Run the maintained suite and inspect the generated diff before opening the PR.
+5. Replace the five PR review roles with a [single review guide](../../skills/review-pr/references/checks.md). Retain the frozen snapshot, explicit focuses, acceptance checks, optional external evidence, challenge of blockers and approval-bound publication. Prove review works with no specialist installed. A same-agent check cannot count as an independent opinion.
+6. Compare a small fix, a feature with a saved plan and a sensitive change with independent local review. Check for missing requirements, duplicate work, publication without authorization and retries without progress. Run the maintained suite and inspect the generated diff before opening the PR.
 
 ## Measurement and rollback
 
@@ -26,7 +27,7 @@ If a client loses a supported capability, restore its previous package and rever
 
 ## Migration result
 
-The canonical skill scripts fall from 14,466 to 12,336 physical lines using
+The canonical skill scripts fall from 14,466 to 12,201 physical lines using
 the [baseline method](../benchmarks/behavior-baseline.md). Nine helpers still
 serve clients and move with their consumers. The standalone Codex usage
 collector remains a repository benchmark tool. See [retained requirements](../requirements/README.md)

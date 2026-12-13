@@ -43,12 +43,13 @@ export const opencodeOverrides = new Set([
 
 const piBodyOverrides = new Set(["setup", "update", "reload"]);
 
+const reviewExecution = "Run all review checks in the current chat without delegation. Use bounded native reads and preserve the operator's publication decision.";
+
 const piSpecialMappings = new Map([
   ["workspace", "Use the shared workspace selector and retained binding. Space operations require actual native capabilities; preserve an unavailable remote locator without creating a local substitute or credential store."],
   ["bootstrap", "Initialize AGENTS.md and native Pi project conventions. Preserve the selected project's existing instructions and trust decisions."],
   ["background", "Use the installed bounded TH worker tools. Keep the current Pi session as Main; pass owned paths and the selected context separately and collect native results."],
   ["recover", "Read the retained native Pi worker/session references and actual interrupted state. Never replay uncertain work or substitute another conversation automatically."],
-  ["review-pr", "Keep the immutable PR snapshot, selected lenses, independent verification and publication approval in Main. Use eligible read-only Pi worker profiles and disclose unavailable capabilities; tools and cwd do not establish an OS sandbox."],
   ["tmux", "Use external Pi sessions only when explicitly requested. Launch the actual Pi executable with literal arguments and preserve native prompts and owned-session cleanup."],
   ["mcp-optimize", "Inspect Pi's actual native MCP configuration and active capabilities while preserving secrets and unrelated registrations."],
   ["lint", "Inspect the Pi package, projected skills, eligible worker catalog, native activation and selected configuration root."],
@@ -78,7 +79,6 @@ const codexSpecialMappings = new Map([
   ["research-code", "Use Codex explorers or other bounded subagents only when independent lanes are useful and allowed; Main consolidates all evidence."],
   ["save-session", "Use the shared workspace skill with Codex-native settings and reuse the operator's existing authorization for the scoped handoff write."],
   ["resume-session", "Resolve workspace settings from the Codex-native Team Harness configuration and remain strictly read-only."],
-  ["review-pr", "Main coordinates native Codex PR-review subagents and consolidates their advisory returns; no nested orchestrator or mandatory consolidator. Load canonical phase references progressively and preserve immutable capture, selected coverage, independent verification and approval before publishing. When Read/Glob/Grep are absent, bounded non-mutating exec_command calls are the native filesystem-read transport; this alone never requires setup, update or restart. Use supported native read-only execution for the selected role, including a separate native CLI with its installed instructions and configured model/effort when current dispatch cannot select it. Preserve native restrictions on shell, network/MCP writes and delegation; a role TOML alone is not execution evidence. Diagnose observed failures without demanding unavailable permission metadata or loaded-byte attestation. Never substitute a writable agent; disclose missing coverage and honor explicit operator completion conditions. Read only supplied artifacts and verified regular worktree leaves. Main may request one focused correction for a missing return field or mistaken optional path at the same snapshot, preserving successful work. A specialist return with mismatched identity is unavailable evidence. An unreadable required artifact or captured-integrity failure is a trust failure: preserve the run for recovery without accepting a replacement baseline. Remote PR movement preserves completed work: reconcile only affected findings, disclose reviewed scope and retain the operator's publication choice. Failed publication keeps the run for resume. Unless base policy turns verification off, dispatch the independent verifier and validate assessments with apply-verification; the helper preserves findings, while Main owns evidence-backed dispositions and the all-finding ledger. Report verified k/n and absent coverage honestly."],
   ["tmux", "When the operator explicitly requests external sessions, launch `codex`, never `claude`, and preserve native permission prompts and recoverable session naming."],
   ["todo", "Store persistent values in the Codex-native Team Harness configuration and preserve unrelated keys."],
   ["trace", "Resolve workspace and pricing settings from the Codex-native Team Harness configuration and remain read-only."],
@@ -86,7 +86,6 @@ const codexSpecialMappings = new Map([
 
 const opencodeSpecialMappings = new Map([
   ["workspace", "Resolve the canonical workspace preference from native OpenCode settings, preserving legacy selection and existing bindings. Remote mode requires an actual native Space capability; preserve its locator and report unavailable without local fallback. Do not invent a transport or credentials."],
-  ["review-pr", "Main coordinates native OpenCode PR-review subagents and consolidates advisory results; no required consolidator. Use supported native read-only execution for selected roles, including a separate native CLI with their installed instructions and configured model/effort when current dispatch cannot select them. Diagnose permission rules only for observed failures, without demanding unavailable metadata or loaded-byte attestation; never substitute writable agents. The installed compatibility projection uses permission with default deny and read/glob/grep allow, excluding bash/task, edit and external writes. Check the active OpenCode version/config schema before translating newer names such as permissions, shell or subagent; never inject those fields into a legacy configuration. Preserve OPENCODE_CONFIG_DIR/project scope and the independent writing authority of implementers. Projection tests alone do not prove native enforcement or model-backed dispatch; report observed enforcement gaps and missing coverage honestly, preserving explicit operator completion conditions. Follow the canonical phase references progressively; do not require Claude paths or binaries."],
   ["bootstrap", "Initialize `AGENTS.md` and opencode-native project conventions unless the operator explicitly requests a Claude compatibility file."],
   ["clickup", "Store persistent values in the opencode-native Team Harness configuration. Preserve all opaque keys and never print credentials."],
   ["diagram", "Create the diagram through the packaged Excalidraw workflow; do not dispatch a Claude agent."],
@@ -159,9 +158,9 @@ workflow:
 2. Keep the current primary thread as coordinator. A canonical instruction to
    invoke \`th:orchestrator\` means execute that routing decision in the current
    primary thread. Never spawn a persistent or nested orchestrator.
-3. Translate Claude tool names to the closest native ${codex ? "Codex" : "opencode"} tools. Delegate
+3. Translate Claude tool names to the closest native ${codex ? "Codex" : "opencode"} tools. ${name === "review-pr" ? reviewExecution : `Delegate
    only bounded work to available native agents when delegation is allowed and
-   materially useful. Gate approval and consolidation stay in the primary thread.
+   materially useful. Gate approval and consolidation stay in the primary thread.`}
 4. Resolve persistent settings from
    \`${configPath}\`.${codex ? "" : " This file's metadata is bound to the selected settings path by the native installer."} Never depend on a Claude
    Code installation, \`~/.claude\`, the \`claude\` binary, or Claude plugin
@@ -200,9 +199,9 @@ acting. The following runtime rules override contradictory host-specific wording
 1. Treat arguments supplied through \`/skill:th-${name}\` as \`$ARGUMENTS\`.
    Canonical \`/th:<name>\` examples refer to the corresponding Pi skill, not a
    shell command.
-2. The current native Pi session remains Main. Use installed TH worker tools
+2. The current native Pi session remains Main. ${name === "review-pr" ? reviewExecution : `Use installed TH worker tools
    only for bounded useful assignments. Never spawn a persistent or nested
-   orchestrator. Main owns scope, consolidation, context writes and publication.
+   orchestrator. Main owns scope, consolidation, context writes and publication.`}
 3. Use actual native capabilities. Preserve the primary model/thinking selection;
    canonical model aliases are metadata, not Pi identifiers. Missing tools or
    selected provider resources remain explicit capability gaps.

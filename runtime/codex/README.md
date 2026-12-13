@@ -21,10 +21,9 @@ follows:
 | `sonnet` + `medium` | `gpt-6.2-sol` | `max` |
 | `haiku` + any allowed effort | `gpt-6.2-sol` | `max` |
 
-The critical installed roles (`architect`, `qa`, `security`, and
-`pr-review-verifier`) use Sol 6.2 at `xhigh`, preserving their existing reasoning
-effort. Bounded roles and the generic fallback use Sol 6.2 at `max`. Main keeps
-the model selected in the active chat.
+The installed `architect`, `qa` and `security` roles use Sol 6.2 at `xhigh`.
+Bounded roles and the generic fallback use Sol 6.2 at `max`. Main keeps the
+model selected in the active chat and runs `review-pr` in that chat.
 
 Every role must match exactly one data-driven tier. The generator rejects an
 unmapped or multiply mapped role, invalid role/source/output paths,
@@ -50,9 +49,9 @@ both `multi_agent` and `multi_agent_v2`. It deliberately omits
 `sandbox_mode`, `approval_policy`, `approvals_reviewer`, `network_access`, and
 `writable_roots`, leaving those execution decisions to Codex and the operator.
 Setup and update preserve existing native values and never add global cache,
-temporary, repository, or Obsidian roots as Team Harness defaults. Reviewer
-agent projections retain their read-only sandbox class as a role capability;
-that declaration does not replace the host's global policy. Workspace settings
+temporary, repository, or Obsidian roots as Team Harness defaults. The
+`inline-reviewer` projection retains its read-only class for local independent
+review under the host's policy. Workspace settings
 select local, Obsidian or native GPT Space context through the shared workspace
 skill. Remote mode needs TH 3.48.0 and a capable host; Main owns Page writes and
 specialists return narrative, with separate local storage for file-only tools.

@@ -9,7 +9,7 @@ when the next session would benefit from written decisions and acceptance checks
 | Design trade-off | Architecture guidance or one architect | Decision, constraints and alternatives |
 | Independent work | One owner per disjoint change | Changed files, checks and remaining risks |
 | Independent local review | `verify` with selected reviewers | Findings anchored to the committed candidate |
-| Existing PR review | `review-pr` | Findings on the captured PR revision |
+| Existing PR review | `review-pr` | Same-chat findings checked against the captured PR revision |
 
 Send a focused question and point to the relevant input. Keep logs outside
 the conversation. Reuse existing evidence and ask for another review only

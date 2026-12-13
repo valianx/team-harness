@@ -11,11 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Use `implement` for direct changes or `spec` for one Markdown plan, with independent review available on demand.
+- Use `implement` for direct changes or `spec` for one Markdown plan, with independent local verification available on demand.
+- Review PRs in the current chat with one checklist for correctness, architecture, security, acceptance and finding verification.
 
 ### Removed
 
-- Retired the Pipeline workflow and its dedicated agent aliases.
+- Retired the Pipeline workflow, its dedicated aliases and the five separate PR review roles.
 - Team Harness no longer requires OpenSpec or manages its lifecycle.
 
 ## [3.60.6] - 2026-12-13

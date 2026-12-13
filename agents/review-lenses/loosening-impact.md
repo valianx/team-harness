@@ -76,12 +76,11 @@ every deletion.
 ## Severity guidance
 
 Severity mapping and precedence are governed by
-`agents/review-lenses/_index.md § "Shared lens contract"`. This lens is additive — it provides
-the consumer trace and the non-execution-as-safety-property check. For policy-declared rules,
-the reviewer's policy handling (`reviewer.md § "Input"`) governs: a policy removal or severity
-downgrade is blocking only when the diff lacks a verified, goal-aligned replacement or
-rationale — the consumer trace this lens produces is exactly the evidence that answers that
-question.
+`agents/review-lenses/_index.md § "Shared lens contract"`. This lens adds the
+consumer trace and checks assumptions about which paths can run. For
+policy-declared rules, use the [review checks](../../skills/review-pr/references/checks.md).
+A policy removal or severity downgrade blocks only when the diff lacks a
+verified replacement or rationale aligned with the policy goal.
 
 Indicative guidance (NOT an automatic override):
 

@@ -98,7 +98,7 @@ contracts listed below.
 | `test_opencode_agent_frontmatter.sh` | The same, for the opencode transform |
 | `test_security_scan.py` | Agent tool boundaries, optional Codex projections, secrets and roster reachability. A chained-command fixture exercises the manifest reader without adding findings to the project report. |
 | `test_review_fan.mjs` | Committed scope, independent reviewer coverage and delta findings with mixed, invalid or missing locations |
-| `test_review_context.py` | PR security-selection reason enums and capture validity, review-policy parsing, preserved findings and advisory verifier assessments, exact coverage and status-specific evidence, selected preflight blockers, snapshot mergeability classification, PR-update reconciliation with preserved evidence, rendering, and conversation capture behavior; native Windows ACL inheritance and preservation also run through `test_review_context_windows.py` |
+| `test_review_context.py` | PR snapshot identity, preflight without specialist installations, policy selection, assessment coverage and evidence, drift, rendering and conversations. `test_review_context_windows.py` covers Windows ACLs and artifact ownership. |
 | `test_regression_evidence.mjs` | Real base/head assertion comparisons, preexisting failures, inconclusive execution, deadlines, bounded diagnostics, stale/tampered evidence and unchanged operator checkout; no model calls |
 | `test_hook_registration.mjs` | Retained context/observation hook registration, launcher bundles and OpenCode integration; retired enforcement wiring is absent. |
 | `test_direct_development.mjs` | Check the installed workflow surface, shared helpers and retired entry points across clients. |

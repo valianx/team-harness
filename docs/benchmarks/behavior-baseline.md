@@ -42,7 +42,7 @@ Reuse valid evidence for the same inputs and rerun checks affected by a correcti
 ## Keep review evidence tied to its subject
 
 [PR review](../../skills/review-pr/SKILL.md) captures remote code and
-conversation state separately. [Local verification](../../skills/verify/SKILL.md)
+conversation state separately. The current chat agent challenges findings against the frozen code. [Local verification](../../skills/verify/SKILL.md)
 packages a committed range and selected review questions. Both return
 evidence to Main. Neither grants authority to publish.
 

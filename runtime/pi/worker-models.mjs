@@ -1,4 +1,4 @@
-import { ROLE_PROFILES, WORKER_PROFILES, resolveWorkerSelection, validateWorkerModels } from "../../skills/setup/scripts/worker-models.mjs";
+import { RETIRED_ROLES, ROLE_PROFILES, WORKER_PROFILES, resolveWorkerSelection, validateWorkerModels } from "../../skills/setup/scripts/worker-models.mjs";
 
 const inherit = () => ({ mode: "inherit" });
 const failure = (code, message, selection) => Object.assign(new Error(message), { code, ...(selection ? { selection } : {}) });
@@ -28,7 +28,10 @@ export function getPiModelCatalog(registry) {
 export function validatePiWorkerModels(value, { catalog, roles } = {}) {
   const normalized = validateWorkerModels(value, roles === undefined ? {} : { roles });
   const models = checkedCatalog(catalog);
-  for (const selection of [...Object.values(normalized.profiles), ...Object.values(normalized.role_overrides)]) {
+  const activeOverrides = Object.entries(normalized.role_overrides)
+    .filter(([role]) => !RETIRED_ROLES.includes(role) || roles?.includes(role))
+    .map(([, override]) => override);
+  for (const selection of [...Object.values(normalized.profiles), ...activeOverrides]) {
     if (selection.mode === "model" && !models.some(model => model.provider === selection.provider && model.id === selection.model))
       throw missing(selection);
   }
@@ -69,6 +72,7 @@ function preview(value, roles) {
   const rows = WORKER_PROFILES.map(profile => `${profile}: ${label(value.profiles[profile])}\n  Roles: ${roles
     .filter(role => (ROLE_PROFILES[role] ?? "general") === profile).join(", ") || "none"}`);
   for (const [role, choice] of Object.entries(value.role_overrides)) {
+    if (!roles.includes(role)) continue;
     rows.push(`${role}: ${choice.profile ? `profile ${choice.profile} (${label(value.profiles[choice.profile])})` : label(choice)}`);
   }
   return [...rows, "Only new worker conversations use these choices. The chat model and existing worker sessions stay unchanged.",

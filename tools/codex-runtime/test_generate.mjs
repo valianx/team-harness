@@ -85,26 +85,9 @@ for (const [path, content] of agentOutputs) {
   );
 }
 
-for (const name of ["reviewer", "pr-review-qa", "pr-review-security", "pr-review-verifier", "reviewer-consolidator"]) {
-  const content = first.files.get(join(root, `.codex/agents/${name}.toml`));
-  assert.match(content, /metadata, not project paths to open/, `${name} may infer its source marker as project context`);
-  assert.match(content, /run that verification before `sed` or any content read/, `${name} may read before path verification`);
-  assert.match(content, /required-read-failed/, `${name} does not distinguish required-read failure`);
-  assert.match(content, /failed_read_path/, `${name} cannot report the failed coordinate`);
-  assert.doesNotMatch(content, /If a bounded read actually fails, return the exact read failure to Main/,
-    `${name} still promotes every failed inferred read to fatal transport failure`);
-}
-
-for (const name of ["reviewer", "pr-review-qa", "pr-review-security", "pr-review-verifier"]) {
-  const content = first.files.get(join(root, `.codex/agents/${name}.toml`));
-  assert.match(content, /Changed-files membership only nominates a project candidate/,
-    `${name} treats changed-files membership as sufficient read authorization`);
-  assert.match(content, /non-symlink regular file/,
-    `${name} may follow a symlink while reading frozen worktree content`);
-  assert.match(content, /resolved path remains inside the detached worktree/,
-    `${name} does not constrain resolved content paths to the frozen worktree`);
-  assert.match(content, /Read deleted-file evidence from the supplied diff only/,
-    `${name} may attempt to read a deleted path from the head worktree`);
+for (const name of ["reviewer","pr-review-qa","pr-review-security","pr-review-verifier","reviewer-consolidator"]) {
+  assert.ok(!first.files.has(join(root, `.codex/agents/${name}.toml`)),
+    `retired PR alias ${name} must not appear in generated role catalogs`);
 }
 
 const projectConfig = first.files.get(join(root, ".codex/config.toml"));
@@ -128,7 +111,7 @@ assert.match(projectConfig, /^default_subagent_reasoning_effort = "max"$/m);
 assert.doesNotMatch(projectConfig, /gpt-5\.6-terra/, "project fallback retains Terra");
 assert.doesNotMatch(projectConfig, /^\[shell_environment_policy\]$/m);
 
-for (const name of ["architect", "qa", "security", "pr-review-verifier"]) {
+for (const name of ["architect", "qa", "security"]) {
   const content = first.files.get(join(root, `.codex/agents/${name}.toml`));
   assert.match(content, /^model = "gpt-6\.2-sol"$/m);
   assert.match(content, /^model_reasoning_effort = "xhigh"$/m);
@@ -138,11 +121,7 @@ for (const name of [
   "tester",
   "cleaner",
   "inline-reviewer",
-  "reviewer",
-  "pr-review-qa",
-  "pr-review-security",
   "delivery",
-  "reviewer-consolidator",
 ]) {
   const content = first.files.get(join(root, `.codex/agents/${name}.toml`));
   assert.match(content, /^model = "gpt-6\.2-sol"$/m);
@@ -173,11 +152,6 @@ assert.match(roster, /\| `adversary` \| `sonnet` \| `xhigh` \| `gpt-6\.2-sol` \|
 assert.match(roster, /\| `implementer` \| `sonnet` \| `high` \| `gpt-6\.2-sol` \| `max` \| installed custom agent \|/);
 assert.match(roster, /\| `cleaner` \| `sonnet` \| `medium` \| `gpt-6\.2-sol` \| `max` \| installed custom agent \|/);
 assert.match(roster, /\| `inline-reviewer` \| `sonnet` \| `high` \| `gpt-6\.2-sol` \| `max` \| installed custom agent \|/);
-assert.match(roster, /\| `reviewer` \| `sonnet` \| `high` \| `gpt-6\.2-sol` \| `max` \| installed custom agent \|/);
-assert.match(roster, /\| `pr-review-qa` \| `sonnet` \| `high` \| `gpt-6\.2-sol` \| `max` \| installed custom agent \|/);
-assert.match(roster, /\| `pr-review-security` \| `sonnet` \| `high` \| `gpt-6\.2-sol` \| `max` \| installed custom agent \|/);
-assert.match(roster, /\| `pr-review-verifier` \| `opus` \| `high` \| `gpt-6\.2-sol` \| `xhigh` \| installed custom agent \|/);
-assert.match(roster, /\| `reviewer-consolidator` \| `sonnet` \| `medium` \| `gpt-6\.2-sol` \| `max` \| installed custom agent \|/);
 assert.match(roster, /\| `researcher` \| `haiku` \| `medium` \| `gpt-6\.2-sol` \| `max` \| not shipped in Codex beta \|/);
 assert.match(roster, /\| `agent-builder` \| `opus` \| `xhigh` \| `gpt-6\.2-sol` \| `xhigh` \| not shipped in Codex beta \|/);
 assert.doesNotMatch(roster, /qa-plan/, "generated Codex roster exposes the removed planning-QA role");
@@ -228,7 +202,7 @@ await expectRegistryFailure(registry => {
   registry.agents[0].capability_profile = "unknown";
 }, /unsupported capability profile/);
 await expectRegistryFailure(registry => {
-  const reviewer = registry.agents.find(agent => agent.name === "reviewer");
+  const reviewer = registry.agents.find(agent => agent.name === "inline-reviewer");
   reviewer.sandbox_mode = "workspace-write";
 }, /requires read-only sandbox mode/);
 await expectRegistryFailure(registry => {

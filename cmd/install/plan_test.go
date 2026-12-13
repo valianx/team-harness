@@ -318,6 +318,7 @@ func TestOpenCodeRetiresOwnedPipelineFilesOnly(t *testing.T) {
 		"skill-pipelines-SKILL-md":                   "skills/pipelines/SKILL.md",
 		"reference-docs-pipeline-lanes-md":           "th-references/docs/pipeline-lanes.md",
 		"reference-ref-pipeline-md":                  "th-references/agents/ref-pipeline.md",
+		"agent-pr-review-verifier":                   "agents/pr-review-verifier.md",
 	} {
 		file := filepath.Join(placer.ConfigRoot(), filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {

@@ -167,7 +167,7 @@ func TestTransform_BlankModelSkipped(t *testing.T) {
 // post-projection step.
 // Review permission selection must survive missing or conflicting source metadata.
 func TestTransform_ReviewBasenameCannotLosePermissions(t *testing.T) {
-	for _, name := range []string{"reviewer", "pr-review-qa", "pr-review-security", "pr-review-verifier", "reviewer-consolidator"} {
+	for _, name := range []string{"inline-reviewer", "reviewer", "pr-review-qa", "pr-review-security", "pr-review-verifier", "reviewer-consolidator"} {
 		for _, metadata := range []string{"", "name: implementer\n", "name: researcher\n", "name: " + name + " # comment\n"} {
 			t.Run(name+metadata, func(t *testing.T) {
 				src := []byte("---\n" + metadata + "tools: Read, Write, Bash, Task\n---\nBody.\n")
@@ -582,7 +582,7 @@ func assertPlacedAgentFrontmatter(t *testing.T, agentPath, frontmatter string) {
 	t.Helper()
 	name := strings.TrimSuffix(agentPath[strings.LastIndex(agentPath, "/")+1:], ".md")
 	expectedPermission := `permission: {"*": deny, read: allow, glob: allow, grep: allow}`
-	restricted := isPRReviewAgent(name) || name == "code-researcher" || name == "research-consolidator" || name == "researcher"
+	restricted := readOnlyReviewAgents[name] || name == "code-researcher" || name == "research-consolidator" || name == "researcher"
 	if name == "researcher" {
 		expectedPermission = `permission: {"*": deny, read: allow, glob: allow, grep: allow, webfetch: allow, websearch: allow}`
 	}

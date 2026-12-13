@@ -5,29 +5,39 @@ Preserve completed PR-review work when the remote PR changes, reconcile affected
 
 ## Requirements
 
-### Requirement: The security lens requires a concrete trigger
-`security_required` SHALL be true only on a concrete trigger: a sensitive-token content hit, an executable-suffix change, or an existing explicit or tier trigger (explicit operator request and tier-4 classification are preserved). Configuration suffixes SHALL classify as non-executable by default, and an indeterminate classification SHALL NOT default to required.
+### Requirement: The security classifier informs the current review
 
-The configuration suffixes are the closed set `.json`, `.yaml`, `.yml`, `.toml`, `.ini`, `.cfg`, `.properties`; `.env` files and their variants stay outside it. The sensitive-path and sensitive-filename checks keep running first and are unchanged, so dependency manifests such as `package.json` and `go.mod` remain sensitive by filename regardless of suffix. `security_required` SHALL be a pure function of the resolved reason value and the trigger list, and the resolved reason SHALL appear in the preview so a not-required outcome is visible to the operator rather than silent.
+The classifier SHALL separate advisory risk signals from an explicit security
+selection. Sensitive path, filename and content matches, unmatched executable
+suffixes and tier-4 classification can recommend additional checks.
+`security_selected` and its compatibility field `security_required` SHALL
+remain true only for an explicit request. Main SHALL report selected defensive
+security checks and their coverage in the same review.
 
-#### Scenario: A config-only PR with no sensitive tokens
-- **WHEN** a PR changes only configuration files with no sensitive-token hits
-- **THEN** the security lens is not dispatched and Main consolidates the required review evidence without a separate consolidator
+Configuration suffixes `.json`, `.yaml`, `.yml`, `.toml`, `.ini`, `.cfg` and
+`.properties` classify as non-executable by default. Sensitive path, filename
+or content checks take precedence. Manifest names such as `package.json` and
+`go.mod` remain sensitive by filename. Indeterminate classification supplies
+no affirmative selection.
 
-#### Scenario: A config file contains a credential-shaped token
-- **WHEN** the diff's content scan hits a sensitive-token pattern in any file
-- **THEN** the security lens is required exactly as today
+#### Scenario: A configuration-only PR has no sensitive matches
+- **WHEN** the changed configuration has no sensitive path, name or content match and there is no explicit request
+- **THEN** Main reports the classifier's scope and performs applicable technical checks directly
 
-#### Scenario: The operator explicitly requests the security lens
-- **WHEN** an explicit trigger or a tier-4 classification is present
-- **THEN** the security lens is required regardless of suffix classification
+#### Scenario: A configuration change contains a sensitive token
+- **WHEN** the content scan reports a known-sensitive match
+- **THEN** Main considers the recommended security check in the current review
+
+#### Scenario: The operator explicitly requests a security check
+- **WHEN** the request selects the security focus
+- **THEN** Main includes the selected check regardless of suffix classification
 
 ### Requirement: PR updates preserve captured review work
 Changes to the PR head, base, commit list, code, conversation or mergeability SHALL NOT discard captured evidence, reports, findings or drafts or require a full review restart. The coordinator SHALL retain the original reviewed identity, record the latest observation separately and reconcile only affected claims. Existing assessments SHALL remain reusable for their captured snapshot without implying coverage of unreviewed code. A corrupt identity or different repository/PR SHALL remain distinguishable from ordinary movement and SHALL NOT replace valid retained evidence.
 
 #### Scenario: A version commit arrives during review
 - **WHEN** a new commit changes only release metadata while findings remain applicable
-- **THEN** the existing review proceeds without repeating specialists or discarding the draft
+- **THEN** Main continues with the existing review and retains its draft
 
 #### Scenario: A change affects a finding
 - **WHEN** later code or discussion changes a finding's relevance

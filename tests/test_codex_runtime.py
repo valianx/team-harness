@@ -20,6 +20,9 @@ REGISTRY = ROOT / "runtime/schema/codex-agents.json"
 PROJECT_AGENTS = ROOT / ".codex/agents"
 PACKAGED_AGENTS = ROOT / "plugins/team-harness/skills/setup/assets/agents"
 DISPATCH_CONTRACT = ROOT / "agents/_shared/dispatch-contract.md"
+RETIRED_PR_ROLES = {
+    "reviewer", "pr-review-qa", "pr-review-security", "pr-review-verifier", "reviewer-consolidator",
+}
 
 
 def require(condition: bool, message: str) -> None:
@@ -54,6 +57,8 @@ def check_registry_and_projections() -> None:
     require(all(isinstance(name, str) and name for name in names), "agent name is invalid")
     require(len(names) == len(set(names)), "Codex agent registry contains duplicate names")
     require(not any(name.startswith("pipeline-") for name in names), "retired Pipeline role in registry")
+    require(RETIRED_PR_ROLES.isdisjoint(names), "retired PR-review role in registry")
+    require("inline-reviewer" in names, "independent local reviewer missing from registry")
 
     declared_outputs: set[str] = set()
     specialist_reference = DISPATCH_CONTRACT.read_text(encoding="utf-8").strip()
@@ -80,6 +85,8 @@ def check_registry_and_projections() -> None:
         require(normalized == packaged_normalized, f"{name}: project/package projection drift")
         parsed = tomllib.loads(normalized.decode("utf-8"))
         require(parsed.get("sandbox_mode") == agent["sandbox_mode"], f"{name}: sandbox mode drift")
+        if name == "inline-reviewer":
+            require(parsed.get("sandbox_mode") == "read-only", "inline-reviewer requires read-only sandbox")
         generated_instructions = parsed.get("developer_instructions")
         adapter = instruction.read_text(encoding="utf-8").strip()
         if name in {"implementer", "tester"}:

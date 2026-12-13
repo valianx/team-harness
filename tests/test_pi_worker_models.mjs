@@ -11,14 +11,14 @@ const inherited = { model: { provider: "primary-fixture", id: "chat-only" }, thi
 
 test("Pi distinguishes failed catalog verification from a selected identity missing in an available snapshot", () => {
   const configured = preference(), before = structuredClone(configured);
-  assert.throws(() => resolvePiWorkerSelection(configured, "reviewer", { inherited,
+  assert.throws(() => resolvePiWorkerSelection(configured, "inline-reviewer", { inherited,
     registry: { getAvailable() { throw new Error("CANARY_PRIVATE_PROVIDER_FAILURE"); } } }), error => {
     assert.equal(error.code, "MODEL_CATALOG_UNAVAILABLE");
     assert.equal(error.message.includes("CANARY"), false);
     assert.equal(error.selection, undefined);
     return true;
   });
-  assert.throws(() => resolvePiWorkerSelection(configured, "reviewer", { inherited, registry: { getAvailable: () => [] } }), error => {
+  assert.throws(() => resolvePiWorkerSelection(configured, "inline-reviewer", { inherited, registry: { getAvailable: () => [] } }), error => {
     assert.equal(error.code, "MODEL_SELECTION_MISSING");
     assert.deepEqual(error.selection, { provider: "native-fixture", model: "worker/model" });
     return true;
@@ -28,8 +28,8 @@ test("Pi distinguishes failed catalog verification from a selected identity miss
 
 test("Pi explicit inheritance keeps the primary thinking unchanged and needs no catalog or capability fallback", () => {
   const configured = preference();
-  configured.role_overrides.reviewer = { mode: "inherit" };
-  const result = resolvePiWorkerSelection(configured, "reviewer", { inherited,
+  configured.role_overrides["inline-reviewer"] = { mode: "inherit" };
+  const result = resolvePiWorkerSelection(configured, "inline-reviewer", { inherited,
     registry: { getAvailable() { throw new Error("Inheritance must not need a catalog"); } },
     clampThinkingLevel() { throw new Error("Inheritance must not change thinking"); } });
   assert.deepEqual(result, inherited);
@@ -39,7 +39,7 @@ test("Pi explicit inheritance keeps the primary thinking unchanged and needs no 
 test("Pi rejects invalid preferences without silently inheriting or accepting an unavailable unused profile", () => {
   const invalid = preference();
   invalid.role_overrides.orchestrator = { mode: "inherit" };
-  assert.throws(() => resolvePiWorkerSelection(invalid, "reviewer", { inherited }), { code: "CONFIG_INVALID" });
+  assert.throws(() => resolvePiWorkerSelection(invalid, "inline-reviewer", { inherited }), { code: "CONFIG_INVALID" });
   const configured = preference();
   configured.profiles.mechanical = { mode: "model", provider: "native-fixture", model: "retired" };
   assert.throws(() => validatePiWorkerModels(configured, { catalog: models }), error => {
@@ -47,6 +47,13 @@ test("Pi rejects invalid preferences without silently inheriting or accepting an
     assert.deepEqual(error.selection, { provider: "native-fixture", model: "retired" });
     return true;
   });
+});
+
+test("Pi retains an unavailable retired role choice without blocking active profiles", () => {
+  const configured = preference();
+  configured.role_overrides["pr-review-verifier"] = { mode: "model", provider: "legacy", model: "unavailable" };
+  const roles = ["inline-reviewer"];
+  assert.deepEqual(validatePiWorkerModels(configured, { catalog: models, roles }), configured);
 });
 
 test("Pi catalog snapshots are independent and asynchronous or malformed results remain unavailable", () => {
@@ -80,24 +87,24 @@ function uiContext(answers, available = models) {
 
 test("Pi guided role choices save an independent override and preview the effective category assignments", async () => {
   const configured = preference(), before = structuredClone(configured);
-  const ui = uiContext(["Role overrides", /^reviewer /, "Use profile: mechanical", "Preview and save", true]);
-  const selected = await guidePiWorkerModels(ui.ctx, configured, ["reviewer", "cleaner"]);
-  assert.deepEqual(selected.role_overrides, { reviewer: { profile: "mechanical" } });
+  const ui = uiContext(["Role overrides", /^inline-reviewer /, "Use profile: mechanical", "Preview and save", true]);
+  const selected = await guidePiWorkerModels(ui.ctx, configured, ["inline-reviewer", "cleaner"]);
+  assert.deepEqual(selected.role_overrides, { "inline-reviewer": { profile: "mechanical" } });
   assert.deepEqual(configured, before);
   const preview = ui.done().find(dialog => dialog.message).message;
-  assert.match(preview, /reviewer: profile mechanical \(inherit primary model\)/);
+  assert.match(preview, /inline-reviewer: profile mechanical \(inherit primary model\)/);
   assert.match(preview, /Roles: cleaner/);
 });
 
 test("Pi guided explicit role choices retain native IDs and cancellation never changes the caller preference", async () => {
   const configured = preference(), before = structuredClone(configured);
-  const ui = uiContext(["Role overrides", /^reviewer /, "Choose provider/model", "Provider: native-fixture", "Model: worker/model", "Preview and save", true]);
-  const selected = await guidePiWorkerModels(ui.ctx, configured, ["reviewer"]);
-  assert.deepEqual(selected.role_overrides.reviewer, { mode: "model", provider: "native-fixture", model: "worker/model" });
+  const ui = uiContext(["Role overrides", /^inline-reviewer /, "Choose provider/model", "Provider: native-fixture", "Model: worker/model", "Preview and save", true]);
+  const selected = await guidePiWorkerModels(ui.ctx, configured, ["inline-reviewer"]);
+  assert.deepEqual(selected.role_overrides["inline-reviewer"], { mode: "model", provider: "native-fixture", model: "worker/model" });
   ui.done();
   for (const answers of [[undefined], [/^reasoning:/, undefined], ["Preview and save", false]]) {
     const cancel = uiContext(answers);
-    assert.equal(await guidePiWorkerModels(cancel.ctx, configured, ["reviewer"]), undefined);
+    assert.equal(await guidePiWorkerModels(cancel.ctx, configured, ["inline-reviewer"]), undefined);
     cancel.done();
     assert.deepEqual(configured, before);
   }
@@ -105,8 +112,8 @@ test("Pi guided explicit role choices retain native IDs and cancellation never c
 
 test("Pi guided unavailable UI or catalog never changes healthy preferences", async () => {
   const configured = preference(), before = structuredClone(configured);
-  await assert.rejects(guidePiWorkerModels({ hasUI: false }, configured, ["reviewer"]), { code: "MODEL_UI_UNAVAILABLE" });
-  await assert.rejects(guidePiWorkerModels({ hasUI: true, modelRegistry: { getAvailable() { throw new Error("CANARY"); } } }, configured, ["reviewer"]),
+  await assert.rejects(guidePiWorkerModels({ hasUI: false }, configured, ["inline-reviewer"]), { code: "MODEL_UI_UNAVAILABLE" });
+  await assert.rejects(guidePiWorkerModels({ hasUI: true, modelRegistry: { getAvailable() { throw new Error("CANARY"); } } }, configured, ["inline-reviewer"]),
     { code: "MODEL_CATALOG_UNAVAILABLE" });
   assert.deepEqual(configured, before);
 });

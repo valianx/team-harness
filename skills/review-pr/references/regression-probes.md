@@ -1,6 +1,8 @@
 # Regression probes
 
-For the review coordinator: capture comparable assertion evidence without granting reviewers execution authority.
+Capture comparable assertion evidence for an explicitly requested behavioral
+regression investigation. Use project invariants and ordinary test assertions
+within the permitted execution boundary.
 
 ## Prepare a request
 
@@ -53,7 +55,7 @@ coordinator-owned review metadata, outside the execution copies; never derive th
 from a record being validated. The digest detects changed bytes, not an adversarially forged
 receipt. Revalidate before consuming or reusing evidence, including after conversation refresh.
 Keep the original probe and request available for validation. Review-run cleanup owns all
-generated copies and evidence; do not clean them while reviewers are reading.
+generated copies and evidence. Keep them until Main finishes using the run.
 
 The helper makes source-only copies from the captured merge-base and head, without checkout
 filters or hooks. Symlinks, submodules, individual blobs above 16 MiB, trees above 64 MiB or
@@ -71,7 +73,6 @@ recording the cause and attempted remedies without launching repository code.
 | Comparable executions; head assertion passes | `no-failure-observed` |
 | Missing, ambiguous, timed-out or non-comparable execution | `inconclusive` |
 
-Give validated evidence to the existing verifier. It still checks code, intent and causality;
-an intentionally changed behavior is not a defect solely because the old assertion fails.
-Summarize tested invariants and limitations in the existing review. Never interpret a passing
-probe as proof that the PR is free of bugs.
+Use validated observations in Main's fact check. Confirm that the assertion
+describes intended behavior and that the captured change causes the reachable
+failure. Report each examined invariant and any execution limits in the review.
