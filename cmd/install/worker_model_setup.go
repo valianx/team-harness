@@ -150,7 +150,7 @@ func computeWorkerModelSetupPlan(placer Placer, preference workerModels, categor
 	return PlanDiff{ToCreate: filter(diff.ToCreate), ToUpdate: filter(diff.ToUpdate), ToSkipHashMatch: filter(diff.ToSkipHashMatch), ToRecord: filter(diff.ToRecord), LedgerErrors: diff.LedgerErrors}, nil
 }
 
-func validateWorkerModelCatalogSelection(preference workerModels, catalog []opencodeCatalogModel) error {
+func validateWorkerModelCatalogSelection(preference workerModels, categories workerModelCategories, catalog []opencodeCatalogModel) error {
 	available := map[string]bool{}
 	for _, model := range catalog {
 		available[model.Provider+"\x00"+model.ID] = true
@@ -171,7 +171,9 @@ func validateWorkerModelCatalogSelection(preference workerModels, catalog []open
 	}
 	var roles []string
 	for role := range preference.RoleOverrides {
-		roles = append(roles, role)
+		if !workerModelContains(categories.RetiredRoles, role) {
+			roles = append(roles, role)
+		}
 	}
 	sort.Strings(roles)
 	for _, role := range roles {
@@ -348,7 +350,7 @@ func runWorkerModelSetup(ctx context.Context, placer Placer, options workerModel
 		return err
 	}
 	if options.File == "" {
-		if err := validateWorkerModelCatalogSelection(preference, catalog); err != nil {
+		if err := validateWorkerModelCatalogSelection(preference, categories, catalog); err != nil {
 			return err
 		}
 		preference, err = collectWorkerModelDraft(preference, categories, catalog, ui)
@@ -360,7 +362,7 @@ func runWorkerModelSetup(ctx context.Context, placer Placer, options workerModel
 			return workerModelInvalid("interaction_unavailable")
 		}
 	}
-	if err := validateWorkerModelCatalogSelection(preference, catalog); err != nil {
+	if err := validateWorkerModelCatalogSelection(preference, categories, catalog); err != nil {
 		return err
 	}
 	configureLedger(placer)

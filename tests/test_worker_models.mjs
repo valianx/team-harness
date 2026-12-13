@@ -73,7 +73,7 @@ test("critical reviewers and delivery use their neutral workload assignments", (
   const value = config();
   value.profiles.reasoning = selected("review-provider", "review-model");
   value.profiles.mechanical = selected("delivery-provider", "delivery-model");
-  assert.deepEqual(api().resolveWorkerSelection(value, "pr-review-verifier"), {
+  assert.deepEqual(api().resolveWorkerSelection(value, "inline-reviewer"), {
     selection: { mode: "model", provider: "review-provider", model: "review-model" },
     profile: "reasoning", source: "profile",
   });
@@ -90,6 +90,16 @@ test("direct role choice wins over its assigned category", () => {
   assert.deepEqual(api().resolveWorkerSelection(value, "architect"), {
     selection: { mode: "model", provider: "role-provider", model: "role-model" },
     profile: "reasoning", source: "role_override",
+  });
+});
+
+test("a retired role override stays readable without changing active worker choices", () => {
+  const value = config();
+  value.role_overrides["pr-review-verifier"] = selected("old-provider", "old-model");
+  const options = { roles: ["inline-reviewer"] };
+  assert.deepEqual(api().validateWorkerModels(value, options), value);
+  assert.deepEqual(api().resolveWorkerSelection(value, "inline-reviewer", options), {
+    selection: { mode: "inherit" }, profile: "reasoning", source: "profile",
   });
 });
 

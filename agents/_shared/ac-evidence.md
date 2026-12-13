@@ -1,9 +1,8 @@
 # Acceptance and evidence
 
-OpenSpec scenarios and tasks, or the direct contract supplied by Main, are the
-canonical acceptance source. Do not replace them with a plan projection,
-transcript or specialist opinion. Keep observable acceptance criteria (ACs)
-separate from technical constraints (TCs).
+Use the agreed objective and acceptance criteria in Main's brief or the
+selected plan. Keep observable acceptance criteria (ACs) separate from
+technical constraints (TCs).
 
 For each applicable AC or TC, choose the strongest useful evidence:
 

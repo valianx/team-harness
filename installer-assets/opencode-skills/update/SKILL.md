@@ -16,7 +16,7 @@ For the explicit `cloudflare-security` target, follow
 and requested scope. Complete this provider route before TH maintenance and
 continue the TH flow only when TH update was also requested.
 
-Route the explicit targets `openspec`, `superpowers`, `tea`, `rea`, `semgrep`,
+Route the explicit targets `superpowers`, `tea`, `rea`, `semgrep`,
 `dependency-cruiser`, `knip`, `sentry`, `quality` and `quality-tools`
 (also `bmad tea`)
 here before the TH update procedure. For a provider-only request, complete that
@@ -38,7 +38,7 @@ An explicit `sentry find-bugs` or `getsentry/skills` selects the provider route;
 TH's OpenCode entry is `th-find-bugs`.
 
 Read [the shared upstream-tool integration reference](../spec/references/upstream-tools.md)
-when the operator explicitly requests an OpenSpec, Superpowers, TEA, or quality-provider
+when the operator explicitly requests a Superpowers, TEA, or quality-provider
 update. Unselected providers remain untouched; selected dependencies follow the
 maintenance pass above. For an explicit request, use the provider's official package, plugin, Skills CLI or
 BMAD module lifecycle under native permissions. Preserve provider-owned files and

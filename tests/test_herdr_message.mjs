@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 
-import { sendHerdrMessage } from "../skills/pipeline/scripts/herdr-message.mjs";
+import { sendHerdrMessage } from "../skills/tmux/scripts/herdr-message.mjs";
 
 const target = "transactions-agent";
 const base = {

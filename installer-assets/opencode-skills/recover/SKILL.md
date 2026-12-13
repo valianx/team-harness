@@ -18,6 +18,6 @@ plan, tasks, handoff and actual Git state. Inspect old state/logs only when they
 help explain progress; missing legacy control files do not force closure.
 Confirm prior writers stopped before taking overlapping ownership. Continue
 authorized work from verified evidence, reporting real unknowns and repairing
-operational blockers where possible. Do not create a pipeline unless selected.
+operational blockers where possible.
 
 Use OpenCode's native tools and active configuration scope.

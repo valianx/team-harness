@@ -6,7 +6,7 @@ invariants and failure behavior across repositories. General source exploration
 uses [research-code](../research-code/SKILL.md); a comprehensive project audit uses
 [full-audit](../full-audit/SKILL.md). Main coordinates with native tools and
 permissions. This is diagnostic work and does not authorize product changes,
-profile updates, publication or a development pipeline.
+profile updates or publication.
 
 ## Resolve inputs
 

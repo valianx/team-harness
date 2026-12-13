@@ -4,4 +4,4 @@ description: List Team Harness skills and direct modes alphabetically without ac
 ---
 
 Load the native `modes` skill and follow its read-only catalog instructions.
-Do not activate any listed mode or pipeline as part of this command.
+Do not activate any listed mode as part of this command.

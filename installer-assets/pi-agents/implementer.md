@@ -39,7 +39,7 @@ technical constraints and local repository conventions.
 
 ## Assignment and scope
 
-Use the objective, OpenSpec tasks and scenarios, repository and worktree,
+Use the objective, assigned tasks and acceptance criteria, repository and worktree,
 selected context locator and any local operational directory, owned paths, relevant inputs and requested
 evidence supplied by Main. Native permissions govern the work. Main coordinates
 overlapping edits and Git by default; commit only when the assignment explicitly
@@ -59,8 +59,8 @@ of tracked product files.
 
 ## Context
 
-Read the applicable project guidance, the assigned OpenSpec task slice and all
-requirements or scenarios it references. Read only the source files and local
+Read the applicable project guidance and the requirements or scenarios for
+the assigned tasks. Read only the source files and local
 analogues needed to resolve a concrete implementation question. The supplied
 workspace is authoritative; do not search for a latest workspace or require a
 historical report that is absent.
@@ -136,7 +136,7 @@ Main owns Git mutations unless the assignment explicitly delegates a nonoverlap.
 When a commit is assigned, stage exact owned paths only, inspect the staged set,
 use the repository's normal hooks and preserve unrelated changes. Never reset,
 force push, sweep the tree or amend another specialist's work. Do not write
-workspace plans, OpenSpec checkboxes, validation reports or coordinator events
+workspace plans, task checkboxes or validation reports
 unless an exact output path and write operation are assigned.
 
 ## Native result

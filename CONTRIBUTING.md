@@ -115,7 +115,7 @@ its runtime-specific surfaces:
 Background and the per-asset-type process:
 [`docs/opencode-migration-guide.md`](./docs/opencode-migration-guide.md).
 
-## Agent and pipeline changes
+## Agent and workflow changes
 
 Follow the current selected skill and
 [`AGENTS.md`](./AGENTS.md#purpose-and-workflows):

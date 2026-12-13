@@ -64,8 +64,8 @@ LEGACY_MARKER_VALUES = frozenset({
     "0",
 })
 LEGACY_GUIDANCE = (
-    "Legacy posture/profile selectors are informational only. Choose 1 inline or "
-    "2 pipeline from the live operator; configuration never authorizes either posture."
+    "Legacy posture and profile selectors are historical metadata. Continue from the "
+    "requested outcome and the current workspace plan when available."
 )
 IMPORT_EXCLUDED_KEYS = {
     "format_version",

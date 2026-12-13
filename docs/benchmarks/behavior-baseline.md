@@ -32,50 +32,17 @@ and `*.spec.*`. Count lines including blanks in Git blobs. Group by the
 first directory below `skills/`. Count a skill when that directory contains
 `SKILL.md`. Compare equivalent scopes across revisions.
 
-## Optional pipeline workflow
+## Direct development
 
-This section applies only when the operator explicitly selects
-[pipeline](../../skills/pipeline/SKILL.md). Direct work can proceed
-without pipeline stages, logs or approvals. See [workflow selection](../pipeline-lanes.md)
-and the [pipeline control contract](../../openspec/specs/pipeline-control-plane/spec.md).
-
-| Decision | What Markdown can express | What must remain checkable |
-| --- | --- | --- |
-| Plan and coordinate | Scope, order, ownership and when specialist advice helps | Candidate identity, bounds on persisted data and validity of historical records |
-| Execute selected checks | Which checks answer the user's question | Exact arguments, working directory, process limits, exit status and evidence tied to the candidate |
-| Reuse verification | Explain coverage and residual risk | A changed tree invalidates prior complete quality evidence. Reuse the same tree's valid result at Freeze. |
-| Present a result | Findings, rationale and next actions | A partial result stays partial. Missing measurements cannot become a pass. |
-
-The [quality runner](../../skills/spec/references/quality-runner.md) consumes
-a declared manifest for a clean candidate. Keep its execution boundaries
-separate from the decision to select a check. Preserve the
-[Freeze contract](../../openspec/specs/freeze-quality-run/spec.md).
-Before extracting a plan template from `control-plane.mjs`, identify a
-current caller. Its historical projection includes identity and freshness
-checks. Moving its headings into another file alone would add maintenance.
-
-### Pipeline helper comparison
-
-Run `node tests/test_pipeline_simplification_benchmark.mjs`. Its three
-synthetic inputs all start with a valid OpenSpec. The table describes
-the helper's modeled roles and operations. Actual sessions can choose
-different assignments.
-
-| Input | Modeled roles | Modeled tool calls | Complete quality runs |
-| --- | --- | ---: | ---: |
-| Small fix | implementer, QA | 8 | 1 |
-| Public feature with a safe formatting issue | implementer, tester, cleaner, QA | 10 | 1 |
-| Security control with ambiguous evidence | implementer, tester, QA, security | 10 | 1 |
-
-The helper counts two initial operations, four decisions and one dispatch
-per role. The separate [live comparison fixtures](pipeline-baseline.md)
-can start with different design work. Use measured session evidence for
-claims about time, tokens or specialist use.
+See the [migration plan](../decisions/direct-development.md) for current entry points.
+The counts above describe the historical baseline. Check direct work, one saved
+plan and independent review using the [comparison cases](pipeline-baseline.md).
+Reuse valid evidence for the same inputs and rerun checks affected by a correction.
 
 ## Keep review evidence tied to its subject
 
 [PR review](../../skills/review-pr/SKILL.md) captures remote code and
-conversation state separately. [Local verification](../../skills/verify/SKILL.md)
+conversation state separately. The current chat agent challenges findings against the frozen code. [Local verification](../../skills/verify/SKILL.md)
 packages a committed range and selected review questions. Both return
 evidence to Main. Neither grants authority to publish.
 
@@ -155,7 +122,7 @@ expectations only for intentional changes.
 | Templates and diagnostics | Editable standalone examples and reproducible findings | Pack and run examples away from the checkout. Compare valid, invalid and incomplete diagnostics. |
 
 Verify installation and active-session behavior separately under the
-[reload contract](../../openspec/specs/runtime-reload/spec.md). A generated
+[reload guidance](../codex-runtime.md). A generated
 file can be necessary for an independent package. A copy on disk alone
 cannot establish which client registered or loaded it.
 

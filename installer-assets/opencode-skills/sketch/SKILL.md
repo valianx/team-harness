@@ -1,6 +1,6 @@
 ---
 name: sketch
-description: "Present a data model before database changes and a wireframe before frontend work; create other sketches on demand in direct work, OpenSpec or pipeline."
+description: "Present a data model before database changes and a wireframe before frontend work. Create other sketches as needed."
 metadata:
   team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 ---

@@ -684,11 +684,13 @@ function agentToolsToOpencodePermission(toolsStr) {
   return perm;
 }
 
-const PR_REVIEW_AGENTS = new Set([
+// Keep legacy review roles read-only when migrating old source exports.
+const READ_ONLY_REVIEW_AGENTS = new Set([
+  "inline-reviewer",
   "reviewer", "pr-review-qa", "pr-review-security", "pr-review-verifier", "reviewer-consolidator",
 ]);
 
-function prReviewPermission() {
+function readOnlyReviewPermission() {
   return { "*": "deny", read: "allow", glob: "allow", grep: "allow" };
 }
 
@@ -712,7 +714,7 @@ function researchPermission(name) {
 }
 
 function restrictedAgentPermission(name) {
-  if (PR_REVIEW_AGENTS.has(name)) return prReviewPermission();
+  if (READ_ONLY_REVIEW_AGENTS.has(name)) return readOnlyReviewPermission();
   if (RESEARCH_AGENTS.has(name)) return researchPermission(name);
   return undefined;
 }

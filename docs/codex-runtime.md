@@ -18,10 +18,9 @@ setup converges the operational installation. It writes native settings to
 `${CODEX_HOME:-$HOME/.codex}/.team-harness.json`, configures workspace and
 language preferences and optional GitHub identity routes, leaves personal MCP
 configuration and credentials untouched, preserves native execution preferences,
-and places twenty bundled specialist
-agents in project or global scope: seven standard logical roles, seven
-Sol 6.2 `pipeline-*` identities, one direct read-only inline reviewer,
-and five for immutable PR review. Sol 6.2 requires Codex 0.166.0 or later and
+and places eight bundled agents in project or global scope, including the
+read-only inline reviewer. PR review runs directly in the chat.
+Sol 6.2 requires Codex 0.166.0 or later and
 workspace access to that model.
 An explicit setup import can copy missing values from Claude Code or opencode
 without printing opaque values; normal Codex modes never read another
@@ -42,7 +41,7 @@ Use `$team-harness:update` for the normal update flow. It refreshes the
 marketplace, compares versions, refreshes the installed plugin through an
 idempotent native `codex plugin add` under native permissions, then runs one
 versioned convergence helper for the bridge, TH settings, required features,
-all twenty bundled agents, MCP inspection, and final postconditions.
+all bundled agents, MCP inspection, and final postconditions.
 Native execution policy is not a convergence domain. The already-current path
 performs no domain writes; a stale domain is repaired only when classification
 requires it. The helper returns one closed receipt, so the coordinator does not
@@ -114,14 +113,14 @@ When a real write fails, report the affected target and available native remedy.
 Use native permission controls for an explicitly requested access change; do not
 treat a different policy or unavailable activation evidence as update failure.
 
-The plugin supplies all canonical Team Harness skills. Ten lifecycle and
-pipeline contracts remain hand-authored for Codex; the remaining skills use generated
+The plugin supplies the shared Team Harness skills. Codex-specific lifecycle
+contracts remain hand-authored. Other skills use generated
 runtime adapters that package the canonical workflow, references, scripts, and
 assets while translating invocation, configuration paths, tools, delegation,
 and permission boundaries. This includes the diagram family and both GCP
-skills. The twenty generated specialist definitions are optional native role
-adapters used when a workflow benefits from bounded delegation, inline review,
-or PR review; they are not a second permission system or a pipeline preflight.
+skills. The generated specialist definitions are optional native role
+adapters for bounded delegation and independent local verification.
+The host controls permissions.
 Consumers do not need the Go installer.
 Run `$team-harness:modes` for an alphabetical catalog with concise descriptions,
 or use `/skills` and `$team-harness` completion in the Codex composer.
@@ -141,29 +140,19 @@ CI and the prepublish guard require these sites to be changed together when a
 distributed runtime input changes. Repositories that predate the Codex plugin
 or installer path retain optional-site compatibility until that path exists.
 
-The seven Sol 6.2 `pipeline-*` identities are optional packaged roles
-for bounded native delegation. A coordinated workflow can use whichever assigned
-role is available; setup/update install the complete set for predictable coverage,
-but their presence is not a preflight, permission or startup requirement. The
-direct read-only `inline-reviewer` receives one explicitly selected `tester`,
-`qa`, `security`, or `adversary` lens. The read-only PR review agents
-(`reviewer`, `pr-review-qa`, `pr-review-security`, `pr-review-verifier`, and
-`reviewer-consolidator`) provide optional evidence for `review-pr`. If a role is
+The direct read-only `inline-reviewer` receives one explicitly selected `tester`,
+`qa`, `security`, or `adversary` lens for local verification. The `review-pr`
+skill uses its own checklist in the active conversation and requires no
+specialist installation. If a local review role is
 unavailable, Main reports that limit and decides whether to continue directly or
 with another native assignment. A new Codex thread is needed only when the host
 reports that changed declarations cannot activate in the current conversation.
 
 ## Roles and model projection
 
-`Main` remains the native general agent. `@Team-Harness init <task>` loads
-lightweight intake and helps with a bounded request; `@Team-Harness pipeline
-<task>` loads the coordinated workflow for design, implementation, validation and
-delivery. Both use the selected workspace and native permissions. Main may
-delegate the logical `architect`, `implementer`, `tester`, `cleaner`, `qa`,
-`security`, and `delivery` roles through the corresponding `pipeline-*` adapters
-when that improves the work. There is no persistent replacement orchestrator,
-TH permission ledger, lease, nonce or control journal. Main returns to ordinary
-native behavior when the selected workflow completes.
+The native agent can use `@Team-Harness spec <task>` to plan or
+`@Team-Harness implement <task>` to start work directly. Select a specialist
+for an independent question and keep the original agent responsible for delivery.
 
 ### Local inline review
 
@@ -191,7 +180,7 @@ Returns and findings remain evidence for Main's delivery decision.
 Existing PR reviews use `review-pr` with its separate procedure.
 
 Skill activation cannot itself change Main's selected model, reasoning effort,
-sandbox, or approval policy. The projection below applies to the thirteen
+sandbox, or approval policy. The projection below applies to the eight
 standard installed specialists:
 
 | Claude role metadata | Codex model | Effort |
@@ -201,7 +190,7 @@ standard installed specialists:
 | `sonnet` + `medium` | `gpt-6.2-sol` | `max` |
 | `haiku` | `gpt-6.2-sol` | `max` |
 
-All twenty shipped specialists, including the seven `pipeline-*` aliases, pin
+Shipped specialists pin
 `gpt-6.2-sol` with the effort shown above. Astra is reserved for Main's chat.
 Delegation must not inherit the chat model or require changing it with `/model`.
 If the active host cannot dispatch Sol 6.2, report the exact limitation and
@@ -237,78 +226,6 @@ the host exposes no supported reload control, report the affected component
 as unverified. Native Codex permissions remain in force; reconnect only when
 the host demonstrates that the current conversation is using stale resources
 and reload cannot correct them.
-
-## Controlled pipeline-efficiency A/B benchmark
-
-`tests/evidence/codex-pipeline-efficiency.md` is the reproducible protocol and
-run ledger for the Codex pipeline-efficiency benchmark. It compares a fixed
-baseline with the candidate worktree; it is not a CI timing test and a source
-change alone never implies an efficiency result.
-
-The baseline is immutable (`e31bbd7eb26d24b5075803bed2e3b74621eedd24`). For
-each of the three cases, A and B must start from separate, freshly created
-worktrees. B is a materialization of the candidate's tracked and non-ignored
-untracked working-tree content over that baseline. The benchmark must neither
-fetch, pull, merge, rebase, nor otherwise synchronize `main` while it runs.
-
-Both sides use the same resolved `codex` executable and version, the same
-`gpt-6-luna` model and explicitly selected `max` reasoning effort, the same sealed
-prompt digest, and the same live gate decisions. The raw prompt, operator
-messages, session/thread IDs, rollout paths, raw JSONL, command transcript,
-and diff are private measurement inputs: they are not copied into the evidence
-artifact. The artifact records only allowlisted totals, statuses, hashes, and
-quality receipts.
-
-The working-tree contents alone do not prove which plugin runtime an invocation
-uses. A valid pipeline comparison must attest that A loads the fixed installed
-3.6.8 snapshot and B loads the materialized/installed candidate snapshot, while
-both invoke `@Team-Harness pipeline` with equivalent live decisions. If either
-cell falls back to the same installed plugin, or runs direct mode, the run is
-diagnostic-only and cannot support an efficiency conclusion.
-
-Before any live cell, run the local provenance preflight with two explicit,
-existing source roots, an empty safe run root, the private prompt file, and the
-already resolved `codex` executable:
-
-```bash
-node tests/benchmark_codex_pipeline_efficiency.mjs \
-  --baseline-source-root "$BASELINE_SOURCE_ROOT" \
-  --candidate-source-root "$CANDIDATE_SOURCE_ROOT" \
-  --run-root "$RUN_ROOT" \
-  --prompt-file "$PROMPT_FILE" \
-  --codex "$CODEX_RESOLVED"
-```
-
-The preflight never fetches or changes either source root, never invokes an A/B
-`codex exec`, and never creates a quality verdict. It requires distinct source
-plugin tree hashes, an explicit `@Team-Harness pipeline` prompt, two isolated
-`CODEX_HOME`s under an empty `/tmp/team-harness-codex-efficiency-ab.*` root,
-the locally installed cache/provenance match for each side, and the complete
-seven-agent pipeline roster. Its only output is a closed allowlisted receipt.
-`status: "PASS"` means **measurement permitted**, not savings demonstrated or
-quality accepted. A live comparison still requires that PASS plus the same
-live gate decisions, independent quality receipts, Freeze, and mandatory
-suites for both cells.
-
-Copy the Task 1 collector once into the isolated benchmark root, hash it, and
-use that exact external copy for both sides. A result is comparable only after
-the collector has passed its root-reachable native-discovery self-check for the
-same CLI release. Collect the token components through checkpoint deltas;
-`reasoning_output_tokens` remains a reported dimension and is never added to
-`total_tokens` again. Wall time, native tool calls, waits, captured-stream
-bytes, compactions, decision rounds, and workspace bytes are independently
-counted from the same externally captured run. If any required native field is
-absent or cannot be stably identified, record it as unavailable rather than
-deriving a plausible value.
-
-The quality floor is independent of cost measurement: both cells must have the
-same acceptance-criterion PASS receipt, green mandatory suites, no new
-Critical/High security finding, an unchanged frozen semantic outcome, and a
-complete human-visible preview. A quality failure rejects B. Missing,
-non-comparable, or unavailable measurement does not become a pass or a price
-estimate; it leaves the candidate not demonstrated. USD is always rendered as
-`Cost: unavailable` unless a separate exact provider/model/dimension/currency
-price tuple, source, and effective date are available.
 
 ## Verify
 

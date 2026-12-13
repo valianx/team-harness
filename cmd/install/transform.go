@@ -431,16 +431,15 @@ type orderedPermission struct {
 	values map[string]string
 }
 
-var prReviewAgents = map[string]bool{
-	"pr-review-qa": true, "pr-review-security": true, "pr-review-verifier": true,
+// Keep the same read-only projection for legacy review files passed explicitly
+// to the migration tooling. These aliases are no longer installed by TH.
+var readOnlyReviewAgents = map[string]bool{
+	"inline-reviewer": true,
+	"pr-review-qa":    true, "pr-review-security": true, "pr-review-verifier": true,
 	"reviewer": true, "reviewer-consolidator": true,
 }
 
-func isPRReviewAgent(name string) bool {
-	return prReviewAgents[name]
-}
-
-func prReviewPermission() orderedPermission {
+func readOnlyReviewPermission() orderedPermission {
 	return orderedPermission{
 		keys: []string{"*", "read", "glob", "grep"},
 		values: map[string]string{
@@ -479,8 +478,8 @@ func researchPermission(name string) orderedPermission {
 }
 
 func restrictedAgentPermission(name string) (orderedPermission, bool) {
-	if isPRReviewAgent(name) {
-		return prReviewPermission(), true
+	if readOnlyReviewAgents[name] {
+		return readOnlyReviewPermission(), true
 	}
 	if researchAgents[name] {
 		return researchPermission(name), true

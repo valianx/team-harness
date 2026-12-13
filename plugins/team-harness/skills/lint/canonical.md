@@ -81,17 +81,16 @@ For each `.md` file in `agents/`:
 2. For each remaining agent, check its tool grants (from frontmatter or Tool Scoping section) and verify:
    - **Agents with Bash access** must have anti-patterns that mention destructive commands (e.g., `rm -rf`, `git push --force`, `drop table`, or similar)
    - **Agents with Write/Edit access** must have a section or statements about what they NEVER do (e.g., `NEVER implement code`, `NEVER modify files directly`)
-   - **PR review agents** (`reviewer`, `pr-review-qa`, `pr-review-security`,
-     `reviewer-consolidator`) must expose only their documented read/search allowlist, with no
-     process execution, filesystem mutation, or delegation. Validate any generated Codex
-     projection against the same list; absence means Codex dispatch is unavailable.
+   - **Inline reviewer.** Require its documented read/search allowlist without
+     process execution, filesystem mutation or delegation. Validate a generated
+     Codex projection against its native read-only contract where present.
 3. Report which agents are missing guardrails for their capability level
 
 Result:
 - **PASS** if all agents have appropriate guardrails for their tool access
 - **WARN** if any agent is missing guardrails (not blocking, but should be fixed)
-- **FAIL** if a PR review agent grants an additional capability; other guardrail findings remain
-  advisory warnings.
+- **FAIL** if inline-reviewer grants an additional capability. Other guardrail
+  findings remain advisory warnings.
 
 ---
 name: lint
@@ -177,10 +176,6 @@ Canonical matrix (must match exactly):
 | `agent-builder` | opus | xhigh |
 | `security` | opus | xhigh |
 | `adversary` | sonnet | xhigh |
-| `reviewer` | sonnet | high |
-| `pr-review-qa` | sonnet | high |
-| `pr-review-security` | sonnet | high |
-| `reviewer-consolidator` | sonnet | medium |
 | `qa` | opus | xhigh |
 | `gcp-cost-analyzer` | opus | high |
 | `init-project` | haiku | medium |
@@ -333,14 +328,9 @@ For each file in scope:
    the shrink-only map in `tests/test_retired_phrases.py`, whose entry names
    the change that removes it. An exempt file with no remaining phrase also
    FAILs, so the exemption cannot outlive its reason.
-7. **Archive lag:** run `openspec list`; a change it reports complete that
-   still sits under `openspec/changes/` outside `archive/` → WARN naming the
-   change. `tests/test_openspec_scope.py` prints the same warning for an
-   active change whose every task is checked.
-
 Result:
 - **PASS** if every file fits budgets and formats and every anchor resolves.
-- **WARN** for 80%-budget crossings, depth-two references, and archive lag.
+- **WARN** for 80%-budget crossings and depth-two references.
 - **FAIL** for a hard-cap breach, missing description/tools, missing TOC, a
   dangling anchor, or a retired phrase outside the exemption map.
 

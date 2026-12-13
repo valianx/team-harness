@@ -5,7 +5,7 @@ description: Update the th plugin — refresh catalog, download the new version,
 
 Refresh the `team-harness` plugin marketplace catalog, report whether a new `th` release is available, and keep the managed `~/.claude/CLAUDE.md` blocks aligned with the running plugin version. This is a standalone utility — it does NOT route through th:orchestrator. It is the repeatable update command; `/th:setup` is the one-time bootstrap and is never part of this flow.
 
-Usage: `/th:update [--force-blocks]` or `/th:update <openspec|superpowers|tea|rea>`
+Usage: `/th:update [--force-blocks]` or `/th:update <superpowers|tea|rea>`
 
 Analyze the input: $ARGUMENTS
 
@@ -22,7 +22,7 @@ For the explicit `cloudflare-security` target, follow
 and requested scope. Complete this provider route before TH maintenance and
 continue the TH flow only when TH update was also requested.
 
-Route the explicit targets `openspec`, `superpowers`, `tea`, `rea`, `semgrep`,
+Route the explicit targets `superpowers`, `tea`, `rea`, `semgrep`,
 `dependency-cruiser`, `knip`, `sentry`, `quality` and `quality-tools`
 (also `bmad tea`)
 here before the TH update procedure. For a provider-only request, complete that
@@ -44,13 +44,11 @@ An explicit `sentry find-bugs` or `getsentry/skills` selects the provider route;
 TH's OpenCode entry is `th-find-bugs`.
 
 Read [the shared upstream-tool integration reference](../spec/references/upstream-tools.md)
-when the operator explicitly requests an OpenSpec, Superpowers, TEA, or quality-provider
+when the operator explicitly requests a Superpowers, TEA, or quality-provider
 update. Unselected providers remain untouched. Selected dependencies follow the
 maintenance pass above; explicit provider requests use their official mechanisms
 under native permissions:
 
-- OpenSpec: official package-manager update, then its project `update` when generated
-  workflows need refreshing.
 - Superpowers: the host's official plugin update and native skill discovery.
 - TEA: the official BMAD module update and its upstream runner/package when requested.
 - Semgrep CE: update through the mechanism that owns the active executable (Homebrew, uv,

@@ -38,12 +38,11 @@ prerequisite.
 
 ## Routing
 
-- **Shared PR preparation/publication:** `/th:create-pr`, selected automatically by relevant requests and by spec/pipeline delivery in the current coordinator.
-- **Explicit workflow activation:** `/th:pipeline` (operator-only,
-  `disable-model-invocation: true`) coordinates design, implementation,
-  validation and delivery in the native general agent.
-- **OpenSpec and compatibility workflows:** `/th:spec`, `/th:issue`, `/th:plan`
-  in `plan-and-execute` mode, and `/th:recover` for existing state.
+- **PR preparation and publication.** `/th:create-pr` uses the current evidence
+  and authorized delivery endpoint.
+- **Development.** `/th:implement` implements and validates a change directly.
+  `/th:spec` and `/th:plan` capture useful intent and tasks in one Markdown plan.
+  `/th:issue` retrieves issue context and `/th:recover` continues retained work.
 - **Workflow skills:** `/th:plan`, `/th:architecture-design`, `/th:plan-review`,
   `/th:ui-design` for product-grounded visual work. `architecture-design` owns
   a full low-level proposal and a shorter functional-first team proposal by

@@ -186,7 +186,7 @@ Return the synthesis and status through the native result channel. Main persists
 ```
 agent: research-consolidator
 status: success | failed
-failure_kind: {kind}   # mandatory when status is failed or blocked; omit on success. Taxonomy: agents/ref-pipeline.md § Failures
+failure_kind: {observed cause}   # required for failures and blockers
 summary: {1-2 sentences: N lanes consolidated (W web + C code), M findings, K conflicts}
 lanes_consolidated: {N}
 total_findings: {M}

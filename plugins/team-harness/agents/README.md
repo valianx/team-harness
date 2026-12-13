@@ -1,9 +1,8 @@
 # Agents
 
 TH provides specialist skills and workflow guidance to the native general agent.
-The general agent presents development through Spec, Implementation, Validation
-and Publication while keeping coordination; native permissions control
-execution.
+The general agent keeps responsibility for development and delegates bounded
+work when useful. Native permissions control execution.
 
 ## File convention
 
@@ -23,19 +22,20 @@ do not maintain a second hand-written model/tool matrix here.
 | Coordination | Current general agent using `orchestrator.md` as guidance |
 | Design and investigation | architect, plan-reviewer, researcher, code-researcher, research-consolidator |
 | Implementation and evidence | implementer, tester, cleaner, QA, security, adversary, UX reviewer |
-| PR review | reviewer, pr-review-qa, pr-review-security, pr-review-verifier, reviewer-consolidator, inline-reviewer |
+| Independent local review | inline-reviewer |
 | Delivery | delivery |
 | Documentation and visuals | documenter, diagrammer, d2-diagrammer, likec4-diagrammer |
 | Specialized work | mentor, translator, init-project, agent-builder, gcp-cost-analyzer, gcp-infra |
 
 Specialists receive bounded assignments with ownership and the selected workspace.
-PR review roles remain read-only. `researcher`, `code-researcher`
+The current agent runs PR review with the installed `review-pr` skill.
+Local independent review uses the read-only `inline-reviewer`.
+`researcher`, `code-researcher`
 and `research-consolidator` return evidence or advisory synthesis through native
 transport without writing, executing shell commands, delegating or publishing.
 Main owns research synthesis, persistence and follow-up decisions. Findings are
 recommendations from partial context; Main verifies evidence, judges dispositions
 and continues authorized work.
-No automatic remote memory, capability lease or gate authority is required.
 
 ### Objective column — authoring standard
 
@@ -58,5 +58,4 @@ Install or refresh through supported native plugin workflows.
 ## Notes
 
 Workspace local/Obsidian mode and voice preferences apply across flows.
-Historical control helpers remain available for old records; current instructions
-are in the selected skill and `agents/ref-pipeline.md`.
+Use the selected skill for current instructions.

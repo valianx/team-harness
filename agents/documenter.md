@@ -245,7 +245,7 @@ End every run with a status block:
 ```
 agent: documenter
 status: success | blocked | failed
-failure_kind: {kind}   # mandatory when status is failed or blocked; omit on success. Taxonomy: agents/ref-pipeline.md § Failures
+failure_kind: {observed cause}   # required for failures and blockers
 output: workspaces/{feature-name}/02-documentation.md
 vault_path: {vault path used}
 folder: {folder name}

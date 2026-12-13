@@ -24,7 +24,7 @@ own adapter.
 
 **Emit-time frontmatter delta.** `opencodeRuntimeTransform` in `cmd/install/transform.go` projects canonical agent and command frontmatter during installation. The transform covers:
 
-- **Tool permissions:** omitted from general installed agents and commands so the host's native policy remains authoritative. `reviewer`, `pr-review-qa`, `pr-review-security`, and `reviewer-consolidator` instead receive `"*": deny` plus read/glob/grep allows.
+- **Tool permissions.** The host owns general permissions. The independent inline reviewer receives read, glob and grep access with other tools denied. Existing PRs use `review-pr` directly in the chat.
 - **Mode:** add explicit `mode` field if absent.
 - **Argument placeholder:** `$ARGUMENTS` is the canonical placeholder on both harnesses (verified against live Claude Code and opencode docs). The transform is **identity** — no rewrite is needed. (A prior draft of this guide listed `{input}` → `$ARGUMENTS`, but `{input}` is not a token in either live harness.)
 - **Relocation:** agent files → `.opencode/agents/`; command files → `.opencode/commands/`.

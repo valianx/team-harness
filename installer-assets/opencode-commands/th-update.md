@@ -86,10 +86,7 @@ this is not a code signature. The Bash tool's own permission prompt, which
 the operator sees before this command executes, is the residual human
 checkpoint on top of that floor.
 
-## Standalone — never gated by pipeline dispatch
+## Standalone
 
-This command is a standalone utility, not a pipeline dispatch. There is no
-boot-time capability check gating it or any other standalone utility — that
-check verified a two-coordinator split that no longer exists, and retired
-with it. Run this command regardless of session state, including a fresh
-session where no development task has entered the pipeline yet.
+Run this command in the active OpenCode scope. Report the installed version,
+update result and any activation step requested by the host.

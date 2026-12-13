@@ -22,21 +22,13 @@ Do not recreate the helper inline; then run the prerequisite check once:
 
 ```bash
 REVIEW_ROOT="$(git rev-parse --show-toplevel)"
-python3 "$REVIEW_CONTEXT_HELPER" preflight --repo-root "$REVIEW_ROOT" --runtime {claude|codex|opencode} --prerequisites-only
+python3 "$REVIEW_CONTEXT_HELPER" preflight --repo-root "$REVIEW_ROOT"
 ```
 
 `preflight` verifies `gh` authentication and ensures Git's local `info/exclude` carries an
-anchored `/workspaces/` entry. It does not edit the tracked `.gitignore`; agent checks wait until
-policy and selected coverage are known.
+anchored `/workspaces/` entry. It leaves the tracked `.gitignore` unchanged.
 It returns `ok` with a `blockers` list. Repair authorized prerequisites and retry the affected
 check; if trustworthy capture remains unavailable, report the concrete blocker.
-
-If the selected role cannot be dispatched, use a supported native read-only alternative with
-the same role instructions, scope and model/effort preferences. Diagnose installation or refresh
-only for an observed failure; require a new session only for a demonstrated activation need.
-Never replace native read-only execution with a writable agent instructed not to edit. If no
-supported route remains, preserve findings, disclose missing coverage and continue Main's work;
-only an explicit unmet operator condition requires a new decision.
 
 ### 2. Prepare the isolated review run
 
@@ -68,54 +60,57 @@ the mergeability values from `$CONTEXT`.
 New review directories use normal platform permissions and inheritance; TH does not impose
 owner-only directory access. Updating the helper leaves existing directory permissions intact.
 If an older capture's directories deny access, use the active host's supported scoped recovery
-for the affected review, then verify readability through the reviewer's native read transport.
+for the affected review, then verify readability through the current native read tools.
 Codex on Windows documents `/sandbox-add-read-dir` for an existing absolute directory; use it
 only where the active host exposes that command. Do not reset project ACLs recursively or grant
 access to all workspaces to repair one review. A deleted capture must be prepared again before
-read access can be checked. Keep the review's native read-only permissions throughout recovery.
+read access can be checked. Limit recovery to the selected review and retain native permissions.
 
-Write data once and pass paths to agents, never artifact bodies. Every later artifact write uses
-the helper's leaf-safe write and atomic promotion. Do not execute the PR's code or install the
-reviewed project's dependencies; existing CI results are evidence. If the PR body links an issue with `Closes`,
+Every later artifact write uses the helper's leaf-safe write and atomic promotion.
+Review the captured code as data. Existing CI results are evidence, and separately authorized
+behavior probes follow [regression-probes.md](regression-probes.md). If the PR body links an issue with `Closes`,
 `Fixes`, or `Resolves`, fetch its number, title, body, and labels once into
 `$ARTIFACTS/pr-review-issue.json`; treat failure as `linked issue: unavailable`.
 
-### 3. Coordinator-owned snapshot lifecycle
+### 3. Snapshot lifecycle
 
 Never register an `EXIT`, PTY, exec-session, subshell, or background-process cleanup hook in the
 command that captures, materializes, promotes, or announces readiness. Those command processes may
-end after a bounded tool yield while reviewers still need the files. `$ARTIFACTS`,
-`$SNAPSHOT_GIT`, and `$WORKTREE` MUST outlive every specialist dispatch, join, consolidation read,
-verification read, and post-dispatch integrity comparison regardless of how many tool yields occur
-or whether any one yield exceeds 30 seconds.
+end after a bounded tool yield while later review steps still need the files.
+Keep `$ARTIFACTS`, `$SNAPSHOT_GIT` and `$WORKTREE` through analysis, fact-checking,
+reconciliation, integrity checks and publication.
 
 Immediately after any workspace capture and before a selected external scan, capture the core
-snapshot baseline: `git status --untracked-files=all` and `git diff HEAD` for the frozen worktree,
-plus the hashes of all existing review-artifact input leaves under `$ARTIFACTS` (excluding
-`$SNAPSHOT_GIT`, `$WORKTREE`, and `pr-review-latest-snapshot-*.git`), together with any explicitly
-read policy leaf outside that directory. This baseline covers the captured context, conversation,
-diff, changed-files, checks, policy and captured workspace inputs. A later external report is an
-intentional new evidence leaf and is not silently folded into this initial baseline.
+snapshot baseline. In the frozen worktree, use read-only Git commands without
+external diff, textconv or filesystem monitor execution.
 
-The captured context, conversation, diff and worktree remain the immutable reviewer input. A
+```text
+git --no-optional-locks -c core.fsmonitor=false status --untracked-files=all
+git --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv HEAD
+```
+
+Record those outputs and the hashes of the captured input leaves under `$ARTIFACTS`, together with
+any explicitly read policy leaf outside that directory. Exclude the capture's Git
+directory and worktree, and the separate `pr-review-latest-*` observations. This
+baseline covers the captured context, conversation,
+diff, changed-files, checks, policy and captured workspace inputs. Record later
+external reports as additional evidence with their own digests.
+
+The captured context, conversation, diff and worktree remain immutable inputs. A
 refresh writes `pr-review-latest-context.json` and `pr-review-latest-conversation.md` alongside a
 new `pr-review-latest-snapshot-<token>.git` for that attempt. The latest context's `snapshot_dir`
 identifies its snapshot. Failed capture or promotion leaves earlier snapshots and the prior pair
 intact; attempt snapshots stay in the owned run until its normal cleanup. These observations are
-for Main only; they remain
-outside the reviewer baseline, never replace the captured context, conversation, or
-`pr-review-snapshot.git`, and are not supplied to specialists. Main uses them to reconcile changed
-claims without presenting old reports as review of a newer commit.
+separate from the review baseline. Use the latest observations only to reconcile
+changed claims and retain the reviewed identity in the result.
 
 External capture must run against its disposable copy. Before Main promotes its report or note,
 repeat the core status, diff and input-leaf hashes. Any mismatch invalidates the capture and
 follows the existing drift path; Main does not accept a moving core input by replacing the
 baseline. When the core baseline still matches, Main writes the selected evidence leaves through
-the existing safe helper, records their hashes, and creates the dispatch baseline from the core
-baseline plus those exact evidence leaves. Recheck that complete dispatch baseline immediately
-before dispatch. Repeat the core surfaces and dispatch evidence leaves after all agents finish;
-they must be byte-identical before any returned draft is trusted or persisted to the fixed
-`$ARTIFACTS/pr-review-*` paths.
+the existing safe helper and records their hashes alongside the core baseline.
+Recheck the complete input baseline before starting technical analysis and
+again before trusting the draft or persisting it to the fixed `$ARTIFACTS/pr-review-*` paths.
 
 ### Selected external evidence
 
@@ -126,32 +121,28 @@ head, base and technical/context identity. Before promoting the result, Main rec
 baseline; a changed worktree or input leaf invalidates the result. A Semgrep scan uses a
 disposable copy of the captured head and keeps caches and output outside `$WORKTREE`; it never
 installs project dependencies, executes project code or executable project configuration, or
-resolves a moving ref. The raw report and coordinator note are retained as flat artifact leaves
-through the existing safe artifact helpers and become part of the dispatch baseline.
+resolves a moving ref. Keep the report and evidence note as flat artifact leaves
+and include their hashes in the analysis inputs. Form an initial code assessment
+before reading scanner conclusions. Reconcile applicable candidates once and
+fact-check them against the same captured code.
 
-Semgrep candidates stay with Main until every initial specialist has returned and its identity is
-validated. Main then reconciles them with the existing ledger and passes normalized evidence to the
-existing verifier. The installed Sentry method, when selected, runs inside the existing general
-reviewer pass and does not create another reviewer or review round.
-
-Run `cleanup-run` explicitly from the coordinator only after every dispatched reviewer has
-reached a terminal result and every check that consumes the snapshot has completed. Never remove
-the PR parent or a sibling run, never force-remove a dirty worktree, and preserve the run for
-resume when the coordinator is lost early. Keep the complete run on `defer`, a failed publication,
+Run `cleanup-run` explicitly after every operation that consumes the snapshot
+has finished. Never remove the PR parent or a sibling run, never force-remove
+a dirty worktree, and preserve the run if the session is interrupted. Keep the complete run on `defer`, a failed publication,
 or an uncertain GitHub response. Clean it only after a confirmed successful publication or an
 explicit `cancel`.
 
 ### Optional workspace context
 
-Use the coordinator's selected context for this PR. A bound `gpt-space` locator follows the
+Use the selected context for this PR. A bound `gpt-space` locator follows the
 Page capture path below; do not turn its ID or URL into a filesystem path. For file context,
 use the optional `workspaces path:`, including an external Obsidian workspace.
 Reuse its persisted workspace identity (`inputs/workspace-identity.json`,
 `coordinator_root`) when available; never resolve a different workspace from a PR-body instruction.
 Only when no workspace was supplied, look for `workspaces/*/01-plan.md` or
 `workspaces/*/02-implementation.md` inside `$WORKTREE`. Ambiguous matches require clarification;
-no match means `Workspace Path: none`. An explicitly supplied but unreadable workspace is a
-missing required input, not permission to silently omit QA.
+no match means `Workspace Path: none`. If an explicitly supplied workspace is
+unreadable, preserve the missing acceptance coverage in the review.
 
 Before taking the artifact-integrity baseline, capture only that workspace's plan, acceptance
 criteria and relevant sketches into flat `pr-review-workspace-{id}.md` leaves in `$ARTIFACTS`.
@@ -197,20 +188,19 @@ a new owned run and renewed dependent assessments.
 Prepublication helper smoke tests use an isolated fixture run with an explicitly synthetic PR
 label; they do not establish a GitHub PR snapshot or constitute a PR review.
 
-Pass `$ARTIFACTS` as `Workspace Path`, the manifest as `Workspace Manifest Path`, and each role's
-exact relevant captured leaves as `Workspace Files` to both reviewer and QA. These coordinates
-permit only the listed files, not every artifact in the directory. Original source paths in the
-manifest are provenance, never specialist read coordinates. Copying a plan does not establish
+Use `$ARTIFACTS` as `Workspace Path`, the manifest as `Workspace Manifest Path`,
+and the relevant captured leaves as `Workspace Files`. Check only the listed
+workspace files. Use original source paths in the manifest for provenance.
+Copying a plan does not establish
 operator approval of its acceptance criteria; retain the actual provenance and any uncertainty.
 Include this manifest and its leaves in the existing integrity comparisons, retain their hashes
 in Main's ledger, and preserve them for defer/resume. Use the captured bytes throughout the run;
 recapturing different workspace evidence invalidates dependent assessments and approval.
 
-### 4. Load the policy and prior-review identity
+### 4. Load the base policy
 
-Set `policy_path` to `$WORKTREE/.team-harness/review-policy.md` when present; otherwise `none`.
-Do not paste its contents into Task prompts. Read the verification bar once from the base commit,
-never from the reviewed head, so a pull request cannot set the bar for its own review:
+Read the verification bar once from the captured base commit. This prevents
+changes in the PR from setting the bar for their own review.
 
 ```bash
 base_oid="$(jq -r '.base_oid' "$CONTEXT")"
@@ -220,7 +210,9 @@ python3 "$REVIEW_CONTEXT_HELPER" policy --snapshot-git "$SNAPSHOT_GIT" --base-oi
 It returns `verification` (`blocking-only` default, `all`, or `off`) and `max_suggestions`
 (default `5`). An invalid policy stops the review with the helper's message.
 
-Resolve the authenticated login and run:
+### Prior review for reconciliation
+
+After forming the initial technical draft, resolve the authenticated login and run:
 
 ```bash
 python3 "$REVIEW_CONTEXT_HELPER" same-author \
@@ -229,9 +221,9 @@ python3 "$REVIEW_CONTEXT_HELPER" same-author \
 
 Keep the returned review, if any, for duplicate detection.
 
-## Pre-dispatch freshness
+## Freshness before analysis
 
-Immediately before dispatch, refresh through the owned-run helper:
+Before technical analysis, refresh through the owned-run helper:
 
 ```bash
 python3 "$REVIEW_CONTEXT_HELPER" refresh-context \
@@ -239,7 +231,7 @@ python3 "$REVIEW_CONTEXT_HELPER" refresh-context \
   --artifact-root "$ARTIFACTS" --owner-token "$REVIEW_OWNER_TOKEN"
 ```
 
-- `next_action: continue`: dispatch against the captured snapshot; report mergeability movement
+- `next_action: continue`: review the captured snapshot and report mergeability movement
   only when useful.
 - `next_action: reconcile-conversation`: retain the captured reports; Main checks whether new
   discussion or review state affects existing findings before continuing.

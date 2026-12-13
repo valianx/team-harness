@@ -77,7 +77,7 @@ const CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
 
 function loadWorkflowDiscovery(): string {
   return (
-    "Team Harness workflow discovery: keep the native general agent as the current coordinator. When the request calls for a Team Harness workflow, use /th:spec for one bounded objective with written intent and tasks, /th:pipeline for broad coordination, /th:review-pr for an existing pull-request review, or /th:create-pr to prepare or publish a completed change. Discover and read the selected workflow skill's current SKILL.md before following its instructions. Preserve the operator's configured language, English-learning, workspace, and voice preferences."
+    "Team Harness workflow discovery: keep the native general agent as the current coordinator. When the request calls for a Team Harness workflow, use /th:spec for a Markdown plan, /th:implement for direct work, /th:review-pr for an existing pull-request review, or /th:create-pr to prepare or publish a completed change. Discover and read the selected workflow skill's current SKILL.md before following its instructions. Preserve the operator's configured language, English-learning, workspace, and voice preferences."
   );
 }
 

@@ -8,7 +8,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 
-import { CHECKERS, canonicalSourceFor, computeReviewSurface, mirrorFor, provenMirrors } from "../skills/pipeline/scripts/review-surface.mjs";
+import { CHECKERS, canonicalSourceFor, computeReviewSurface, mirrorFor, provenMirrors } from "../skills/verify/scripts/review-surface.mjs";
 
 const run = promisify(execFile);
 const failures = [];
@@ -49,11 +49,11 @@ console.log("=== Review surface ===");
 await check("maps every projection family to its canonical source", () => {
   const cases = [
     ["plugins/team-harness/agents/qa.md", "agents/qa.md"],
-    ["plugins/team-harness/agents/_shared/gate-contract.md", "agents/_shared/gate-contract.md"],
+    ["plugins/team-harness/agents/_shared/ac-evidence.md", "agents/_shared/ac-evidence.md"],
     ["plugins/team-harness/hooks/run-ts-hook.sh", "hooks/run-ts-hook.sh"],
-    ["plugins/team-harness/docs/pipeline-lanes.md", "docs/pipeline-lanes.md"],
+    ["plugins/team-harness/docs/conventions.md", "docs/conventions.md"],
     ["plugins/team-harness/.claude-plugin/plugin.json", ".claude-plugin/plugin.json"],
-    ["plugins/team-harness/skills/pipeline/scripts/quality-runner.mjs", "skills/pipeline/scripts/quality-runner.mjs"],
+    ["plugins/team-harness/skills/validate/scripts/quality-runner.mjs", "skills/validate/scripts/quality-runner.mjs"],
     ["installer-assets/opencode-skills/review-pr/scripts/review_context.py", "skills/review-pr/scripts/review_context.py"],
   ];
   for (const [projection, expected] of cases) assert.equal(canonicalSourceFor(projection), expected);

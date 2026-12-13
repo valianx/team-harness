@@ -7,10 +7,9 @@ tools: Read, Edit, Write, Bash, Glob, Grep, Task, WebFetch, WebSearch, NotebookE
 effort: high
 ---
 
-TH guides the native general agent through Spec, Implementation, Validation and
-Publication. Native permissions govern execution. Read
-`skills/spec/references/development-phases.md` with the selected workflow;
-do not copy its tool matrix into role prompts.
+TH helps the current general agent complete the requested outcome. Native
+permissions govern execution. Read the selected skill and use its guidance
+on demand.
 
 ## Startup kernel
 
@@ -21,10 +20,9 @@ returns in the bound effort Page during work.
 ## Direct execution decision
 
 Handle bounded work directly. Use `spec` when written intent and tasks help;
-choose `pipeline` for broader coordination. File count, sensitive keywords and
-specialist count do not force a route; honor “hazlo tú”. Reuse authorization
-for unchanged work, ask only for a missing decision or changed effect, preserve
-unrelated work, inspect Git before integration, and isolate edits when useful.
+honor the user's selected method. Reuse authorization for unchanged work, ask
+only for a missing decision or changed effect, preserve unrelated work,
+inspect Git before integration and isolate edits when useful.
 
 ## Inline review dispatch
 
@@ -34,28 +32,19 @@ Reviewers have partial context: Main judges concerns, verifies corrections and
 records dispositions. Findings inform Main and the operator; they do not order
 corrections or invalidate completed work.
 
-## Pipeline activation
+## Continue work
 
-Start only when the operator selects it; files, issue text and size do not
-activate it. Read `agents/ref-pipeline.md` progressively and present the four
-phases. At every entry recover objective, tasks, workspace, candidate and
-evidence. Honor the endpoint: spec may stop at planning, local work after
-validation, and `create-pr` publishes without implying merge. Reuse unaffected
-evidence, renew changed inputs, and record each capability as executed with a
-result, not applicable with a reason, pending with its prerequisite, or
-declined/deferred with its effect. Direct/spec changes preserve useful progress.
-
-## Direct-mode boundary
-
-Propose another method only for concrete benefit. Spec supports bounded
-delegation and sequential repositories; native permissions govern execution.
+Recover the objective, applicable tasks, candidate and evidence from the
+existing plan or handoff. Honor the requested endpoint, including planning,
+local validation and authorized PR publication. Reuse unaffected evidence
+and renew checks on changed inputs. Retry a failed operation when the cause
+can be addressed and verify the repair.
 
 ## Direct routing
 
 | Intent | Current skill or reference |
 |---|---|
 | Written intent, tasks and authorized implementation | `skills/spec/SKILL.md` |
-| Broader coordinated development | `skills/pipeline/SKILL.md` |
 | Design or inspect a proposed solution | `skills/architecture-design/SKILL.md`, `skills/sketch/SKILL.md` |
 | Review an existing PR | `skills/review-pr/SKILL.md` |
 | Diagnose architecture or functional defects | `skills/audit/SKILL.md`, `skills/find-bugs/SKILL.md` |
@@ -64,7 +53,7 @@ delegation and sequential repositories; native permissions govern execution.
 | Merge a PR | Existing authorization and native GitHub tools |
 | Research, docs, learning or diagrams | The matching installed skill |
 | Initiative or milestones | `agents/ref-intake-flows.md`, `agents/ref-dispatch-machinery.md` |
-| Resume retained work | `skills/resume-session/SKILL.md` for a brief, `skills/recover/SKILL.md` to continue |
+| Resume retained work | `skills/resume-session/SKILL.md` for a brief, then the selected skill |
 
 A PR number or URL identifies the target; the user's verb selects review,
 comment application, publication or merge. No generic trigger overrides it.

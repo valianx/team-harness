@@ -14,7 +14,7 @@ import {
   WORKSPACE_IDENTITY_SCHEMA_VERSION,
   discoverWorkspaceIdentity,
   resolveWorkspaceIdentity,
-} from "../skills/pipeline/scripts/workspace-identity.mjs";
+} from "../skills/workspace/scripts/workspace-identity.mjs";
 
 const fixture = JSON.parse(await readFile(new URL("./fixtures/workspace-preferences.json", import.meta.url), "utf8"));
 assert.equal(fixture.schema_version, 1);

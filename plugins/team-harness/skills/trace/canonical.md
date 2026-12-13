@@ -25,10 +25,8 @@ Historical event formats are described in `docs/observability.md`; they do not
 require current flows to produce a journal. Optional subagent traces can explain
 observed starts/stops but an unmatched start alone is not proof of liveness.
 
-For initiatives, retain the shared overview and per-service attribution when
-present. Apply [the OpenSpec lifecycle](../spec/references/lifecycle.md) to
-report pending archive/retirement separately, including direct-mode changes.
-Missing pipeline telemetry does not suppress OpenSpec status.
+For initiatives, read the shared overview and per-service attribution when
+present. Use the plan or handoff for the current next action.
 
 Use the user's language and voice preferences. Report useful progress, evidence
 limits and the next unresolved work without changing files or permissions.

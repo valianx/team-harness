@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { lstat, readFile, readdir } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const packages = [
+  "skills",
+  "plugins/team-harness/skills",
+  "installer-assets/pi-skills",
+  "installer-assets/opencode-skills",
+];
+const resources = [
+  "review-pr/references/checks.md",
+  "review-pr/scripts/review_context.py",
+  "spec/assets/plan.md",
+  "tmux/scripts/herdr-message.mjs",
+  "validate/scripts/bounded-command.mjs",
+  "validate/scripts/cli-entrypoint.mjs",
+  "validate/scripts/code-hygiene.mjs",
+  "validate/scripts/quality-lib.mjs",
+  "validate/scripts/quality-runner.mjs",
+  "validate/scripts/test-transition.mjs",
+  "verify/scripts/review-surface.mjs",
+  "workspace/scripts/workspace-identity.mjs",
+];
+const aliases = JSON.parse(await readFile(join(root, "installer-assets/opencode-resources.json"), "utf8"));
+for (const directory of packages) {
+  const skills = join(root, directory);
+  for (const name of ["pipeline", "pipelines"]) {
+    await assert.rejects(lstat(join(skills, name, "SKILL.md")), { code: "ENOENT" }, directory);
+  }
+  for (const name of ["spec", "implement", "validate", "verify", "review-pr", "create-pr", "workspace"]) {
+    const entry = await readFile(join(skills, name, "SKILL.md"), "utf8");
+    assert.doesNotMatch(entry, /(?:\.\.\/|\/th:|team-harness:)pipelines?(?:\/|\s|`)/, directory);
+  }
+  for (const key of resources) {
+    const source = "skills/" + key;
+    if (directory === "installer-assets/opencode-skills") {
+      assert.equal(aliases[key], source);
+      await assert.rejects(lstat(join(skills, key)), { code: "ENOENT" });
+    } else if (directory !== "skills") {
+      assert.deepEqual(await readFile(join(skills, key)), await readFile(join(root, source)), key);
+    }
+  }
+}
+for (const dir of [".codex/agents", "plugins/team-harness/skills/setup/assets/agents"]) {
+  const names = await readdir(join(root, dir));
+  assert.ok(names.includes("inline-reviewer.toml"), dir);
+  for (const oldRole of ["reviewer", "pr-review-qa", "pr-review-security", "pr-review-verifier", "reviewer-consolidator"]) {
+    assert.ok(!names.includes(oldRole + ".toml"), dir + "/" + oldRole);
+  }
+  assert.deepEqual(names.filter(name => name.startsWith("pipeline-")), [], dir);
+}
+console.log("Direct development entry points and Markdown plan assets passed");

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 import * as resolver from "../skills/resume-session/scripts/resolve-workspace.mjs";
 import { validateContextBinding } from "../skills/workspace/scripts/workspace-context.mjs";
-import { resolveWorkspaceIdentity } from "../skills/pipeline/scripts/workspace-identity.mjs";
+import { resolveWorkspaceIdentity } from "../skills/workspace/scripts/workspace-identity.mjs";
 
 const { resolveWorkspace } = resolver;
 

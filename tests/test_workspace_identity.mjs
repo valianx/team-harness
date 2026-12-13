@@ -9,7 +9,7 @@ import {
   discoverWorkspaceIdentity,
   isWorkspaceIdentity,
   resolveWorkspaceIdentity,
-} from "../skills/pipeline/scripts/workspace-identity.mjs";
+} from "../skills/workspace/scripts/workspace-identity.mjs";
 
 const root = await realpath(await mkdtemp(path.join(tmpdir(), "th-workspace-identity-")));
 try {

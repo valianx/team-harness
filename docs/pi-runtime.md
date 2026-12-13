@@ -66,7 +66,7 @@ are not added to their parent totals; reported costs are estimates, not billing.
 
 ## Provider methods and verification
 
-Selected OpenSpec, TEA/BMAD and Superpowers methods keep their upstream ownership.
+Selected TEA/BMAD and Superpowers methods keep their upstream ownership.
 Setup checks their actual Pi discovery in the selected directory. A default-root
 installation alone does not prove activation under `PI_CODING_AGENT_DIR`.
 

@@ -82,26 +82,22 @@ class PiSharedRoutesTests(unittest.TestCase):
             for sentinel in sentinels:
                 self.assertEqual(sentinel.read_text(encoding="utf-8"), '{"sentinel":true}')
 
-    def test_pi_preflight_accepts_runtime_without_reading_codex_agents(self):
+    def test_pi_can_use_the_same_repository_preflight(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             exclude = root / "exclude"
             exclude.write_text("/workspaces\n", encoding="utf-8")
             args = review.build_parser().parse_args([
-                "preflight", "--repo-root", str(root), "--runtime", "pi", "--prerequisites-only",
+                "preflight", "--repo-root", str(root),
             ])
-            self.assertEqual(args.runtime, "pi")
             with patch.object(review.subprocess, "run", return_value=subprocess.CompletedProcess(
                     ["gh", "auth", "status"], 0, b"", b"")), \
                     patch.object(review, "_git_local_exclude_path", return_value=exclude), \
-                    patch.object(review, "ensure_workspaces_ignored"), \
-                    patch.object(review, "_codex_agents_status", side_effect=AssertionError("Pi must not inspect Codex agents")):
-                result = review.preflight(root, args.runtime, None, prerequisites_only=args.prerequisites_only)
-            self.assertTrue(result["ok"])
-            self.assertEqual(result["agent_check"], "not-run")
-            self.assertEqual(result["review_agents"], [])
-            self.assertIsNone(result["codex_agents"])
-            self.assertEqual(result["blockers"], [])
+                    patch.object(review, "ensure_workspaces_ignored"):
+                result = review.preflight(args.repo_root)
+            self.assertEqual(result, {
+                "ok": True, "gh": "authenticated", "workspaces_ignore": "present", "blockers": [],
+            })
 
 
 if __name__ == "__main__":

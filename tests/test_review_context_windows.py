@@ -91,7 +91,7 @@ if __name__ == "__main__":
     # Reuse the same behavior assertions as POSIX; only the filesystem backend differs.
     names = [
         "test_windows_junctions_cannot_be_used_as_snapshot_or_cleanup_worktree",
-        "test_preflight_rejects_linked_agent_directories",
+        "test_preflight_reports_github_blockers_and_protects_workspace",
         "test_command_output_writes_and_promotes_a_pinned_artifact",
         "test_gh_output_is_utf8_and_invalid_bytes_are_bounded",
         "test_snapshot_repo_avoids_writes_to_read_only_source_git_dir",

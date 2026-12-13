@@ -1,6 +1,6 @@
 ---
 name: clickup
-description: "Manage ClickUp tasks: setup config, list filtered tasks, route a task to the team-harness pipeline."
+description: Set up ClickUp, list tasks and use a selected task as the source for development.
 ---
 
 Manage ClickUp tasks from the command line. This is a standalone utility — it does NOT route through the orchestrator.
@@ -114,7 +114,7 @@ List the operator's open ClickUp tasks.
 
 ### `task <id>`
 
-Fetch a single task and optionally route it to the team-harness pipeline.
+Fetch a single task and continue with it when requested.
 
 **Contract:**
 1. Read the `clickup` sub-object from the runtime configuration. If it is
@@ -131,32 +131,13 @@ Fetch a single task and optionally route it to the team-harness pipeline.
    Description: <first 200 characters of description, or "(none)" if empty>
    AC:          <value of custom field "Acceptance Criteria" if present, otherwise "(not set)">
    ```
-5. Prompt the operator: `Route this task to the team-harness pipeline? [Y/n/edit]`
-   - `n` or Enter (if default is no): print `Routing skipped.` and exit.
-   - `edit`: open a prompt for the operator to revise the title or description before routing.
-   - `Y` or `y`: proceed to step 6.
-6. Build a handoff payload:
-   ```
-   Task: <title>
-   Description: <description>
-   Acceptance Criteria: <AC from custom field, or empty>
-   ClickUp ID: <id>
-   ClickUp URL: <resolved task URL>
-   Suggested branch: feat/clickup-<id>-<title-slug>
-   ```
-   Use the task URL returned by MCP, or `https://app.clickup.com/t/<id>` when absent.
-   Retain both ID and URL in the bound OpenSpec proposal as source context before
-   downstream pipeline work, following the closing-comment contract below.
-   Where `title-slug` = title lowercased, non-alphanumeric characters replaced with hyphens, collapsed and trimmed, maximum 30 characters, no trailing hyphen.
-7. Print:
-   ```
-   Handoff payload for the current coordinator:
-   ---
-   <payload>
-   ---
-   Return this payload to the current coordinator. It may continue the
-   explicitly requested route using the host's native task/session mechanism.
-   ```
+5. For requested planning or implementation, use the title, description and
+   acceptance criteria in the current thread. For a read-only request, stop at
+   the summary. Retain the ID and task URL in the bound workspace for continued
+   work and the closing-comment contract below. A useful branch name is
+   `feat/clickup-<id>-<title-slug>`.
+6. Use the task URL returned by MCP, or `https://app.clickup.com/t/<id>`
+   when absent. Reuse the fetched content during the work.
 
 **Error handling:**
 - If `clickup_get_task` returns any error other than not-found, surface the MCP error verbatim and exit.
@@ -247,7 +228,7 @@ Wait for explicit confirmation. Do not write until confirmed.
 ### Comment preview gate (mandatory)
 
 Every comment posted via `clickup_create_task_comment` — a closing comment at task
-completion, a pipeline-side closing comment at delivery, or a standalone "leave a comment
+completion, a closing comment at delivery, or a standalone "leave a comment
 on task" action — MUST be shown to the operator as a literal preview and approved before
 it is posted. The ClickUp MCP exposes only create and read for comments (no edit, no
 delete): a wrong comment is irreversible and requires manual operator action to correct.
@@ -294,7 +275,7 @@ Comments and task descriptions posted on a ClickUp task are read by the operator
 - Correct: `El selector de moneda está disponible en producción. Ref: PR #476 https://github.com/org/repo/pull/476`
 - Incorrect: `Se abrió el PR #476, pendiente de merge. Quedará disponible tras el deploy.`
 
-All other technical detail — file names, function signatures, refactor descriptions, branch names, internal implementation context — remains in the repository (the PR) and in the pipeline workspace, never in ClickUp.
+Keep implementation details in the PR and bound workspace.
 
 **Post once, post correct.** The ClickUp MCP exposes only create and read for comments: `clickup_create_task_comment` creates, `clickup_get_task_comments` reads. There is no tool to edit or delete a comment. A wrong comment cannot be retracted by the agent — it requires manual action by the operator. Compose the full comment, verify the functional framing, then post it a single time. Before posting, render the comment for operator approval per § "Comment preview gate (mandatory)" — the post-once rule means the operator must see the exact text first.
 
@@ -313,19 +294,14 @@ The agent cannot reliably attach local files. `clickup_attach_task_file` accepts
 
 ### Closing a ClickUp-originated task — mandatory
 
-Any task that originated from ClickUp — started via `task <id>`, or routed from a ClickUp task into the team-harness pipeline (see `agents/ref-pipeline.md` Step 6c "route task" intent) — MUST be closed with a functional comment on that ClickUp task when the work completes. The comment describes what was done in terms of the effect for the user / SAC / operations, following the rules in § "Comments". This is not optional: a ClickUp-originated task left without a closing comment is incomplete work.
-
-When the task enters an explicitly activated pipeline, retain its ID and URL as source context
-in the bound OpenSpec proposal. Recovery and delivery read that canonical context; Main never
-adds task-reference fields to generated `00-state.md`. Posting the closing comment still
-requires the live approval specified below.
+When a ClickUp-sourced change completes, use the retained task ID and URL to
+prepare a functional closing comment. Describe the effect for the user, SAC or
+operations and follow the existing preview and approval contract.
 
 - The comment is previewed and approved before posting (see § "Comment preview gate (mandatory)").
 - The comment is posted once and correct (the MCP cannot edit it afterward).
 - It is functional, not implementation detail.
 - PR or branch references are secondary, on a trailing line.
-
-When the task ran through the full pipeline, the orchestrator's Phase 5 (GitHub Update) carries the equivalent obligation for the ClickUp origin — see `agents/ref-pipeline.md` § "Phase 5 — GitHub Update". The principal contract lives here in the skill; the orchestrator reference exists so the pipeline honors it when the origin is a ClickUp task rather than a GitHub issue.
 
 ## Transient-error retry policy
 
@@ -367,11 +343,9 @@ This skill calls the following ClickUp MCP tools. Tool names are used verbatim �
 
 ### Session-scoped workspace override
 
-Within a pipeline run, read the resolved `workspace_id` from `00-state.md` §
-Current State if it exists. If not present in state, fall back to the
-persistent `clickup.workspace_id` from the runtime configuration.
-
-When running standalone (outside a pipeline, no `00-state.md` available), a `--workspace <id>` flag prevails over the persistent `clickup.workspace_id` for that run.
+An explicit `--workspace <id>` selects the ClickUp workspace for this run.
+Otherwise reuse the verified workspace of the continued task or use the
+configured `clickup.workspace_id`.
 
 This flow does not write the persistent config file — the `single-config-file`
 rule preserves the document. Session overrides are read-only on the supplied
@@ -381,12 +355,10 @@ runtime configuration.
 
 ## Important
 
-- This skill does NOT activate a pipeline. The `task <id>` sub-command prepares
-  a handoff payload for the current coordinator; the caller chooses whether to
-  continue it through a native task/session route.
 - ClickUp settings are stored in the `clickup` key of the supplied runtime
   configuration. This skill never creates a second config file, and the file
   remains private and uncommitted.
-- Run ClickUp MCP operations from the top-level context, not from inside a subagent. The ClickUp connector can report "Failed to connect" within a dispatched subagent while the same tools succeed at the top level. When a pipeline needs a ClickUp comment or status change, the orchestrator performs it at top level (Step 6c / Phase 5), not by delegating the MCP call to a phase agent.
+- Main performs ClickUp connector operations, including authorized comments
+  and status changes, in the top-level context.
 - Real MCP tool errors (4xx, validation, not-found, auth) are surfaced verbatim to the operator, with no fallback assumptions. Transient infrastructure errors (5xx / 502) are retried 1–2 times with backoff before surfacing — see § "Transient-error retry policy".
 - A ClickUp-originated task is closed with a single, functional comment when the work completes — see § "Closing a ClickUp-originated task — mandatory". Comments cannot be edited or deleted by the agent; post once and correct.

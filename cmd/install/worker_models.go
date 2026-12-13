@@ -16,6 +16,7 @@ type workerModelCategories struct {
 	Profiles       []string          `json:"profiles"`
 	DefaultProfile string            `json:"default_profile"`
 	ExcludedRoles  []string          `json:"excluded_roles"`
+	RetiredRoles   []string          `json:"retired_roles"`
 	IdentityLimits map[string]int    `json:"identity_limits"`
 	RoleProfiles   map[string]string `json:"role_profiles"`
 }
@@ -200,7 +201,7 @@ func validateWorkerModelsJSON(raw []byte, categories workerModelCategories) (wor
 		if workerModelContains(categories.ExcludedRoles, role) {
 			return workerModels{}, workerModelInvalid("primary_role_excluded")
 		}
-		if _, known := categories.RoleProfiles[role]; !known {
+		if _, known := categories.RoleProfiles[role]; !known && !workerModelContains(categories.RetiredRoles, role) {
 			return workerModels{}, workerModelInvalid("unknown_role")
 		}
 		if record, ok := value.(map[string]any); ok {

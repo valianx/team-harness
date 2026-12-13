@@ -1,9 +1,8 @@
 # Testing Reference: Cross-Browser Testing
 
-> Loaded on demand by the `tester` agent via the Reference Router **only when `cross_browser: true`
-> is present in the dispatch payload**. This file is an AXIS reference — it is loaded ALONGSIDE
-> the warranted `e2e` or `browser-mode` reference, never as the sole warranted type.
-> Stack-agnostic principles first, then per-stack sections keyed `## <stack>`.
+Read as part of the selected `test-cross-browser` skill or when Main assigns
+explicit cross-browser coverage. Use the relevant `e2e` or `browser-mode`
+guidance for the underlying suite.
 
 ## Principles
 
@@ -21,8 +20,8 @@ Key definitional points:
   the failure-mode catalog.
 - **Strictly opt-in.** Cross-browser coverage is never the default. The default CI target for any
   Playwright or Vitest browser-mode suite is **chromium only**. The full engine or channel matrix
-  is activated on demand via the `/th:test-cross-browser` skill (the sole producer of
-  `cross_browser: true`) or an explicit CI schedule / `cross-browser` PR label — never by default.
+  is activated on demand through `test-cross-browser`, an explicit CI schedule
+  or the `cross-browser` PR label.
 - Cross-link discipline: detection mechanics (screenshots, baselines, viewport control) are owned by
   the existing references and are **pointed to here, not re-documented**. See
   `agents/testing-refs/visual.md` for screenshot/baseline mechanics and the platform-suffix caveat.

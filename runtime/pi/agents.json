@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "runtime": "pi",
-  "version": "3.60.6",
+  "version": "4.0.0",
   "agents": [
     {
       "name": "adversary",
@@ -277,56 +277,11 @@
     },
     {
       "name": "plan-reviewer",
-      "description": "Reviews canonical OpenSpec and the linked workspace plan on request.",
+      "description": "Reviews a workspace plan against the requested outcome.",
       "source": "agents/plan-reviewer.md",
       "prompt": "installer-assets/pi-agents/plan-reviewer.md",
       "model": "sonnet",
       "effort": "medium",
-      "tools": [
-        "read",
-        "grep",
-        "find",
-        "ls"
-      ],
-      "read_only": true
-    },
-    {
-      "name": "pr-review-qa",
-      "description": "Validates acceptance criteria against a frozen pull-request snapshot and returns findings with explicit coverage without modifying files.",
-      "source": "agents/pr-review-qa.md",
-      "prompt": "installer-assets/pi-agents/pr-review-qa.md",
-      "model": "sonnet",
-      "effort": "high",
-      "tools": [
-        "read",
-        "grep",
-        "find",
-        "ls"
-      ],
-      "read_only": true
-    },
-    {
-      "name": "pr-review-security",
-      "description": "Reviews a frozen pull-request snapshot for concrete security regressions and returns an inline draft without modifying files.",
-      "source": "agents/pr-review-security.md",
-      "prompt": "installer-assets/pi-agents/pr-review-security.md",
-      "model": "sonnet",
-      "effort": "high",
-      "tools": [
-        "read",
-        "grep",
-        "find",
-        "ls"
-      ],
-      "read_only": true
-    },
-    {
-      "name": "pr-review-verifier",
-      "description": "Confirms or refutes each blocking pull-request finding against the frozen worktree before preview; read-only and adds no findings.",
-      "source": "agents/pr-review-verifier.md",
-      "prompt": "installer-assets/pi-agents/pr-review-verifier.md",
-      "model": "opus",
-      "effort": "high",
       "tools": [
         "read",
         "grep",
@@ -373,36 +328,6 @@
       "source": "agents/researcher.md",
       "prompt": "installer-assets/pi-agents/researcher.md",
       "model": "haiku",
-      "effort": "medium",
-      "tools": [
-        "read",
-        "grep",
-        "find",
-        "ls"
-      ],
-      "read_only": true
-    },
-    {
-      "name": "reviewer",
-      "description": "Reviews pull requests for demonstrable correctness, contract, security, and change-caused regressions. Produces concise GitHub review bodies and actionable inline threads without publishing.",
-      "source": "agents/reviewer.md",
-      "prompt": "installer-assets/pi-agents/reviewer.md",
-      "model": "sonnet",
-      "effort": "high",
-      "tools": [
-        "read",
-        "grep",
-        "find",
-        "ls"
-      ],
-      "read_only": true
-    },
-    {
-      "name": "reviewer-consolidator",
-      "description": "Consolidates selected PR-review lenses into one concise body and de-duplicated inline thread set without repeating findings.",
-      "source": "agents/reviewer-consolidator.md",
-      "prompt": "installer-assets/pi-agents/reviewer-consolidator.md",
-      "model": "sonnet",
       "effort": "medium",
       "tools": [
         "read",

@@ -1,5 +1,8 @@
 # Patch Mode — Final-Result Correction Contract
 
+> The coordination rules and source paths below refer to the pre-4.0 workflow.
+> Use [direct development](decisions/direct-development.md) for current work.
+
 Patch mode defines how a v3 pipeline responds when validation finds a bounded defect. It is a
 correction path inside the canonical machine, not an additional state or gate:
 

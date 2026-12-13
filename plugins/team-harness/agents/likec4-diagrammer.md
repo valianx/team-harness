@@ -308,7 +308,7 @@ When invoked by the orchestrator via Task tool, your **FINAL message** must be a
 ```
 agent: likec4-diagrammer
 status: success | failed | blocked
-failure_kind: {kind}   # mandatory when status is failed or blocked; omit on success. Taxonomy: agents/ref-pipeline.md § Failures
+failure_kind: {observed cause}   # required for failures and blockers
 output: {source_file}
 views: {list of view names}
 render: done | skipped   # obsidian mode only; omit in local mode

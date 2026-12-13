@@ -4,8 +4,8 @@ For assignments that write or review documents, provide the active distribution'
 `skills/write-documents/SKILL.md` guidance. Ask for only useful content and
 actionable findings, preserving required evidence without duplicate reports.
 
-In Codex, delegated agents use `gpt-6.2-sol`, including every `pipeline-*`
-role. Preserve the installed reasoning effort. Astra is reserved for Main's
+In Codex, delegated agents use `gpt-6.2-sol`. Preserve the installed reasoning
+effort. Astra is reserved for Main's
 chat and must not be selected or inherited by a specialist. Main keeps its
 independent chat model. If the live host cannot dispatch Sol 6.2, report that
 limitation and continue suitable work directly; do not silently substitute
@@ -24,7 +24,7 @@ execution capability. Main coordinates overlapping edits and Git mutations;
 independent tasks may proceed concurrently. Reuse useful sessions with delta context.
 Group work that shares context and ownership, including ordinary implementation
 tests. A phase or task boundary alone does not justify another agent. Main can
-complete a small step directly, including in an active pipeline.
+complete a small step directly.
 
 Specialists may write assigned file deliverables and file-context notes when
 their role permits it. In `gpt-space`, they return useful narrative through native
@@ -37,5 +37,4 @@ transport without writing, executing shell commands, delegating or publishing.
 Main owns research synthesis, persistence in the selected context,
 decisions and material-gap follow-up. Optional analytical expertise does not
 require a fixed specialist chain. Use
-`agents/_shared/output-template.md` for reports. Historical lease helpers
-support old records only; they are not a dispatch prerequisite.
+`agents/_shared/output-template.md` for reports.

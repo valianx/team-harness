@@ -6,7 +6,7 @@ Contributor reference for shipped OpenCode projection, ownership and authoring c
 
 | Item | Mechanism | Status | Notes |
 |------|-----------|--------|-------|
-| 1 | Agent projection | **BUILT** | Canonical agent bodies receive the OpenCode name/mode delta at install time. General per-agent permissions are omitted; the four PR review agents receive a deny-by-default read/glob/grep map. |
+| 1 | Agent projection | **BUILT** | Canonical agent bodies receive the OpenCode name/mode delta at install time. General per-agent permissions are omitted; the local inline reviewer receives a deny-by-default read/glob/grep map. |
 | 2 | Two-layer install manifest + managed-ownership state | **BUILT** | `ComputePlan`/`ApplyPlan`/`appendLedger`/`readLedger` implement the plan/apply/ledger contract in `cmd/install/plan.go`, `apply.go`, `ledger.go`. All SEC-04/05/06 guards enforced. |
 | 3 | Single data-home resolver | **BUILT** | `ResolveDataHome()` in `cmd/install/datahome.go` implements the five-branch resolution order with full SEC-01/02/03/08 enforcement. |
 | 4 | Updater (`install update`) | **BUILT** | `cmd/install/update.go` + `bin/update-opencode.{sh,ps1}`. Three-state version-delta (update-available / already-current / installed-ahead). `ComputePlan` diff preview, interactive `[Y/n]` confirm (operator "n" → zero writes), `ApplyPlan` apply, managed-key-only config bump (`refreshManagedConfigKeys`), restart-to-activate honesty block. `dist/VERSION` release asset for cheap pre-check. |
@@ -74,7 +74,7 @@ and refreshes managed metadata. The implementation lives in `cmd/install/`.
 |---|---|---|---|
 | **Skills** (`SKILL.md`) | Native adapter plus canonical workflow and resources | Shared sources are projected at packaging/install time | Generated adapter |
 | **Rules / context** (`CLAUDE.md`) | `AGENTS.md` (cross-tool standard) | **Yes** — falls back to `CLAUDE.md` when no `AGENTS.md` exists | **Near-zero** — optionally add `AGENTS.md` as an entry point |
-| **Agents** (`.md` + frontmatter) | Same Markdown + frontmatter; CC-compatible agent directories are partially read | Partially — structure matches, but `permission`/`model`/`mode` fields differ | **Light** — omit general permission/model fields, emit explicit `mode`, and project an exact read-only permission map for the four PR review agents; built in `opencodeRuntimeTransform` |
+| **Agents** (`.md` + frontmatter) | Same Markdown + frontmatter; CC-compatible agent directories are partially read | Partially — structure matches, but `permission`/`model`/`mode` fields differ | **Light** — omit general permission/model fields, emit explicit `mode`, and project an exact read-only permission map for the local inline reviewer; built in `opencodeRuntimeTransform` |
 | **Commands** (`.md`) | Markdown + frontmatter in `.opencode/commands/`; `$ARGUMENTS` placeholder | Shared placeholder, native file location | Frontmatter delta + path relocation |
 | **Hooks** | Native OpenCode permissions and approvals | **No** | **None** — Team Harness does not install a parallel OpenCode hook plugin |
 

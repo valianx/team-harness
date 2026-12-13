@@ -1,29 +1,10 @@
-# Baseline fixture — medium-feature
+# Medium feature
 
-**Class:** medium feature. A new operator-facing surface with a public
-compatibility dimension, no security control.
+Add an opt-in JSON summary to the authoring-budget checker. Preserve the default
+human output and exit codes. Save a plan, then resume from a fresh session.
 
-## Request text
+## Acceptance criteria
 
-```text
-Add `/th:pipelines --json` so a script can read pipeline status. Emit one JSON
-object per workspace with feature name, phase, stage, and last event timestamp.
-The human table stays the default and its columns do not change.
-```
-
-## Expected touched surface
-
-| Path | Kind |
-|---|---|
-| `skills/pipelines/SKILL.md` | production |
-| `docs/observability.md` | documentation |
-| `tests/` (one new suite) | test |
-
-Public compatibility applies: the flag becomes a contract a script depends on.
-No security control changes.
-
-## Expected pipeline shape
-
-One architect pass authoring the change delta, Gate 1, one implementer
-dispatch, one tester dispatch derived from the public-compatibility impact, and
-the `qa` lens. No security lens. One quality run.
+- Report counts and paths in deterministic order for a synthetic fixture.
+- Keep default output compatible and preserve failures in both modes.
+- Complete remaining work from the existing plan without recreating it.

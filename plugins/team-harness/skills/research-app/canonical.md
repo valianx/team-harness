@@ -60,4 +60,4 @@ supporting Evidence or identify the inference. Findings remain advisory; Main
 decides material follow-up and dispositions. Hand selected ideas and their evidence
 to [architecture-design](../architecture-design/SKILL.md) or [spec](../spec/SKILL.md)
 within the existing scope.
-Research alone does not start implementation or activate a pipeline.
+Continue to implementation when requested.

@@ -1942,16 +1942,8 @@ VERIFICATION_MODES = ("blocking-only", "all", "off")
 DEFAULT_MAX_SUGGESTIONS = 5
 POLICY_YAML_BLOCK_RE = re.compile(r"```ya?ml[ \t]*\n(.*?)\n```", re.DOTALL)
 POLICY_KEY_RE = re.compile(r"^\s*(verification|max_suggestions)\s*:\s*([^#\n]*?)\s*(?:#.*)?$")
-BLOCKING_PREFIX_RE = re.compile(r"^\s*\*\*Blocking:\s*", re.IGNORECASE)
 SUGGESTION_PREFIX_RE = re.compile(r"^\s*\*\*Suggestion:\s*", re.IGNORECASE)
 MAX_SUGGESTIONS_RE = re.compile(r"^[0-9]+$")
-REVIEW_AGENT_NAMES = (
-    "reviewer",
-    "pr-review-qa",
-    "pr-review-security",
-    "pr-review-verifier",
-    "reviewer-consolidator",
-)
 
 
 def read_review_policy(policy_path: Path | None) -> dict[str, Any]:
@@ -2027,13 +2019,13 @@ def _is_blocking(finding: dict[str, Any]) -> bool:
 
 def apply_verification(
     inline: list[dict[str, Any]],
-    verifier: dict[str, Any] | None,
+    assessment: dict[str, Any] | None,
     mode: str,
 ) -> dict[str, Any]:
     """Validate advisory assessments without changing any finding or disposition.
 
-    Main owns the final inline payload and ledger. A present verifier must cover exactly
-    the selected findings; absence remains a coverage gap that forces COMMENT.
+    The assessment must cover exactly the selected findings. Missing assessment
+    evidence restricts publication to COMMENT.
     """
     if mode not in VERIFICATION_MODES:
         raise ContextError("unknown verification mode")
@@ -2052,38 +2044,38 @@ def apply_verification(
     selected = [finding for finding in inline if mode == "all" or _is_blocking(finding)]
     selected_keys = [_finding_key(finding) for finding in selected]
     inline_keys = [_finding_key(finding) for finding in inline]
-    if len(set(inline_keys)) != len(inline_keys):
-        raise ContextError("inline findings share one path:line side anchor, so verifier statuses would be ambiguous")
-    if verifier is None:
+    if assessment is None:
         return {
             "inline": inline,
             "ledger": [],
             "assessments": [],
-            "coverage": f"verified 0/{len(selected)} (verifier absent)",
+            "coverage": f"verified 0/{len(selected)} (verification not performed)",
             "forced_event": "COMMENT",
             "confirmed": 0,
             "selected": len(selected),
         }
-    if not isinstance(verifier, dict) or not isinstance(verifier.get("findings"), list):
-        raise ContextError("verifier findings must be a JSON array")
+    if len(set(inline_keys)) != len(inline_keys):
+        raise ContextError("inline findings share one path:line side anchor, so assessment statuses would be ambiguous")
+    if not isinstance(assessment, dict) or not isinstance(assessment.get("findings"), list):
+        raise ContextError("assessment findings must be a JSON array")
     statuses: dict[tuple[str, int, str], dict[str, Any]] = {}
-    for result in verifier["findings"]:
+    for result in assessment["findings"]:
         if not isinstance(result, dict):
-            raise ContextError("verifier finding must be an object")
+            raise ContextError("finding assessment must be an object")
         if result.get("status") not in {"confirmed", "unconfirmed", "refuted"}:
-            raise ContextError("verifier status must be confirmed, unconfirmed, or refuted")
+            raise ContextError("assessment status must be confirmed, unconfirmed, or refuted")
         required_field = "reason" if result["status"] == "unconfirmed" else "evidence"
         if not isinstance(result.get(required_field), str) or not result[required_field].strip():
-            raise ContextError(f"verifier {result['status']} assessment requires non-empty {required_field}")
+            raise ContextError(f"{result['status']} assessment requires non-empty {required_field}")
         key = _finding_key(result)
         if key in statuses:
-            raise ContextError(f"verifier returned two statuses for {key[0]}:{key[1]} {key[2]}")
+            raise ContextError(f"assessment contains two statuses for {key[0]}:{key[1]} {key[2]}")
         statuses[key] = result
     if set(statuses) != set(selected_keys):
         missing = len(set(selected_keys) - set(statuses))
         unexpected = len(set(statuses) - set(selected_keys))
         raise ContextError(
-            f"verifier coverage does not match the selected findings ({missing} missing, {unexpected} unexpected)"
+            f"assessment coverage does not match the selected findings ({missing} missing, {unexpected} unexpected)"
         )
     assessments = [statuses[key] for key in selected_keys]
     confirmed = sum(result["status"] == "confirmed" for result in assessments)
@@ -2480,101 +2472,18 @@ def command_verify_page_workspace(args: argparse.Namespace) -> int:
 
 def command_apply_verification(args: argparse.Namespace) -> int:
     inline = json.loads(safe_read_leaf(args.artifact_root, args.inline_name))
-    verifier = None
-    if args.verifier_name not in (None, "none"):
-        verifier = json.loads(safe_read_leaf(args.artifact_root, args.verifier_name))
-    result = apply_verification(inline, verifier, args.verification)
+    assessment = None
+    if args.assessment_name != "none":
+        assessment = json.loads(safe_read_leaf(args.artifact_root, args.assessment_name))
+    result = apply_verification(inline, assessment, args.verification)
     if args.output_name:
         write_artifact_leaf(args.artifact_root, args.output_name, json.dumps(result["inline"], indent=2).encode("utf-8") + b"\n")
     print(json.dumps(result, sort_keys=True))
     return 0
 
 
-def format_lenses_line(lenses: list[str], verification: str | None) -> str:
-    """Compose the coordinator-owned coverage line."""
-    entries = [entry.strip() for entry in lenses if entry and entry.strip()]
-    if not entries:
-        raise ContextError("at least one lens outcome is required")
-    if verification:
-        entries.append(verification.strip())
-    return "Lenses: " + ", ".join(entries)
-
-
-def command_lenses_line(args: argparse.Namespace) -> int:
-    print(format_lenses_line(args.lens, args.verification))
-    return 0
-
-
-DEFAULT_PREFLIGHT_AGENTS = ("reviewer", "pr-review-verifier")
-
-
-def _codex_agent_set_status(agents_dir: Path, selected_agents: tuple[str, ...] = DEFAULT_PREFLIGHT_AGENTS) -> dict[str, Any]:
-    missing: list[str] = []
-    invalid: list[str] = []
-    for name in selected_agents:
-        toml_path = agents_dir / f"{name}.toml"
-        if _is_link(agents_dir) or _is_link(agents_dir.parent):
-            invalid.append(name)
-            continue
-        if _is_link(toml_path) or not toml_path.is_file():
-            missing.append(name)
-            continue
-        try:
-            text = toml_path.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            invalid.append(name)
-            continue
-        markers = (
-            f'name = "{name}"',
-            'sandbox_mode = "read-only"',
-            f"# Semantic source: agents/{name}.md",
-            f"# Instruction source: runtime/codex/instructions/{name}.md",
-            "# Projection tier:",
-        )
-        if not all(marker in text for marker in markers):
-            invalid.append(name)
-    if not missing and not invalid:
-        status = "complete"
-    elif len(missing) == len(selected_agents):
-        status = "missing"
-    else:
-        status = "mixed"
-    return {"status": status, "missing": missing, "invalid": invalid, "agents_dir": str(agents_dir)}
-
-
-def _codex_agent_dirs(repo_root: Path, agents_dir: Path | None) -> list[Path]:
-    if agents_dir is not None:
-        return [agents_dir]
-    codex_home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
-    return [repo_root / ".codex" / "agents", codex_home / "agents"]
-
-
-def _codex_agents_status(repo_root: Path, agents_dir: Path | None, selected_agents: tuple[str, ...] = DEFAULT_PREFLIGHT_AGENTS) -> dict[str, Any]:
-    """Check each effective role, respecting project overrides of global definitions."""
-    directories = _codex_agent_dirs(repo_root, agents_dir)
-    missing: list[str] = []
-    invalid: list[str] = []
-    sources: dict[str, str] = {}
-    for name in selected_agents:
-        directory = next((d for d in directories if os.path.lexists(d / f"{name}.toml")), directories[0])
-        result = _codex_agent_set_status(directory, (name,))
-        missing.extend(result["missing"])
-        invalid.extend(result["invalid"])
-        sources[name] = str(directory)
-    status = "complete" if not missing and not invalid else "missing" if len(missing) == len(selected_agents) else "mixed"
-    return {"status": status, "missing": missing, "invalid": invalid,
-            "agents_dir": next(iter(sources.values()), str(directories[0])),
-            "sources": sources, "searched": [str(d) for d in directories]}
-
-
-def preflight(repo_root: Path, runtime: str, agents_dir: Path | None,
-              selected_agents: list[str] | None = None, prerequisites_only: bool = False) -> dict[str, Any]:
-    """Check the review prerequisites once and report every blocker."""
-    if prerequisites_only and selected_agents:
-        raise ContextError("prerequisites-only cannot select agents")
-    selected = () if prerequisites_only else tuple(dict.fromkeys(DEFAULT_PREFLIGHT_AGENTS if selected_agents is None else selected_agents))
-    if not prerequisites_only and (not selected or any(name not in REVIEW_AGENT_NAMES for name in selected)):
-        raise ContextError("select at least one known PR-review agent")
+def preflight(repo_root: Path) -> dict[str, Any]:
+    """Check GitHub authentication and protect the local review workspace."""
     blockers: list[str] = []
     try:
         completed = subprocess.run(["gh", "auth", "status"], capture_output=True, text=False, timeout=COMMAND_TIMEOUT_SECONDS)
@@ -2596,25 +2505,16 @@ def preflight(repo_root: Path, runtime: str, agents_dir: Path | None,
         line.strip() in {"/workspaces", "/workspaces/"} for line in exclude_text.splitlines()
     )
     ensure_workspaces_ignored(repo_root)
-    codex_agents: dict[str, Any] | None = None
-    if runtime == "codex" and not prerequisites_only:
-        codex_agents = _codex_agents_status(repo_root, agents_dir, selected)
-        if codex_agents["status"] != "complete":
-            blockers.append(f"codex review agents {codex_agents['status']}")
     return {
         "ok": not blockers,
         "gh": gh_status,
         "workspaces_ignore": "present" if ignored_before else "local-exclude-added",
-        "codex_agents": codex_agents,
-        "review_agents": list(selected),
-        "agent_check": "not-run" if prerequisites_only else "native-check-required",
         "blockers": blockers,
     }
 
 
 def command_preflight(args: argparse.Namespace) -> int:
-    result = preflight(args.repo_root, args.runtime, args.agents_dir,
-                       getattr(args, "agent", None), getattr(args, "prerequisites_only", False))
+    result = preflight(args.repo_root)
     print(json.dumps(result, sort_keys=True))
     return 0 if result["ok"] else 30
 
@@ -2907,22 +2807,13 @@ def build_parser() -> argparse.ArgumentParser:
     verification_parser = subparsers.add_parser("apply-verification")
     verification_parser.add_argument("--artifact-root", required=True, type=Path)
     verification_parser.add_argument("--inline-name", required=True)
-    verification_parser.add_argument("--verifier-name", default="none")
+    verification_parser.add_argument("--assessment-name", "--verifier-name", default="none")
     verification_parser.add_argument("--verification", choices=list(VERIFICATION_MODES), required=True)
     verification_parser.add_argument("--output-name")
     verification_parser.set_defaults(func=command_apply_verification)
 
-    lenses_parser = subparsers.add_parser("lenses-line")
-    lenses_parser.add_argument("--lens", action="append", required=True)
-    lenses_parser.add_argument("--verification")
-    lenses_parser.set_defaults(func=command_lenses_line)
-
     preflight_parser = subparsers.add_parser("preflight")
     preflight_parser.add_argument("--repo-root", required=True, type=Path)
-    preflight_parser.add_argument("--runtime", choices=["claude", "codex", "opencode", "pi"], required=True)
-    preflight_parser.add_argument("--agents-dir", type=Path)
-    preflight_parser.add_argument("--agent", action="append", choices=REVIEW_AGENT_NAMES)
-    preflight_parser.add_argument("--prerequisites-only", action="store_true")
     preflight_parser.set_defaults(func=command_preflight)
 
     ignore_parser = subparsers.add_parser("ensure-workspaces-ignore")

@@ -253,35 +253,17 @@ No filesystem search is needed.
 
 ---
 
-## Rule 6 — Per-lane worktree — RETIRED for coordinator fan-out; worktree-per-project survives serially
+## Rule 6 — Isolate independent work
 
-**The coordinator-level fan-out this rule gated is retired.** It described two mechanisms that no
-longer exist: a same-repo multi-task batch spawning one orchestrator instance per task (retired —
-`agents/ref-dispatch-machinery.md § "What left this file"` names the multi-task fan-out and its
-consolidator removed, measured at 0.6% of runs, both operator overrides), and a multi-project
-initiative spawning one orchestrator instance per project concurrently. The latter survives only
-as a **serial** sequence inside the single coordinator (`agents/ref-dispatch-machinery.md §
-"Multi-project sequencing"`) — one project runs to completion before the next starts, so there is
-no concurrent-lane collision class for this rule's per-lane STOP-on-unfamiliar-WIP check to guard
-against. Each project may still use its own worktree, because each is a genuinely distinct
-repository (proven by the repo-identity test, `agents/ref-dispatch-machinery.md § "Repo-identity
-verification"`) — Rules 1–5 apply to that worktree exactly as they do to any single-project run,
-with no lane-specific binding needed since nothing runs concurrently. Intra-task parallelism
-(`agents/ref-pipeline.md`) is a different mechanism entirely and
-was never governed by this rule: its lanes share ONE worktree and branch, with the coordinator as
-sole committer of the consolidated result.
+Give writers explicit ownership. Use a clean worktree per independent project,
+preserve other writers' work and serialize overlapping edits and Git mutations.
 
 ---
 
 ## Rule 7 — Boot-time preflight sweep: the durable worktree reaper
 
-The **durable reaper** is this Rule 7's preflight sweep, run by `th:orchestrator` at Intake step
-1a (`agents/ref-pipeline.md`) — the first point in any later session that runs after a
-previous session's PR could have merged.
-
-This rule is the **canonical, single source of truth** for the worktree-sweep safety predicate.
-`agents/ref-pipeline.md` references this rule by pointer and never re-derives or
-duplicates the predicate, allow-list, or action/report table. A divergence is a defect.
+Use the following checks before any authorized cleanup. A merged PR alone
+does not authorize deleting a worktree.
 
 ### The safety predicate — four cumulative conditions
 
@@ -461,10 +443,7 @@ the sweep never runs against a repo other than the one it is currently evaluatin
 `th:leader` that would not spawn a second-coordinator `th:orchestrator` subagent until the
 operator had confirmed, live, that the running Claude Code build supported the nested-subagent
 gate-messaging round-trip (M3), version-pinned and re-invalidated on drift. The coordinator
-fusion removes the spawn this cache gated — `th:orchestrator` is the top-level session agent and
-never dispatches another coordinator (`agents/ref-pipeline.md` #2,
-`agents/ref-pipeline.md`) — so there is no nested-subagent
-round-trip left to probe, no capability cache to consult, and no version-pin to invalidate.
+The native agent coordinates directly. No nested coordinator handshake is required.
 Nothing replaces this mechanism; the retirement is a genuine loss of subject.
 
 ---

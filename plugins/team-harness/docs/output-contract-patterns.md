@@ -18,10 +18,10 @@ is an execution prerequisite.
 ## 1. Why a shared contract
 
 Report/body verbosity in the full lane concentrates in a handful of artifact classes —
-pipeline-mode findings from `security`/`adversary`/`reviewer`, iteration narratives, and two
+historical findings from specialist reviews, iteration narratives, and two
 free-growing infra files (`00-execution-events.md`, `00-state.md`) — while several existing
 ceilings already hold in production (`00-pipeline-summary.md § Cost` at 1-3% of run bytes,
-`reviewer.md` suggestion/nitpick caps, `plan-reviewer.md`'s 7-bullet cap on
+the PR suggestion cap, `plan-reviewer.md`'s 7-bullet cap on
 `### Decisions for human review`). This contract generalizes the working ceilings into one
 reference so every consumer names the same four levels instead of inventing per-agent budgets.
 
@@ -41,7 +41,7 @@ appears under, not to a level chosen ad hoc per document.
 | Level | Definition | Artifact classes |
 |-------|-----------|-------------------|
 | `verbatim` | Never paraphrased, never compressed, reproduced exactly as produced. | Code blocks and diffs; shell commands; file paths and identifiers; exact error/exception strings; status-block field names and enum values (e.g. `broke-it`, `could-not-break`, `APPROVE`, `REQUEST_CHANGES`); CWE/OWASP reference tokens (`CWE-{N}`); `file:line` locators. |
-| `tight` | A bounded prose budget PER ITEM; the item count is never capped. | Per-finding prose in `security`/`adversary`/`reviewer` pipeline-mode reports — Critical/High findings, per-control entries in adversary's report, reviewer's Critical findings. |
+| `tight` | Keep individual findings brief. | Preserve evidence and consequences for every blocking issue. |
 | `bounded` | The overall document or section is a capped, replaceable snapshot — not an accumulating log. | `00-state.md` § Hot Context / § Agent Results; `00-execution-events.md` free-text fields (`summary`, `detail`); `changelog.d/*.md` fragments; `01-plan.md § Decisions for human review` (existing 7-bullet cap); `failure-brief.md` iteration entries (existing 5-10 line contract, see § 4 below). |
 | `standard` | Compact decision/evidence prose under the artifact budgets in § 6; it is not an uncapped fallback. | plan projection prose; implementation report; `03-testing.md`; `docs/*.md` reference documentation; any prose not assigned to one of the three classes above. |
 
@@ -100,10 +100,7 @@ consumers point to its iteration ID and do not duplicate root cause, blast radiu
 or required changes. `adversary` does not participate in autonomous patch iterations and
 reports only the frozen surface for its current `audit_run`.
 
-Consumers of this ban (`security`, `adversary`, `reviewer`, `reviewer-consolidator`, `qa`,
-`tester`, `delivery`, `plan-reviewer`, the orchestrator's `00-state.md` and
-`00-pipeline-summary.md`) each add a short reference to this section — they do not copy the ban's
-text or reproduce the iteration narrative locally.
+For repeated review, keep the original evidence and append only the new observation or correction.
 
 ---
 
@@ -125,7 +122,6 @@ total line or byte target.
 | Artifact | Hard budget / compact shape |
 |---|---|
 | `00-state.md` | ≤160 lines and ≤16 KB; replace fields and keep only the latest result per role. |
-| `01-plan.md` | Compact projection of the bound OpenSpec change (`agents/ref-pipeline.md § "Spec"`): outcome, scope, batches, risks, decisions, canonical links, pinned identity; no copied AC/TC prose, task graph, or commands. Above target emit `size_reason: required-items`. |
 | `reviews/01-plan-review.md` | Current snapshot only: fixed prose ≤120 lines, each finding ≤4 lines, each Panel Rounds entry exactly one table row. Replaced finding bodies are not retained. |
 | `02-implementation.md` (spike flow only) | 5–30 lines and ≤8 KB; outcome, deviations, exceptions, one-line checks, and commit only. Git is the changed-file authority. |
 | `03-testing.md` | Fixed prose ≤40 lines plus one evidence-map row per AC and one line per authored test; one concise suite result. An ordinary single-project target is ≤80 lines/12 KB, not a ceiling. Never paste runner output. |
@@ -147,9 +143,8 @@ Separate agents do not share context, so every dispatch must minimize cold reads
 2. Read `00-state.md` once per continuation. In normal phase work, read only `Current State`,
    `Hot Context`, and the latest relevant result. The event stream is queried by event type or
    tailed; it is never read from byte zero during ordinary continuation.
-3. Resolve the assigned OpenSpec tasks from the bound change named in `01-plan.md § Canonical links`,
-   then read only those items and the requirements they cite. Never preload unrelated requirements. Use `00-verify-packet.md` before implementation/testing reports and escape to a
-   source section only when a verdict-bearing fact requires it.
+3. Read the relevant acceptance checks and tasks from the existing plan.
+   Consult linked evidence only for the question at hand.
 4. Read each input once per dispatch. Re-read only a changed file or the exact range implicated
    by an error. After writing, verify headings, size, and the edited range; do not re-read the
    whole artifact merely to confirm the write.
@@ -162,19 +157,11 @@ own report.
 
 ## 8. Before/After Measurement Method
 
-Measure the effect of this contract using the existing `00-pipeline-summary.md § Cost` rollup
-(`docs/observability.md § Cost rollup`) as the baseline — no new instrumentation is introduced.
+Use matched tasks with a declared budget and record successful outcomes,
+elapsed time and token categories. Compare repeat reads, tool calls and
+correction rounds. Do not infer provider charges from raw tokens.
 
-**Method:**
-
-1. For a given feature run, read the `## Cost` section's per-agent token/byte breakdown at
-   `pipeline.complete`/`end`.
-2. Compare the `security`/`adversary`/`reviewer` report-body byte share (bytes/4 token proxy,
-   consistent with the empirical baseline method below) against the feature's total run bytes,
-   before and after this contract lands.
-3. A run "improves" when the three-report (`security`+`adversary`+`reviewer`) report-body share drops from its pre-contract baseline
-   without a drop in reported finding count (cross-check against the finding count in the same
-   run's `reviews/04-security.md` / `reviews/04-adversary.md`).
+Historical measurements follow.
 
 **Empirical vault-run baseline** (sample taken 2026-07-13/14, bytes/4 token proxy, ~767K
 persisted tokens across 6 runs): run sizes ranged from `hotfix-psp` at 79 KB up to

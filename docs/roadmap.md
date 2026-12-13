@@ -91,17 +91,12 @@ These four are native to the harness, carry no infrastructure assumptions, and h
 
 ---
 
-## Internal hardening — from our own pipeline experience
+## Internal hardening
 
-These are improvements to the harness's own pipeline, surfaced by running it on itself.
-
-**Status after v5 simplification.** The first-adoption designs below record the
-motivation for the quality runner, optional RED/GREEN evidence, and cleaner/CRAP
-support that now exist. Their older unconditional dispatch sequence, sharded
-planning inputs, and duplicate quality checkpoints are superseded by
-`agents/ref-pipeline.md`; they are not current runtime instructions. OpenSpec
-owns acceptance intent, implementer owns ordinary tests, and additional tester,
-cleaner, and security work follows the current predicates.
+The quality runner and focused testing methods remain available. Earlier
+proposals for automatic role sequences and multiple checkpoints are historical.
+For current work, use the [direct development plan](decisions/direct-development.md)
+and select additional review only when the question warrants it.
 
 Mutation analysis and post-implementation architecture review remain proposed
 experiments, not default steps. Complete the current measurements in

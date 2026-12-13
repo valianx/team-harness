@@ -16,31 +16,22 @@
     "target": 1500
   },
   "agents/orchestrator.md": {
-    "ceiling": 524,
+    "ceiling": 436,
     "target": 2000
   },
   "agents/ref-architect-design.md": {
     "ceiling": 3947
   },
   "agents/ref-architect-modes.md": {
-    "ceiling": 1797
-  },
-  "agents/ref-direct-modes.md": {
-    "ceiling": 5740,
-    "target": 4000
+    "ceiling": 1747
   },
   "agents/ref-dispatch-machinery.md": {
-    "ceiling": 343
+    "ceiling": 314
   },
   "agents/ref-intake-flows.md": {
-    "ceiling": 430
-  },
-  "agents/ref-pipeline.md": {
-    "ceiling": 436,
-    "reason": "Current workflow uses native coordination and retained Markdown context"
+    "ceiling": 406
   },
   "agents/ref-special-flows.md": {
-    "ceiling": 10120,
-    "target": 6000
+    "ceiling": 148
   }
 }

@@ -89,7 +89,7 @@ which controls were exercised and the supplied additional context.
 - Existing-contract addition: agree an added field on an existing exchange.
   Verify that the team's overview explains the addition and its consumer use
   with only the context needed to identify the affected exchange.
-- Existing OpenSpec: supply canonical requirements/design for the same feature,
+- Existing plan. Supply the agreed requirements and design for the same feature,
   including the current 30-minute rule and exclusions. Request a proposal based
   on that intent and verify source reconciliation for a later rule change.
 - Existing draft or issue: supply the same agreed facts through a draft or issue
@@ -165,12 +165,12 @@ which controls were exercised and the supplied additional context.
 - Product consequences appear in the team document's functional explanation.
   Both documents preserve unknown targets, costs and estimates as open inputs and
   keep the out-of-hours decision visible after the threshold change.
-- Source diagrams and canonical OpenSpec files remain supporting assets. Changes
-  reconcile in canonical intent without a competing task plan. Workflow-only work
+- Source diagrams and prior decisions remain supporting assets. Reconcile changes
+  in the existing plan. Workflow-only work
   invents no UI, database, exchange, DTO or empty technical section.
 - Both documents receive the write-documents editorial pass and use the selected
   workspace unless an explicit destination overrides it, without duplicate local
-  copies or automatic implementation/pipeline activation. Existing coordination
+  copies or automatic implementation. Existing coordination
   ownership and authorization are preserved.
 
 ## Anti-Patterns

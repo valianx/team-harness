@@ -17,13 +17,13 @@ import {
   resolveLinkedLocalBinary,
   runQualityChecks,
   validateQualityManifest,
-} from "../plugins/team-harness/skills/pipeline/scripts/quality-runner.mjs";
-import { createGitRunners, repositoryGitEnv, resolveGitTimeoutMs } from "../plugins/team-harness/skills/pipeline/scripts/quality-lib.mjs";
+} from "../plugins/team-harness/skills/validate/scripts/quality-runner.mjs";
+import { createGitRunners, repositoryGitEnv, resolveGitTimeoutMs } from "../plugins/team-harness/skills/validate/scripts/quality-lib.mjs";
 
 const failures = [];
 const node = process.execPath;
 const runnerPath = fileURLToPath(
-  new URL("../plugins/team-harness/skills/pipeline/scripts/quality-runner.mjs", import.meta.url),
+  new URL("../plugins/team-harness/skills/validate/scripts/quality-runner.mjs", import.meta.url),
 );
 
 async function check(name, callback) {

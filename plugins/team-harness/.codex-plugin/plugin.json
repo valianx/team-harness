@@ -1,6 +1,6 @@
 {
   "name": "team-harness",
-  "version": "3.60.6",
+  "version": "4.0.0",
   "description": "Shared development workflows in Codex with native agents, permissions, setup and updates.",
   "author": {
     "name": "Mario Gutierrez",
@@ -21,7 +21,7 @@
   "interface": {
     "displayName": "Team Harness",
     "shortDescription": "Shared workflows, diagrams, GCP, and delivery.",
-    "longDescription": "Use Team Harness workflows in Codex with the native general agent: lightweight spec development, coordinated pipeline work, independent review, PR creation, diagrams, GCP, research, setup and updates.",
+    "longDescription": "Use Team Harness in Codex for Markdown planning, direct implementation, independent review, PR creation, diagrams, GCP, research, setup and updates.",
     "developerName": "Mario Gutierrez",
     "category": "Developer Tools",
     "capabilities": [
@@ -31,7 +31,7 @@
     "websiteURL": "https://github.com/valianx/team-harness",
     "defaultPrompt": [
       "@Team-Harness spec: develop this change and use create-pr to prepare its pull request.",
-      "@Team-Harness pipeline: coordinate this change through Spec, Implementation, Validation and Publication in the current task.",
+      "@Team-Harness implement: implement this change and verify the result against my requirements.",
       "@Team-Harness review-pr: review this pull request and report the findings."
     ],
     "brandColor": "#2563EB"

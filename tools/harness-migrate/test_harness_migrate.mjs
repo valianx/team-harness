@@ -384,7 +384,7 @@ console.log("\n=== Section 4: Forward transform CC → opencode (AC-1, AC-2, AC-
     glob: "allow",
     grep: "allow",
   };
-  for (const name of ["reviewer", "pr-review-qa", "pr-review-security", "pr-review-verifier", "reviewer-consolidator"]) {
+  for (const name of ["inline-reviewer", "reviewer", "pr-review-qa", "pr-review-security", "pr-review-verifier", "reviewer-consolidator"]) {
     const source = `---\nname: ${name}\nmodel: sonnet\ntools: Read, Glob, Grep, Bash, Write, Task\n---\nBody.\n`;
     const result = transformToOpencode(`agents/${name}.md`, source, "/repo");
     const { frontmatter: fm } = parseFrontmatter(result.content);

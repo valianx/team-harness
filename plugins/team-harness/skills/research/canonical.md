@@ -26,5 +26,5 @@ Main retains synthesis in the same Page; file modes use `research/00-research.md
 Keep any required native artifacts in declared real local storage, retaining citations, confidence,
 conflicts, skipped lanes and failures. Main decides whether a material gap blocks
 the answer and needs bounded follow-up; amend the same report when it does.
-Report the conclusion, tradeoffs and remaining uncertainty without activating
-a pipeline or implementing a recommendation unless the operator requests it.
+Report the conclusion, tradeoffs and remaining uncertainty. Continue to
+implementation when requested.

@@ -100,7 +100,7 @@ Touch no files during or after this step.
 End the briefing with concise stable options:
 
 ```text
-1 — continue the pipeline now
+1 — continue the saved work
 2 — implement the Next Step directly
 3 — stop here
 ```
@@ -119,9 +119,8 @@ continuation internally to the recovery capability installed in the active runti
 never dispatches an agent. It reads retained handoff/status and emits the briefing.
 A later affirmative reply is a new coordinator turn; it takes no action here.
 
-If a future request asks this skill to write a file, dispatch an agent, or resume
-the pipeline automatically, that request falls outside this skill's scope and must
-be declined.
+An explicit follow-up to continue uses [recover](../recover/SKILL.md) with the
+verified context above.
 
 ---
 

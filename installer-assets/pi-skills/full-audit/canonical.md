@@ -54,4 +54,4 @@ Present the report location and principal decisions with explicit limits. Comple
 means the declared investigation and consolidation finished; it does not mean
 every control passed or the product is certified. This invocation does not
 authorize repairs, production attacks/load, cloud changes, broader permissions,
-publication or a development pipeline. Main owns final dispositions.
+or publication. Main owns final dispositions.

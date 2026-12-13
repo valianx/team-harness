@@ -1,8 +1,8 @@
 # Permission Provisioning — Gated Local Rules for Out-of-CWD Surfaces
 
-By default, every subagent `Edit`/`Write` into a path outside the current session's working directory prompts for approval, and that approval does not persist across dispatches. This is expected friction for a one-off change. It is a repeated tax for two recurring, low-risk surfaces this pipeline already trusts: the operator's own obsidian workspace vault, and a work-surface repo (e.g. a git worktree) the pipeline itself created. Permission provisioning closes that gap by writing local Claude Code permission rules — once, gated, and reported — so future dispatches into those surfaces stop prompting.
+By default, every subagent `Edit`/`Write` into a path outside the current session's working directory prompts for approval, and that approval does not persist across dispatches. This is expected friction for a one-off change. It is a repeated tax for two recurring, low-risk surfaces a developer may select: the operator's own obsidian workspace vault, and a work-surface repo (e.g. a git worktree) created for this task. Permission provisioning closes that gap by writing local Claude Code permission rules — once, gated, and reported — so future dispatches into those surfaces stop prompting.
 
-This document is the canonical contract. The setup flow (`skills/setup/SKILL.md`) and active pipeline activation reference (`plugins/team-harness/skills/pipeline/references/activation.md`) consume this mechanism; do not introduce a variant mechanism.
+This document is the canonical contract. The setup flow (`skills/setup/SKILL.md`) consumes this mechanism; do not introduce a variant mechanism.
 
 ## The `//` double-slash anchor
 
@@ -50,11 +50,11 @@ Before any rule is constructed from a resolved `base`/`path`, this contract vali
 - A filesystem top-level directory — fewer than 2 non-empty path segments below root (depth < 2).
 - Contains a `..` path-traversal segment or a glob metacharacter (`*`, `?`, `[`, `]`).
 
-This floor runs on the RESOLVED value, after normalization and before rule construction — it is the mechanism that guarantees "never a bare root rule" at the value level (a mis-resolved `base` of `/` or `~` would otherwise still pass the template-level guarantee in "Scoping" below, since the resulting rule string never literally matches the bare-root needle `//**`). The setup flow and active pipeline activation apply this floor before presenting any gate.
+This floor runs on the RESOLVED value, after normalization and before rule construction — it is the mechanism that guarantees "never a bare root rule" at the value level (a mis-resolved `base` of `/` or `~` would otherwise still pass the template-level guarantee in "Scoping" below, since the resulting rule string never literally matches the bare-root needle `//**`). The setup flow applies this floor before presenting any gate.
 
 ## `.git/` exclusion invariant
 
-A provisioned scope never covers `.git/`. Alongside every `Edit`/`Write` allow rule this contract writes for a base, it also writes the matching deny pair — `Edit(//{base}/.git/**)` and `Write(//{base}/.git/**)` in `permissions.deny` — in the same write. Claude Code's permission model resolves deny over allow, so this pairing holds even though the allow rule's `**` glob would otherwise match paths under `.git/`. This closes a local code-execution vector: for a cross-repo work-surface, an unprompted write to `{path}/.git/hooks/pre-commit` would execute arbitrary shell on the tree's next `git commit`. The setup flow and active pipeline activation apply this pairing identically, for every base/path they provision (obsidian workspace included).
+A provisioned scope never covers `.git/`. Alongside every `Edit`/`Write` allow rule this contract writes for a base, it also writes the matching deny pair — `Edit(//{base}/.git/**)` and `Write(//{base}/.git/**)` in `permissions.deny` — in the same write. Claude Code's permission model resolves deny over allow, so this pairing holds even though the allow rule's `**` glob would otherwise match paths under `.git/`. This closes a local code-execution vector: for a cross-repo work-surface, an unprompted write to `{path}/.git/hooks/pre-commit` would execute arbitrary shell on the tree's next `git commit`. The setup flow applies this pairing identically, for every base/path they provision (obsidian workspace included).
 
 ## Confirmation gate
 
@@ -63,7 +63,7 @@ Permission provisioning is `security_sensitive: true` (it widens local write acc
 - Shows the exact `Edit`/`Write` rule strings, the `.git/` deny pair, and the `additionalDirectories` entry that will be added, before asking.
 - Requires an explicit Y/n confirmation. On decline, nothing is written.
 - Is scoped to a single, declared base per offer — no bundling of unrelated surfaces into one opaque "grant permissions?" prompt.
-- For the `~/.claude/settings.json` (user-scope) destination, names the blast radius: the rule applies to every Claude Code session on every project, not only this pipeline, and persists until removed manually from that file.
+- For the `~/.claude/settings.json` (user-scope) destination, names the blast radius: the rule applies to every Claude Code session on every project, not only this task, and persists until removed manually from that file.
 
 **When rules are already present for a base, there is no gate at all** — provisioning is a silent pass-through in that case, but still reports the already-covering rule and target file so the operator retains audit visibility into what is already granted. The gate exists to protect the FIRST write of a new rule, not to re-confirm a rule that is already in effect.
 
@@ -76,7 +76,7 @@ Every rule this contract writes is scoped strictly to `{base}/**` for a single, 
 
 ## Read-only allowlist — disjointness invariant
 
-The setup flow offers one additional class of `permissions.allow` rules in the same gated Y/n write as the `Edit`/`Write`/`additionalDirectories` triad above: a positive list of inert `Bash(...)` commands, four read-only `gh` verbs, `gh auth switch`, and the `mcp__memory__*` Knowledge Graph tool family. Unlike the `Edit`/`Write` rules, these are NOT scoped to `{base}/**` — Claude Code's `Bash` and MCP-tool permission rules match on a command/tool-name prefix, not on a filesystem path, so they apply wherever the session runs rather than only inside a provisioned base. This section is the canonical definition of that read-only set. **`skills/setup/SKILL.md` § 3a reproduces the set identically** and the pipeline activation reference delegates to this section rather than widening it inline.
+The setup flow offers one additional class of `permissions.allow` rules in the same gated Y/n write as the `Edit`/`Write`/`additionalDirectories` triad above: a positive list of inert `Bash(...)` commands, four read-only `gh` verbs, `gh auth switch`, and the `mcp__memory__*` Knowledge Graph tool family. Unlike the `Edit`/`Write` rules, these are NOT scoped to `{base}/**` — Claude Code's `Bash` and MCP-tool permission rules match on a command/tool-name prefix, not on a filesystem path, so they apply wherever the session runs rather than only inside a provisioned base. This section is the canonical definition of that read-only set. **`skills/setup/SKILL.md` § 3a reproduces the set identically**.
 
 ### The governing constraint — native permission scope
 
@@ -131,7 +131,6 @@ The same contract serves two active consumers and preserves the existing destina
 | Consumer | Where | Destination | Trigger |
 |---|---|---|---|
 | **Setup** | `skills/setup/SKILL.md` § 3a, after workspace output mode selects obsidian | `~/.claude/settings.json` (user, cross-project) | Operator runs `/th:setup` in obsidian mode |
-| **Pipeline activation** | `plugins/team-harness/skills/pipeline/references/activation.md` § Workspace and repository identity | `~/.claude/settings.json` for the obsidian workspace base; `.claude/settings.local.json` (project-local, gitignored) for cross-repo work-surface paths | Before the first write to a workspace outside the repository root |
 
 The activation reference performs the already-present check, shows the exact bounded allow/deny/additional-directory delta, and requires documented live confirmation. It delegates the canonical allowlist and outcome contract here rather than restating them. The project-local destination remains gitignored and revertible; the user-scoped destination retains its cross-project blast-radius disclosure.
 

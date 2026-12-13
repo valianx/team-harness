@@ -92,8 +92,8 @@ bytes. Configure only requested routes; preserve unrelated metadata.
 ## Selected upstream capabilities
 
 Prepare only the requested provider through the matching Pi route in
-[upstream tools](../spec/references/upstream-tools.md). OpenSpec uses its Pi
-target, TEA/BMAD its native Pi skill output, and Superpowers its own Pi package.
+[upstream tools](../spec/references/upstream-tools.md). TEA/BMAD uses its native
+Pi skill output and Superpowers its own Pi package.
 Use their installed methods rather than copying them into TH. Verify discovery
 in the selected agent/project scope, especially under a custom agent directory.
 Report installed, discoverable and usable separately; another host's working

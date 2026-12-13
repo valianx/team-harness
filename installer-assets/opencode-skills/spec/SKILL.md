@@ -1,6 +1,6 @@
 ---
 name: spec
-description: "Develop through Spec, Implementation, Validation and Publication with OpenSpec, a shared workspace and selected independent review; stop at the requested endpoint."
+description: "Plan a change in Markdown and carry it to the requested endpoint with the same principal agent."
 metadata:
   team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 ---

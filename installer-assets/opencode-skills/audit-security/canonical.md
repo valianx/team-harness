@@ -30,8 +30,8 @@ If `$ARGUMENTS` contains `--help`, print the following and exit without running 
 
 Checks:
   0 (FAIL) — rostered agents resolve to real files and read-only rosters are coherent
-  1 (FAIL) — read-only agents exclude Bash; no-mutation roles exclude Bash/Edit/Write and PR-review allowlists match
-  2 (FAIL) — Codex PR-review projections are read-only and omit unsupported capability tables
+  1 (FAIL) — read-only agents exclude Bash. The inline reviewer and research roles retain their exact allowlists
+  2 (FAIL) — the Codex inline-reviewer projection is read-only and omits unsupported capability tables
   3 (FAIL) — hooks/*.sh injection anti-pattern (eval/$(), curl|bash, rm -rf $VAR)
   4 (WARN) — hook manifest non-canonical command / over-permissive .* matcher
   5 (FAIL) — concrete high-confidence secret in shipped assets

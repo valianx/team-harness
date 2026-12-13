@@ -101,8 +101,8 @@ file workspace, use distinct filenames. In a Page workspace, retain both links
 in the bound effort Page. Link editable visuals as supporting assets. Honor an
 explicit request for one document at the depth its audience needs.
 
-Keep the editable sources in the bound workspace. If OpenSpec owns the intent,
-link and reconcile its requirements and decisions there. Show which decisions
+Keep the editable sources in the bound workspace. Link the current plan and
+reconcile material requirements and design decisions there. Show which decisions
 the operator has confirmed, which are proposed, and which questions remain
 open. Apply feedback to the parts it covers. If a previously confirmed rule
 changes, bring the affected decisions back to review and carry forward the

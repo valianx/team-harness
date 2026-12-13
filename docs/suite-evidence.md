@@ -1,5 +1,8 @@
 # Suite Evidence — Canonical Contract
 
+> The coordination rules and source paths below refer to the pre-4.0 workflow.
+> Use [direct development](decisions/direct-development.md) for current work.
+
 This document is the **single source of truth** for `{docs_root}/00-suite-evidence.md`, an
 append-only, per-feature record of every full verification-command run — which command ran,
 against which tree state, with what result. A downstream consumer reads this registry before

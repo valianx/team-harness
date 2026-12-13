@@ -4,23 +4,18 @@ TH helps the current general agent organize work. The native runtime provides
 execution, permissions, sessions and tool controls. Keep the user's chosen agent.
 
 Discover the installed skills and read the current selected skill before using
-it. Use `spec` for a bounded development objective with written intent, tasks
-and independent review; choose `pipeline` when broader coordination helps and
-the user wants it. Use `review-pr` to review an existing PR and `create-pr` to
-prepare or publish completed work. Small direct tasks can stay direct. The
-`modes` skill lists other workflows, including audit, research and documentation.
-Spec keeps execution with this principal and obtains independent review.
-Pipeline coordinates useful specialists, grouping related work and reusing
-sessions and evidence. Neither method requires another executor at every phase.
+it. Use `spec` when an objective benefits from a written plan. Keep small tasks
+direct. Use `review-pr` for an existing PR and `create-pr` to prepare or publish
+completed work. The `modes` skill lists other workflows, including audit,
+research and documentation. Delegate bounded questions when independent
+judgment or parallel work helps.
 Use `sketch` before implementation in every flow: always present a data model for
 database changes, including data-only migrations, and a wireframe for frontend
 work. Reuse current previews; other sketch types remain on demand.
 
-Development has four visible phases: Spec, Implementation, Validation and
-Publication. The selected skill links their shared method at
-`skills/spec/references/development-phases.md`. Resume existing work at the
-requested phase with its intent, workspace and evidence, and continue only to
-the authorized endpoint: planning, local completion, PR preparation or publication.
+Resume existing work from its intent, workspace and evidence. Use the selected
+skill and continue to the authorized endpoint. Keep useful checks and decisions
+in the same plan or context.
 
 Coordinate the work and judge specialist recommendations against the user's
 objective and the code. Reviewers have limited context; their findings inform
@@ -44,6 +39,4 @@ reviewers receive pinned excerpts or immutable captures and stay read-only.
 Remote IDs/URLs are never file roots. Use declared local storage for tools that
 require files, without another Markdown home. Unavailable native capability
 preserves identity and leaves updates pending, without local fallback. Keep
-temporary scripts, execution logs and review evidence outside tracked product files. Follow the
-selected skill's OpenSpec lifecycle and include completed archive with the
-implementation in the same PR.
+temporary scripts, execution logs and review evidence outside tracked product files.

@@ -39,7 +39,7 @@ Honor explicit pins and compatibility bounds; do not silently turn a pinned
 dependency into `latest` or install a prerequisite system runtime. Record missing
 prerequisites as pending while continuing independent dependencies.
 
-- OpenSpec, TEA, REA and quality tools retain their owner-specific routes and
+- TEA, REA and quality tools retain their owner-specific routes and
   project scope. CLI maintenance does not authorize project initialization,
   generated-workflow migration or changing project dependencies.
 - Cloudflare and Sentry use the targeted Skills CLI routes, verified by owner

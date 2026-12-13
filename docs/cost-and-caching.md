@@ -1,6 +1,6 @@
 # Cost and Caching — Operator Reference
 
-> Claude Code applies prompt caching automatically. The harness never calls the Anthropic Messages API and never sets `cache_control` — it ships agent prompts, skills, and hooks that run inside Claude Code, which owns all caching decisions. This page explains the caching behavior that affects operator cost, the subagent isolation model used by the pipeline, and the operator-machine environment variables that control caching per session. Every fact here was verified against the Claude Code prompt-caching documentation and the Anthropic API reference; volatile values (pricing multipliers, minimum prefixes) carry a "verify before cost planning" pointer because Anthropic can change them.
+Use this guide to understand context costs and the host's caching settings.
 
 ## How Claude Code caches
 
@@ -32,42 +32,17 @@ The `session-start.sh` hook injects config-driven text (orchestrator-disposition
 
 ## Subagents and cost
 
-Each agent the pipeline dispatches via the Task tool starts its own isolated conversation — separate system prompt, separate tool set, separate cache. The parent session's cache is unaffected.
+The principal keeps one working context. A separate agent can add independent
+judgment or process disjoint inputs in parallel. Each dispatch adds instructions,
+tool outputs and a result that the principal must interpret.
 
-**Implications for a pipeline run:**
+Delegate a focused question with an explicit scope. Link to inputs, return
+findings and avoid copying logs into the plan. For a stalled task, compare the
+latest evidence with the last attempt before retrying. A fresh session can
+recover decisions and remaining work from the saved plan.
 
-- **Cold start per agent.** On the first turn of each dispatched agent (architect, implementer, tester, qa, security, delivery), there are no cache hits; cleaner incurs that cold start only when its checkpoint is applicable. The agent warms its own cache across its own subsequent turns.
-- **5-minute TTL for subagents.** Subagents use the 5-minute cache write TTL even when the operator is on a Claude subscription — the automatic 1-hour TTL applies only to the main conversation.
-- **Model tiering means separate caches by design.** opus agents (architect, agent-builder, security, …), sonnet agents (implementer, tester, qa, delivery, …), and haiku agents (researcher, init-project) each have independent per-model caches. This is expected, not a defect; model tiering reduces absolute cost because cheaper models have lower base input prices.
-- **Re-dispatch reuse window.** Re-dispatching the same agent type within 5 minutes reuses that agent's warm cache (the prefix bytes are identical). Iteration loops, patch-mode selective re-runs, and parallel same-agent lanes all benefit when they stay inside this window.
-- **The operator's top-level session.** `th:orchestrator` runs at the top level. On a subscription its session gets the 1-hour TTL, so the system prompt and CLAUDE.md stay cached across the full pipeline run.
-
-## Dispatch cost model — current v5
-
-There is exactly one coordinator per run, and multi-project work executes
-serially in the recorded order (`agents/ref-dispatch-machinery.md §
-Multi-project sequencing`). Within a pipeline, Main forms one coherent same-owner
-worktree batch; implementer, tester, and cleaner writes are serialized, while
-read-only work may overlap only over immutable evidence
-(`agents/ref-pipeline.md`). Each dispatched specialist has its own conversation,
-tool set, and cache. The retired intra-task implementation-lane decomposition is
-not part of the current v5 dispatch contract and should not be used for cost
-estimates.
-
-### Explicit activation and startup context
-
-Direct startup loads `agents/orchestrator.md`. The gated contract lives in
-`agents/ref-pipeline.md` and is loaded only after explicit pipeline activation or
-recovery; `/th:pipeline` loads the activation sections and then only the phase
-reached, while `/th:recover` loads state and the current phase. A direct session
-therefore pays neither pipeline-stage prose nor gate and delivery contracts.
-Once a phase is read, the host conversation retains it until compaction.
-
-**Subagent cache window.** A specialist dispatch runs as a subagent, so its cache
-uses the subagent policy described in `§ Subagents and cost`. Re-dispatch reuse
-is possible only when the same agent type retains an identical stable prefix
-within that window; causal recovery still requires the current lease and
-identity checks.
+Measure quality, elapsed time and native token categories separately. The
+[benchmark guide](benchmarks/README.md) explains comparable trials.
 
 ## Operator cost controls
 
@@ -105,7 +80,7 @@ Multipliers are relative to the base input token price for the same model. These
 | Fable 5, Sonnet 4.6, Haiku 3.5 / 3 | 2,048 tokens |
 | Sonnet 4.5 / 4.1 / 4 / 3.7 | 1,024 tokens |
 
-The pipeline's larger agent prompts (orchestrator, architect, the verifier agents) are well above the 4,096-token Opus minimum, so they cache; a very small standalone prompt may fall below the threshold and silently not cache.
+Check the provider's current model-specific thresholds before estimating cache reuse.
 
 ## Historical measurement — CLAUDE.md density pass
 

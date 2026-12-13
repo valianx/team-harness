@@ -42,18 +42,6 @@ func TestCodexManifestsAreValidatedAndComplete(t *testing.T) {
 		"codex-agent-security",
 		"codex-agent-inline-reviewer",
 		"codex-agent-delivery",
-		"codex-agent-pipeline-architect",
-		"codex-agent-pipeline-implementer",
-		"codex-agent-pipeline-tester",
-		"codex-agent-pipeline-cleaner",
-		"codex-agent-pipeline-qa",
-		"codex-agent-pipeline-security",
-		"codex-agent-pipeline-delivery",
-		"codex-agent-reviewer",
-		"codex-agent-pr-review-qa",
-		"codex-agent-pr-review-security",
-		"codex-agent-pr-review-verifier",
-		"codex-agent-reviewer-consolidator",
 	}
 	if len(components) != len(wantComponents) {
 		t.Fatalf("components=%d want %d", len(components), len(wantComponents))

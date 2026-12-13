@@ -21,10 +21,9 @@ follows:
 | `sonnet` + `medium` | `gpt-6.2-sol` | `max` |
 | `haiku` + any allowed effort | `gpt-6.2-sol` | `max` |
 
-The critical installed roles (`architect`, `qa`, `security`, and
-`pr-review-verifier`) use Sol 6.2 at `xhigh`, preserving their existing reasoning
-effort. Bounded roles and the generic fallback use Sol 6.2 at `max`. Main keeps
-the model selected in the active chat.
+The installed `architect`, `qa` and `security` roles use Sol 6.2 at `xhigh`.
+Bounded roles and the generic fallback use Sol 6.2 at `max`. Main keeps the
+model selected in the active chat and runs `review-pr` in that chat.
 
 Every role must match exactly one data-driven tier. The generator rejects an
 unmapped or multiply mapped role, invalid role/source/output paths,
@@ -37,9 +36,8 @@ capabilities, sandbox modes, and profile values.
 contains the Codex contributor workflow plus the complete canonical Team
 Harness roster, with an explicit availability column distinguishing the
 installed custom roles, the Main-hosted orchestrator posture, and roles not yet
-shipped in the Codex beta. Seven additional `pipeline-*` identities reuse the
-logical role adapters and explicitly pin the same Sol 6.2 model and reasoning
-effort as their standard counterparts. Astra is reserved for Main's chat.
+shipped in the Codex beta. The principal uses the chat's native model and can
+request independently configured specialists.
 These files are committed so a trusted checkout works
 without a build step. The marketplace plugin also needs its own roster for
 setup and updates on machines without a checkout. Do not edit generated files directly.
@@ -51,9 +49,9 @@ both `multi_agent` and `multi_agent_v2`. It deliberately omits
 `sandbox_mode`, `approval_policy`, `approvals_reviewer`, `network_access`, and
 `writable_roots`, leaving those execution decisions to Codex and the operator.
 Setup and update preserve existing native values and never add global cache,
-temporary, repository, or Obsidian roots as Team Harness defaults. Reviewer
-agent projections retain their read-only sandbox class as a role capability;
-that declaration does not replace the host's global policy. Workspace settings
+temporary, repository, or Obsidian roots as Team Harness defaults. The
+`inline-reviewer` projection retains its read-only class for local independent
+review under the host's policy. Workspace settings
 select local, Obsidian or native GPT Space context through the shared workspace
 skill. Remote mode needs TH 3.48.0 and a capable host; Main owns Page writes and
 specialists return narrative, with separate local storage for file-only tools.
@@ -64,8 +62,8 @@ activation evidence.
 
 The distributable package lives under `plugins/team-harness/`; the repo-scoped
 catalog at `.agents/plugins/marketplace.json` exposes it to Codex. The root
-`skills/` tree is the canonical capability set. Ten hand-authored Codex
-contracts own lifecycle and gated-pipeline behavior; `sync-skills.mjs`
+`skills/` tree is the canonical capability set. Hand-authored Codex
+contracts preserve native setup, update and context behavior; `sync-skills.mjs`
 generates adapters for every other canonical skill, including its referenced
 scripts and assets. The plugin therefore retains the required literal
 plugin-local `skills/` path without maintaining an independent catalog.

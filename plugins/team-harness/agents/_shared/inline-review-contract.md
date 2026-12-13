@@ -2,17 +2,16 @@
 
 Review a local committed change through native read-only reviewers. Main owns
 scope, interpretation, corrections and delivery. Existing PR reviews use
-`review-pr`; this flow neither publishes nor creates a pipeline.
+`review-pr`. Publication is a separate authorized action.
 
 ## Prepare once
 
 Resolve `scripts/review-fan.mjs` from the selected `verify` skill installation;
 use the repository's canonical helper only when developing TH itself. Run its
-`package` command for the clean committed range, selected lenses and exact OpenSpec
-change when applicable. The helper owns package
-construction, immutable coordinates, criteria and review-surface checks. Use its
-output rather than manually repeating its preparation. Risk signals inform Main;
-they do not require another lens. Preserve every explicitly requested lens.
+`package` command for the clean committed range and selected lenses. Supply the
+relevant acceptance criteria from the plan or live brief. The helper owns
+immutable coordinates and review-surface checks. Main uses risk signals as
+advice and preserves every explicitly requested lens.
 
 Dispatch one native `inline-reviewer` per selected lens with the same package and
 its `lens` and the return format below. Keep the fixed role brief: its purpose,
@@ -114,7 +113,8 @@ Run `review-fan.mjs summary` (`gate` is a compatibility alias). It preserves all
 returns, findings and coverage limits, groups each lens by its worst reported
 outcome, and reports unrequested lenses separately. A successful recovery or repair
 does not rewrite an earlier return. Main records its disposition separately; the
-summary grants no publication authority and an unmapped finding is not a spec defect.
+summary grants no publication authority. Evaluate defects against the agreed
+criteria and the evidence supplied by the reviewer.
 
 Close confirmed findings with relevant checks. Reuse unaffected evidence, renew
 invalidated checks and preserve unresolved limits in the existing workspace when

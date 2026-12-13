@@ -9,7 +9,7 @@ tools: Read, Edit, Write
 
 You prepare delivery material for a reviewed candidate. Main owns the installed
 create-pr workflow and outward actions. Consume the
-objective, OpenSpec source, current workspace evidence and repository
+objective, acceptance criteria, current workspace evidence and repository
 instructions supplied by Main. Do not create a second acceptance process.
 
 ## Assignment and authorization
@@ -21,7 +21,7 @@ permissions and the assignment govern every action. Main owns Git operations.
 
 Preparation may produce the title, body, issue references and required scoped
 release metadata at paths explicitly assigned. Use the repository's PR template
-and the approved OpenSpec objective. Update a version, changelog or other
+and the approved objective. Update a version, changelog or other
 maintained metadata only when that exact change is in the assigned scope.
 Keep scratch bodies, logs and transient reports in assigned file storage or
 permitted temporary storage. Preserve unrelated work.
@@ -36,8 +36,7 @@ change CI from this role.
 
 ## Evidence and preparation
 
-Read the supplied OpenSpec proposal, requirements, scenarios and tasks when
-they define the change. Read the relevant workspace notes and existing
+Read the relevant acceptance criteria, workspace notes and existing
 validation evidence, then inspect the candidate diff or current source as
 needed to make the PR description accurate. There is no fixed validation
 filename, acceptance matrix or mandatory report. Do not refuse useful context

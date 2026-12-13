@@ -65,7 +65,7 @@ config = json.loads(config_path.read_text())
 guide = root / 'th-references/agents/_shared/native-workflow-guide.md'
 assert 'default_agent' not in config, 'fresh install replaced native general agent'
 assert config['instructions'].count(guide.as_posix()) == 1 and guide.is_file()
-for skill in ('spec', 'pipeline', 'review-pr', 'create-pr'):
+for skill in ('spec', 'implement', 'validate', 'review-pr', 'create-pr'):
     assert (root / 'skills' / skill / 'SKILL.md').is_file(), skill
 config['default_agent'] = 'custom-general'
 config['instructions'].append('company.md')
@@ -125,19 +125,23 @@ echo "-------------------"
 
 FAILURES=0
 
-for reviewer in reviewer pr-review-qa pr-review-security pr-review-verifier reviewer-consolidator; do
-  reviewer_file="${OPENCODE_DIR}/agents/${reviewer}.md"
-  if [[ ! -f "${reviewer_file}" ]]; then
-    echo "FAIL: missing PR review agent ${reviewer}"
-    FAILURES=$((FAILURES + 1))
-    continue
-  fi
+reviewer_file="${OPENCODE_DIR}/agents/inline-reviewer.md"
+if [[ ! -f "${reviewer_file}" ]]; then
+  echo "FAIL: missing inline-reviewer"
+  FAILURES=$((FAILURES + 1))
+else
   reviewer_permissions="$(awk '/^---$/ {fences++; next} fences == 1 && /^permission:/ {reading=1; print; next} reading && /^  / {print; next} reading {exit}' "${reviewer_file}")"
   expected_permissions='permission: {"*": deny, read: allow, glob: allow, grep: allow}'
   if [[ "${reviewer_permissions}" == "${expected_permissions}" ]]; then
-    echo "PASS: ${reviewer} has only native read permissions"
+    echo "PASS: inline-reviewer has only native read permissions"
   else
-    echo "FAIL: ${reviewer} permissions do not preserve read-only review authority"
+    echo "FAIL: inline-reviewer permissions do not preserve read-only review authority"
+    FAILURES=$((FAILURES + 1))
+  fi
+fi
+for retired in reviewer pr-review-qa pr-review-security pr-review-verifier reviewer-consolidator; do
+  if [[ -f "${OPENCODE_DIR}/agents/${retired}.md" ]]; then
+    echo "FAIL: retired role ${retired} still installed"
     FAILURES=$((FAILURES + 1))
   fi
 done

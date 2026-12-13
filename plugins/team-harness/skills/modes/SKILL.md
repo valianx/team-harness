@@ -1,6 +1,6 @@
 ---
 name: modes
-description: List the Team Harness skills available in Codex alphabetically with concise purposes and copy-ready invocations. Use when the operator asks for Team Harness help, commands, modes, capabilities, or which workflow to invoke. This discovery skill never activates a pipeline or another skill.
+description: List the Team Harness skills available in Codex alphabetically with concise purposes and copy-ready invocations. Use when the operator asks for Team Harness help, commands, modes, capabilities, or which workflow to invoke. This discovery skill reports the catalog without invoking other skills.
 ---
 
 # List Team Harness modes
@@ -24,6 +24,6 @@ to full low-level and concise team documents.
 
 After the table, add one compact hint: use `/skills` or type
 `$team-harness` in the Codex composer to browse and autocomplete these skills.
-Do not read a sibling skill body, create pipeline state, dispatch an agent, or
+Do not read a sibling skill body, dispatch an agent, or
 perform a listed action merely because this catalog was requested. A later
 explicit invocation owns activation and all of its prerequisites.

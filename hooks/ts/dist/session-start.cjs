@@ -221,7 +221,7 @@ function languageName(code) {
 var LANG_RE = /^[a-z]{2}$/;
 var CONTROL_CHAR_RE = /[\x00-\x1f\x7f]/;
 function loadWorkflowDiscovery() {
-  return "Team Harness workflow discovery: keep the native general agent as the current coordinator. When the request calls for a Team Harness workflow, use /th:spec for one bounded objective with written intent and tasks, /th:pipeline for broad coordination, /th:review-pr for an existing pull-request review, or /th:create-pr to prepare or publish a completed change. Discover and read the selected workflow skill's current SKILL.md before following its instructions. Preserve the operator's configured language, English-learning, workspace, and voice preferences.";
+  return "Team Harness workflow discovery: keep the native general agent as the current coordinator. When the request calls for a Team Harness workflow, use /th:spec for a Markdown plan, /th:implement for direct work, /th:review-pr for an existing pull-request review, or /th:create-pr to prepare or publish a completed change. Discover and read the selected workflow skill's current SKILL.md before following its instructions. Preserve the operator's configured language, English-learning, workspace, and voice preferences.";
 }
 function loadLanguage(config) {
   const lang = typeof config["language"] === "string" ? config["language"] : "";

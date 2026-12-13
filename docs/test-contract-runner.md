@@ -42,7 +42,7 @@ Use the full commit immediately before tester authoring as `--base`; the test
 commit must be current clean `HEAD`.
 
 ```bash
-node /absolute/path/to/loaded/pipeline/skill/scripts/test-transition.mjs \
+node /absolute/path/to/loaded/validate/skill/scripts/test-transition.mjs \
   --transition red \
   --repo /absolute/path/to/repository \
   --workspace /absolute/path/to/workspace \
@@ -66,7 +66,7 @@ unrelated suite failure, or already-passing test is not acceptable red.
 After implementation, run the same test command with both persisted hashes:
 
 ```bash
-node /absolute/path/to/loaded/pipeline/skill/scripts/test-transition.mjs \
+node /absolute/path/to/loaded/validate/skill/scripts/test-transition.mjs \
   --transition green \
   --repo /absolute/path/to/repository \
   --workspace /absolute/path/to/workspace \

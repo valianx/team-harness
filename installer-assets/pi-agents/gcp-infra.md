@@ -479,7 +479,7 @@ When no third-party library or version-sensitive CLI surface was involved, write
 ## Execution Log Protocol
 
 The current coordinator owns any configured observability. Return useful timing
-and outcome data without creating pipeline state for this direct workflow.
+and outcome data in the assigned result.
 
 ---
 
@@ -491,7 +491,7 @@ current coordinator:
 ```
 agent: gcp-infra
 status: success | failed | blocked
-failure_kind: {kind}   # mandatory when status is failed or blocked; omit on success. Taxonomy: agents/ref-pipeline.md § Failures
+failure_kind: {observed cause}   # required for failures and blockers
 output: "{workspace}/02-gcp-infra.md"
 summary: {1-2 sentences: mode, operation class, outcome or pending decision, impact}
 reference_loaded: datastream-cloudsql-bigquery | none | gcp-infra-refs unavailable

@@ -105,7 +105,7 @@ Return the angle, topic, evidence entries and a concise factual summary. If no r
 ```
 agent: researcher
 status: success | failed
-failure_kind: {kind}   # mandatory when status is failed or blocked; omit on success. Taxonomy: agents/ref-pipeline.md § Failures
+failure_kind: {observed cause}   # required for failures and blockers
 summary: {1 sentence: angle + findings count}
 findings: {N}
 issues: {none | reason for failure}

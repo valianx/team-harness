@@ -81,7 +81,7 @@ resolved language, not a hardcoded language):
 
 - **`agents/orchestrator.md` live chat.** The coordinator replies in the operator's resolved language, determined by the 4-level precedence chain above — never a hardcoded language. For the current operator this resolves to Spanish; that is one operator's instance, not the rule.
 
-No other committed artefact carries a language exception. `agents/security.md`, `agents/reviewer.md`, and `agents/adversary.md` report bodies — and their `reviews/04-security.md`, `reviews/04-adversary.md` outputs — are English; see § Operator-Supplied Content Boundary below.
+No other committed artefact carries a language exception. `agents/security.md` and `agents/adversary.md` report bodies — and their `reviews/04-security.md`, `reviews/04-adversary.md` outputs — are English; see § Operator-Supplied Content Boundary below.
 
 **`agents/translator.md` example glossary tables** are domain illustrations, not operator copy. Out of scope for this guide.
 
@@ -109,7 +109,7 @@ language, the agent preserves verbatim.
 | Prose body content in operator-facing-tier workspace docs (`01-plan.md`, `sketches/*`, `01-root-cause.md`) | Agent | **Operator's resolved language** (structural elements stay English — see `docs/conventions.md § Document classification` two-tier rule) |
 | Prose body content in agentic-tier workspace docs (analyses, rationales, summaries, insights, narrative verdicts) | Agent | English |
 | Prose body content in committed agent reports — `reviews/04-security.md`, `reviews/04-adversary.md` | Agent | English |
-| Status-block `summary:` of every agent (including security, reviewer) | Agent | English (machine-parseable, always) |
+| Status-block `summary:` of every agent (including security) | Agent | English (machine-parseable, always) |
 | Prose anywhere else (committed) | Agent | English (per the language rules above) |
 
 **Rule of thumb (two-axis):**

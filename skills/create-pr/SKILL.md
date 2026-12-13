@@ -1,6 +1,6 @@
 ---
 name: create-pr
-description: Prepare or publish a pull request for completed repository work, or resume an intended PR creation, from direct, OpenSpec, or Team Harness pipeline flows. Use for requests to create, open, update, or publish a PR; do not use for PR review, applying review comments, or merge-only work.
+description: Prepare, publish or resume a pull request for completed repository work. Use for requests to create, open, update or publish a PR. Existing PR review, review comments and merge-only work have separate workflows.
 ---
 
 Analyze `$ARGUMENTS` by the requested action before extracting any PR number or URL. A number
@@ -9,18 +9,10 @@ existing PR to `review-pr`, a request to evaluate or apply its comments to `appl
 merge-only request to the repository's merge flow. Enter this skill only for preparing or
 publishing a PR from completed repository work.
 
-Use this shared skill at two checkpoints in one PR lifecycle. Use it whenever a direct PR
-request or the spec or pipeline flow reaches candidate preparation or publication; no
-explicit skill invocation is needed. A resumed run must reuse its retained preparation
-and authorization. A mere PR mention in unrelated work or a review-only request does not
-activate it. Skill selection itself never grants push, PR, merge, or issue-closing authority.
-
-Do not route review of an existing PR, application of review comments, or a merge-only
-request through this skill; use `review-pr`, `apply-review`, or the repository's merge
-flow. The coordinator owns this workflow. Do not create a nested orchestrator, require
-a specialist by default, or weaken native runtime permissions. Keep the instructions
-portable across Claude Code, Codex, and OpenCode by using the active runtime's native
-tools and existing repository helpers.
+Use this skill when an agreed PR endpoint reaches candidate preparation or the
+operator requests a PR directly. Main reuses the current evidence and
+authorization and uses the active runtime's native tools. Push, PR, merge and
+issue-closing actions each retain their existing scope.
 
 ## Checkpoint 1: prepare the candidate
 
@@ -54,23 +46,13 @@ unrelated commit or change global settings to repair a local gap.
 - Reuse verification that still applies to this exact candidate and scope. Run the
   selected required checks when needed, and report omitted checks, their reasons, and
   unknown counts honestly. Unrelated optional skips do not erase sufficient evidence.
-- When OpenSpec is relevant, read [the shared lifecycle](../spec/references/lifecycle.md)
-  and follow its upstream implementation-verification and archive readiness
-  contract. Confirm the relevant upstream verify ran on applicable implementation
-  evidence; a structural validate result or declined optional review does not
-  replace it. Reuse completed provider stages from spec instead of rerunning them
-  solely for PR preparation. Preserve
-  OpenSpec's repository archive contract; do not invent external archive support or
-  silently auto-delete history.
-  Otherwise do not create OpenSpec artifacts for this PR task.
-- When author review applies, read [the author-review contract](../spec/references/author-review.md).
-  A pending review choice holds publication, an explicit refusal skips only optional
-  review, and accepted review returns and any repair closure must remain anchored to
-  the candidate. Reuse applicable evidence rather than starting an unrequested full
-  review round.
-- Direct and spec flows create no new pipeline state, gates, or checklist files. Reuse
-  a declared local operational body file, and add no scripts, generated copies,
-  or duplicate lifecycle content as new administrative preparation material.
+- Confirm applicable repository-owned requirements and delivery checks. Link
+  completed provider assessments when they still apply.
+- When independent author review applies, follow
+  [author review](../spec/references/author-review.md). Honor explicit
+  review-before-publication instructions and keep each result and correction
+  tied to its candidate.
+- Keep the draft body in declared local operational storage when a file is needed.
 
 Prepare the title, body, issue references, and any required metadata from the repository
 template and approved scope. Use closing keywords only for issues fully resolved by the
@@ -89,10 +71,8 @@ and validation limits in the body and preserve existing completion conditions.
 Refresh the flag when the candidate or evidence changes. Keep template content above
 it; the footer contains only the flag. It adds no approval step or publication/merge authority.
 
-This preparation/publication method is shared by direct, spec and pipeline work.
 Main executes publication and Git writes. A delivery specialist may prepare
-artifacts from the same evidence and endpoint; it returns them to Main without
-a second acceptance matrix or legacy report layout.
+materials from the same evidence and endpoint when useful.
 
 ## Checkpoint 2: publish or resume
 
@@ -107,13 +87,11 @@ settings. If identity is genuinely unresolved, ask only for that missing choice.
 
 Publication reuses the completed preparation and its existing authorization. Revalidate
 the exact repository, base, head commit/tree, branch, worktree, body bytes, and applicable
-candidate review or authorization evidence before an outward write. A direct/spec ordinary in-scope repair
+candidate review or authorization evidence before an outward write. An ordinary in-scope repair
 may advance the head or revise its body after this diff check while reusing existing
 authority; ask only for a decision when scope, acceptance, security authority, or another
-real prerequisite is new. Pipeline work follows the same rule: distinguish the
-reviewed and corrected candidates, renew affected evidence, and reuse the existing
-authority when its scope still applies. Metadata repairs do not restart unrelated
-validation or create another approval step.
+real prerequisite is new. Distinguish the reviewed and corrected candidates
+and renew evidence affected by a repair.
 
 Publish the prepared candidate once applicable completion and author-review
 conditions are satisfied. If preparation changes the candidate, verify the changed

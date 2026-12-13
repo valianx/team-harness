@@ -744,11 +744,11 @@ class ConvergenceFixture(unittest.TestCase):
         finally:
             CONVERGE.NATIVE_TIMEOUT_SECONDS = previous
 
-    def test_agent_cli_installs_every_bundled_role_and_repairs_missing_verifier(self) -> None:
+    def test_agent_cli_installs_every_bundled_role_and_repairs_missing_inline_reviewer(self) -> None:
         script = self.plugin / "skills/setup/scripts/manage_agents.py"
         bundled = self.plugin / "skills/setup/assets/agents"
         expected = {asset.stem: asset.read_bytes() for asset in bundled.glob("*.toml")}
-        self.assertIn("pr-review-verifier", expected)
+        self.assertIn("inline-reviewer", expected)
         for scope in ("global", "project"):
             with self.subTest(scope=scope):
                 def run(command: str) -> dict[str, object]:
@@ -767,15 +767,36 @@ class ConvergenceFixture(unittest.TestCase):
                 for row in installed["agents"]:
                     self.assertEqual(row["status"], "current")
                     self.assertEqual(Path(row["path"]).read_bytes(), expected[row["role"]])
-                verifier = Path(installed["directory"]) / "pr-review-verifier.toml"
-                verifier.unlink()
+                reviewer = Path(installed["directory"]) / "inline-reviewer.toml"
+                reviewer.unlink()
                 repaired = run("sync")
-                self.assertEqual(repaired["changed"], ["pr-review-verifier"])
+                self.assertEqual(repaired["changed"], ["inline-reviewer"])
                 self.assertTrue(repaired["restartRequired"])
-                self.assertEqual(verifier.read_bytes(), expected["pr-review-verifier"])
+                self.assertEqual(reviewer.read_bytes(), expected["inline-reviewer"])
                 current = run("sync")
                 self.assertEqual(current["changed"], [])
                 self.assertFalse(current["restartRequired"])
+
+    def test_convergence_removes_only_managed_retired_aliases(self) -> None:
+        self.converge(FakeCodex())
+        agents = self.codex_home / "agents"
+        retired = agents / "pipeline-architect.toml"
+        former_asset = (agents / "architect.toml").read_bytes()
+        retired.write_bytes(former_asset.replace(b'name = "architect"', b'name = "pipeline-architect"'))
+        retired_review = agents / "pr-review-verifier.toml"
+        retired_review.write_bytes(former_asset.replace(b'name = "architect"', b'name = "pr-review-verifier"'))
+        custom = agents / "reviewer.toml"
+        custom.write_bytes(b'name = "reviewer"\ndescription = "Operator role"\n')
+
+        receipt = self.converge(FakeCodex())
+
+        self.assertEqual(receipt["status"], "converged")
+        self.assertEqual(receipt["domains"]["agents"]["changedCount"], 2)
+        self.assertTrue(receipt["restartRequired"])
+        self.assertFalse(retired.exists())
+        self.assertFalse(retired_review.exists())
+        self.assertEqual(custom.read_bytes(), b'name = "reviewer"\ndescription = "Operator role"\n')
+        self.assertEqual(self.converge(FakeCodex())["status"], "current")
 
     def test_existing_helper_clis_remain_compatible(self) -> None:
         env = os.environ.copy()

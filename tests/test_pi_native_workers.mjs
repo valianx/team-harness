@@ -218,7 +218,7 @@ test("native Pi workers preserve role/session identity and attribute synthetic u
   let worker, firstText;
 
   await t.test("PI.2-INT-003 and PI.7-INT-001: native model, thinking and read-only capabilities match the parent/role", async () => {
-    worker = (await tool("th_worker_dispatch", { role: "reviewer", task: "native synthetic task one" })).details;
+    worker = (await tool("th_worker_dispatch", { role: "inline-reviewer", task: "native synthetic task one" })).details;
     assert.ok(worker.worker_id);
     const finished = (await tool("th_worker_control", { worker_id: worker.worker_id, operation: "wait", timeout_ms: 15000 })).details;
     assert.equal(finished.operation.status, "completed");
@@ -236,7 +236,7 @@ test("native Pi workers preserve role/session identity and attribute synthetic u
     assert.ok(capability, "The production capability bridge must have run in the native worker");
     assert.deepEqual(capability.active_tools.toSorted(), readTools);
     assert.equal(capability.owner_session_id, initial.sessionId);
-    assert.equal(capability.role, "reviewer");
+    assert.equal(capability.role, "inline-reviewer");
     assert.equal(capability.session_id, worker.session_id);
     assert.equal(capability.session_file, worker.session_file);
     assert.equal(capability.cwd, cwd);
@@ -298,7 +298,7 @@ test("native Pi workers preserve role/session identity and attribute synthetic u
   });
 
   await t.test("R5 idle reclamation admits another native conversation and rebinds the original without duplicate usage", async () => {
-    const replacement = (await tool("th_worker_dispatch", { role: "reviewer", task: "native replacement conversation" })).details;
+    const replacement = (await tool("th_worker_dispatch", { role: "inline-reviewer", task: "native replacement conversation" })).details;
     assert.ok(replacement.worker_id);
     assert.notEqual(replacement.worker_id, worker.worker_id);
     const dormant = (await tool("th_worker_control", { operation: "status" })).details.workers.find(item => item.worker_id === worker.worker_id);
@@ -342,7 +342,7 @@ test("native Pi workers preserve role/session identity and attribute synthetic u
     for (const answers of [
       [/^reasoning:/, undefined],
       [/^reasoning:/, "Provider: th-scripted-fixture", undefined],
-      ["Role overrides", /^reviewer /, undefined],
+      ["Role overrides", /^inline-reviewer /, undefined],
       ["Preview and save", false],
     ]) {
       await configure(answers);
@@ -355,19 +355,19 @@ test("native Pi workers preserve role/session identity and attribute synthetic u
   await t.test("confirmed native profile uses the chosen model and public nonreasoning clamp only for a new worker", async () => {
     const dialogs = await configure([
       /^reasoning:/, "Provider: th-scripted-fixture", "Model: synthetic-mechanical-v1",
-      "Role overrides", /^reviewer /, "Use profile: reasoning", "Preview and save", true,
+      "Role overrides", /^inline-reviewer /, "Use profile: reasoning", "Preview and save", true,
     ]);
     const preview = dialogs.find(dialog => dialog.method === "confirm").message;
-    assert.match(preview, /reviewer/);
+    assert.match(preview, /inline-reviewer/);
     assert.match(preview, /reasoning/);
     assert.match(preview, /synthetic-mechanical-v1/);
     assert.match(preview, /metadata/i);
     const saved = JSON.parse(await readFile(path.join(agentDir, ".team-harness.json"), "utf8"));
     assert.deepEqual(saved["worker-models"].profiles.reasoning,
       { mode: "model", provider: "th-scripted-fixture", model: "synthetic-mechanical-v1" });
-    assert.deepEqual(saved["worker-models"].role_overrides, { reviewer: { profile: "reasoning" } });
+    assert.deepEqual(saved["worker-models"].role_overrides, { "inline-reviewer": { profile: "reasoning" } });
     assert.deepEqual(saved["pi-workers"], settings["pi-workers"]);
-    selectedWorker = (await tool("th_worker_dispatch", { role: "reviewer", task: "explicit nonreasoning worker" })).details;
+    selectedWorker = (await tool("th_worker_dispatch", { role: "inline-reviewer", task: "explicit nonreasoning worker" })).details;
     const finished = (await tool("th_worker_control", { worker_id: selectedWorker.worker_id, operation: "wait", timeout_ms: 15000 })).details;
     assert.equal(finished.operation.status, "completed");
     const output = JSON.parse(finished.operation.text);
@@ -396,7 +396,7 @@ test("native Pi workers preserve role/session identity and attribute synthetic u
     assert.equal(oldOutput.thinking_level, "off");
     assert.deepEqual((await tool("th_worker_control", { worker_id: selectedWorker.worker_id, operation: "collect" })).usage, expectedUsage);
     assert.equal((await tool("th_worker_control", { worker_id: selectedWorker.worker_id, operation: "collect" })).usage, undefined);
-    const later = (await tool("th_worker_dispatch", { role: "reviewer", task: "new inherited worker" })).details;
+    const later = (await tool("th_worker_dispatch", { role: "inline-reviewer", task: "new inherited worker" })).details;
     const finished = (await tool("th_worker_control", { worker_id: later.worker_id, operation: "wait", timeout_ms: 15000 })).details;
     assert.equal(finished.operation.status, "completed");
     assert.deepEqual(JSON.parse(finished.operation.text).model, { provider: "th-scripted-fixture", id: "synthetic-native-v1" });

@@ -2,12 +2,13 @@
 
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { chmod, mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { belowFloor, classifyFloor, findingFiles, findingLocationIssues, gateDecision, headTreeReader, partitionFindings, readSpecRequirements, reviewSummary, runReviewFan } from "../skills/verify/scripts/review-fan.mjs";
+import { belowFloor, classifyFloor, findingFiles, findingLocationIssues, gateDecision, partitionFindings, reviewSummary, runReviewFan } from "../skills/verify/scripts/review-fan.mjs";
 
 const run = promisify(execFile);
 const failures = [];
@@ -52,119 +53,6 @@ async function withDivergentRepository(callback) {
     await commit(root, { "src/feature.js": "export const value = 1;\n" }, "feature change");
     const head = (await run("git", ["-C", root, "rev-parse", "HEAD"])).stdout.trim();
     return callback(root, { common, base, head });
-  });
-}
-
-async function withOpenSpecTransportFixture(expectedChange, callback) {
-  const directory = await mkdtemp(path.join(tmpdir(), "th-openspec-transport-"));
-  const previousPath = process.env.PATH;
-  const previousPathKey = process.env.Path;
-  const previousProbeReceipt = process.env.TH_OPENSPEC_PROBE_RECEIPT;
-  const expectedArgs = [
-    "--yes", "@fission-ai/openspec@1.9.0", "validate", expectedChange,
-    "--type", "change", "--strict",
-  ];
-  const probe = `
-const fs = require("node:fs");
-const path = require("node:path");
-const expected = ${JSON.stringify(expectedArgs)};
-if (JSON.stringify(process.argv.slice(2)) !== JSON.stringify(expected)) process.exit(42);
-const change = expected[3];
-const changeRoot = path.join(process.cwd(), "openspec", "changes", ...change.split("/"));
-const inputs = [
-  path.join(process.cwd(), "openspec", "config.yaml"),
-  path.join(changeRoot, "proposal.md"),
-  path.join(changeRoot, "tasks.md"),
-  path.join(changeRoot, "specs", "alpha", "spec.md"),
-  path.join(process.cwd(), "openspec", "specs", "alpha", "spec.md"),
-];
-const receipt = process.env.TH_OPENSPEC_PROBE_RECEIPT;
-if (receipt) fs.appendFileSync(receipt, process.cwd() + "\\n", "utf8");
-// A validator must never mutate the reviewed checkout. The marker also lets the test
-// confirm that a temporary validation root was removed after the child exits.
-fs.writeFileSync(path.join(process.cwd(), ".openspec-validation-probe"), process.cwd() + "\\n", "utf8");
-let contents = "";
-try {
-  contents = inputs.map((file) => fs.readFileSync(file, "utf8")).join("\\n");
-} catch {
-  process.exit(43);
-}
-if (contents.includes("INVALID_CHANGE") || contents.includes("INVALID_CONFIG") || contents.includes("INVALID_LIVING_SPEC")) process.exit(44);
-`;
-  try {
-    const unixNpx = path.join(directory, "npx");
-    await writeFile(unixNpx, `#!/usr/bin/env node\n${probe}`);
-    await chmod(unixNpx, 0o755);
-    const windowsNpx = path.join(directory, "node_modules", "npm", "bin", "npx-cli.js");
-    await mkdir(path.dirname(windowsNpx), { recursive: true });
-    await writeFile(windowsNpx, probe);
-    const pathValue = `${directory}${path.delimiter}${previousPath ?? ""}`;
-    process.env.PATH = pathValue;
-    process.env.Path = pathValue;
-    const probeReceipt = path.join(directory, "validator-cwds.log");
-    process.env.TH_OPENSPEC_PROBE_RECEIPT = probeReceipt;
-    return await callback({ probeReceipt });
-  } finally {
-    if (previousPath === undefined) delete process.env.PATH;
-    else process.env.PATH = previousPath;
-    if (previousPathKey === undefined) delete process.env.Path;
-    else process.env.Path = previousPathKey;
-    if (previousProbeReceipt === undefined) delete process.env.TH_OPENSPEC_PROBE_RECEIPT;
-    else process.env.TH_OPENSPEC_PROBE_RECEIPT = previousProbeReceipt;
-    await rm(directory, { recursive: true, force: true });
-  }
-}
-
-async function assertOpenSpecValidationDidNotTouchCheckout(root, probeReceipt) {
-  const status = (await run("git", ["-C", root, "status", "--porcelain=v1", "--untracked-files=all"], { windowsHide: true })).stdout.trim();
-  assert.equal(status, "", "OpenSpec validation left changes in the reviewed checkout");
-  await assert.rejects(stat(path.join(root, ".openspec-validation-probe")), { code: "ENOENT" });
-  const observed = (await readFile(probeReceipt, "utf8")).trim().split(/\r?\n/).filter(Boolean);
-  assert.ok(observed.length > 0, "the transport fixture did not observe a validation cwd");
-  assert.ok(observed.every((cwd) => cwd !== root), "validation ran against the mutable checkout");
-  for (const cwd of observed) {
-    await assert.rejects(stat(cwd), { code: "ENOENT" });
-  }
-}
-
-function changeInputs(change, { invalid = null } = {}) {
-  const root = `openspec/changes/${change}`;
-  const marker = invalid === "change" ? "INVALID_CHANGE\n" : "";
-  const configMarker = invalid === "config" ? "INVALID_CONFIG\n" : "";
-  const livingMarker = invalid === "living" ? "INVALID_LIVING_SPEC\n" : "";
-  return {
-    "openspec/config.yaml": `name: review-fan-fixture\n${configMarker}`,
-    [`${root}/proposal.md`]: "# Review fan fixture\n",
-    [`${root}/tasks.md`]: "- [ ] Validate the change\n",
-    [`${root}/specs/alpha/spec.md`]: `### Requirement: Reviewed requirement\nThe reviewed head SHALL validate.\n${marker}`,
-    "openspec/specs/alpha/spec.md": `### Requirement: Living requirement\nThe living spec SHALL remain coherent.\n${livingMarker}`,
-  };
-}
-
-async function validateAnchoredChange({ change, reviewedInvalid = null, laterState }) {
-  return withRepository(async (root) => {
-    await commit(root, changeInputs(change, { invalid: reviewedInvalid }), "reviewed OpenSpec change");
-    const reviewedHead = (await run("git", ["-C", root, "rev-parse", "HEAD"], { windowsHide: true })).stdout.trim();
-    if (laterState === "missing") {
-      await run("git", ["-C", root, "rm", "-q", "-r", `openspec/changes/${change}`], { windowsHide: true });
-      await git(root, ["commit", "-q", "-m", "remove the checkout change"]);
-    } else {
-      await commit(root, changeInputs(change, {
-        invalid: laterState === "invalid" ? "change" : null,
-      }), "change the checkout after review");
-    }
-
-    return withOpenSpecTransportFixture(change, async ({ probeReceipt }) => {
-      const result = await runReviewFan({
-        subcommand: "package",
-        repoRoot: root,
-        range: `${reviewedHead}~1..${reviewedHead}`,
-        lens: "qa",
-        change,
-      });
-      await assertOpenSpecValidationDidNotTouchCheckout(root, probeReceipt);
-      return result;
-    });
   });
 }
 
@@ -253,9 +141,25 @@ await check("returns immutable coordinates for symbolic two-dot endpoints", asyn
   assert.deepEqual(result.package.coordinates, { base, head, commit_or_range: `${base}..${head}`, source: "derived" });
 }));
 
+await check("never runs consumer scripts to decide which files to skip", async () => withRepository(async (root) => {
+  const marker = 'import { writeFileSync } from "node:fs"; writeFileSync("checker-ran", "yes");';
+  await commit(root, {
+    "skills/verify/scripts/review-surface.mjs": marker,
+    "tools/codex-runtime/sync-skills.mjs": marker,
+    "agents/a.md": "source\n",
+    "plugins/team-harness/agents/a.md": "source\n",
+  }, "consumer files");
+  const result = await runReviewFan({ subcommand: "package", repoRoot: root, range: "HEAD~1..HEAD", lens: "qa" });
+  assert.equal(result.verdict, "pass");
+  assert.deepEqual(result.package.scope.paths, result.package.scope.range_paths);
+  assert.equal(result.package.fully_verified, false);
+  await assert.rejects(readFile(path.join(root, "checker-ran")), { code: "ENOENT" });
+}));
+
 await check("keeps checker proofs and risk reads anchored when symbolic refs advance", async () => withRepository(async (root) => {
   const boundaryFiles = {};
-  for (const relative of ["skills/pipeline/scripts/review-surface.mjs", "skills/pipeline/scripts/cli-entrypoint.mjs"]) {
+  const entry = "skills/verify/scripts/review-fan.mjs";
+  for (const relative of [entry, "skills/verify/scripts/review-surface.mjs", "skills/validate/scripts/cli-entrypoint.mjs"]) {
     boundaryFiles[relative] = await readFile(new URL(`../${relative}`, import.meta.url), "utf8");
   }
   boundaryFiles["tools/codex-runtime/sync-skills.mjs"] = `
@@ -283,7 +187,8 @@ for (const endpoint of ["base", "head"]) {
   for (const [name, target] of [["review-base", base], ["review-head", head], ["advance-base", head], ["advance-head", later]]) {
     await git(root, ["update-ref", `refs/heads/${name}`, target]);
   }
-  const result = await runReviewFan({ subcommand: "package", repoRoot: root, range: "review-base..review-head", lens: "qa" });
+  const installation = await import(pathToFileURL(path.join(root, entry)));
+  const result = await installation.runReviewFan({ subcommand: "package", repoRoot: root, range: "review-base..review-head", lens: "qa" });
   assert.equal(result.verdict, "pass");
   const advancedHead = (await run("git", ["-C", root, "rev-parse", "review-head"])).stdout.trim();
   assert.equal(advancedHead, later, "the fixture did not advance the symbolic endpoint");
@@ -401,116 +306,73 @@ await check("retains the prior-anchor endpoint comparison for a three-dot delta 
   assert.equal(result.package.risk_signals.ambiguous, true);
 }));
 
-await check("refuses to bind criteria from an active or archived change that is not present", async () => withRepository(async (root) => {
-  await commit(root, { "src/a.js": "export const a = 1;\n" }, "add");
-  for (const change of ["absent-change", "archive/2026-09-14-missing-change"]) {
-    const result = await runReviewFan({
-      subcommand: "package", repoRoot: root, range: "HEAD~1..HEAD", lens: "qa", change,
-    });
-    assert.equal(result.error_code, "CHANGE_NOT_FOUND");
-  }
-}));
-
-await check("binds criteria from an archived change in the reviewed head", async () => withRepository(async (root) => {
-  const change = "archive/2026-09-14-archived-review";
+await check("binds Markdown criteria from the reviewed commit", async () => withRepository(async (root) => {
+  const criteriaPath = "docs/Feature plan.md";
   await commit(root, {
-    "openspec/config.yaml": "name: archived-review-fixture\n",
-    [`openspec/changes/${change}/proposal.md`]: "# Archived review fixture\n",
-    [`openspec/changes/${change}/tasks.md`]: "- [ ] Validate the archived change\n",
-    [`openspec/changes/${change}/specs/alpha/spec.md`]: "### Requirement: Archived holds\nBody SHALL hold.\n",
-    "openspec/specs/alpha/spec.md": "### Requirement: Archived living holds\nBody SHALL hold.\n",
+    [criteriaPath]: [
+      "# Plan", "", "~~~md", "## Acceptance criteria", "- Fenced example", "~~~", "",
+      "## Acceptance criteria", "1. Preserve existing settings", "- [ ] Verify new setting",
+      "~~~md", "- Another fenced example", "~~~", "", "## Validation", "- Run the suite",
+    ].join("\r\n"),
     "src/a.js": "export const a = 1;\n",
-  }, "archive review change");
-  const reviewedHead = (await run("git", ["-C", root, "rev-parse", "HEAD"])).stdout.trim();
-  await commit(root, {
-    [`openspec/changes/${change}/specs/alpha/spec.md`]: "### Requirement: Archived holds\nBody SHALL hold.\n\n### Requirement: Checkout only\nMore.\n",
-  }, "change the checkout after the reviewed head");
-  const result = await withOpenSpecTransportFixture(change, async ({ probeReceipt }) => {
-    const result = await runReviewFan({
-      subcommand: "package",
-      repoRoot: root,
-      range: `${reviewedHead}~1..${reviewedHead}`,
-      lens: "qa",
-      change,
-    });
-    await assertOpenSpecValidationDidNotTouchCheckout(root, probeReceipt);
-    return result;
-  });
+  }, "reviewed plan");
+  const head = (await run("git", ["-C", root, "rev-parse", "HEAD"])).stdout.trim();
+  await commit(root, { [criteriaPath]: "## Acceptance criteria\n- Checkout only\n" }, "later plan");
+  const bridge = await mkdtemp(path.join(tmpdir(), "th-verify-bridge-"));
+  const scripts = fileURLToPath(new URL("../skills/verify/scripts", import.meta.url));
+  const linkedScripts = path.join(bridge, "scripts");
+  let stdout;
+  try {
+    await symlink(scripts, linkedScripts, process.platform === "win32" ? "junction" : "dir");
+    ({ stdout } = await run(process.execPath, [
+      path.join(linkedScripts, "review-fan.mjs"),
+      "package", "--repo-root", root, "--range", head + "~1.." + head,
+      "--lens", "qa", "--criteria", criteriaPath,
+    ]));
+  } finally {
+    await rm(bridge, { recursive: true, force: true });
+  }
+  const result = JSON.parse(stdout);
   assert.equal(result.verdict, "pass");
-  assert.deepEqual(result.package.criteria.map((entry) => entry.text), ["Archived holds"]);
-  assert.equal(result.package.criteria[0].source, `openspec/changes/${change}/specs/alpha/spec.md`);
+  assert.deepEqual(result.package.criteria, ["Preserve existing settings", "Verify new setting"].map(
+    text => ({ text, provenance: "written-intent", source: criteriaPath }),
+  ));
+  assert.equal((await run("git", ["-C", root, "status", "--porcelain"])).stdout, "");
 }));
 
-for (const change of ["anchored-review", "archive/2026-09-14-anchored-review"]) {
-  await check(`validates the ${change.startsWith("archive/") ? "archived" : "active"} change from the reviewed head when the checkout is invalid`, async () => {
-    const result = await validateAnchoredChange({ change, laterState: "invalid" });
-    assert.equal(result.verdict, "pass");
-    assert.deepEqual(result.package.criteria.map((entry) => entry.text), ["Reviewed requirement"]);
-  });
-
-  await check(`validates the ${change.startsWith("archive/") ? "archived" : "active"} change from the reviewed head when the checkout is missing it`, async () => {
-    const result = await validateAnchoredChange({ change, laterState: "missing" });
-    assert.equal(result.verdict, "pass");
-    assert.deepEqual(result.package.criteria.map((entry) => entry.text), ["Reviewed requirement"]);
-  });
-
-  await check(`rejects an invalid ${change.startsWith("archive/") ? "archived" : "active"} reviewed change even when the checkout is valid`, async () => {
-    const result = await validateAnchoredChange({ change, reviewedInvalid: "change", laterState: "valid" });
-    assert.equal(result.verdict, "fail");
-    assert.equal(result.error_code, "CHANGE_NOT_VALIDATED");
-  });
-
-  for (const invalidInput of ["config", "living"]) {
-    await check(`rejects an invalid ${invalidInput} from the reviewed ${change.startsWith("archive/") ? "archived" : "active"} head even when the checkout is valid`, async () => {
-      const result = await validateAnchoredChange({ change, reviewedInvalid: invalidInput, laterState: "valid" });
-      assert.equal(result.verdict, "fail");
-      assert.equal(result.error_code, "CHANGE_NOT_VALIDATED");
-    });
-  }
-}
-
-await check("rejects reviewed directories that would collapse on a case-insensitive filesystem", async () => withRepository(async (root) => {
-  const change = "case-alias-review";
-  await commit(root, changeInputs(change), "valid change");
-  const base = (await run("git", ["-C", root, "rev-parse", "HEAD"], { windowsHide: true })).stdout.trim();
-  const blob = (await run("git", ["-C", root, "rev-parse", `${base}:README.md`], { windowsHide: true })).stdout.trim();
-  // Build the conflicting tree in Git without relying on host filename semantics.
-  for (const name of ["openspec/schemas/Example/a.yaml", "openspec/schemas/example/b.yaml"]) {
-    await git(root, ["update-index", "--add", "--cacheinfo", `100644,${blob},${name}`]);
-  }
-  await git(root, ["commit", "-q", "-m", "conflicting directory names"]);
-  const head = (await run("git", ["-C", root, "rev-parse", "HEAD"], { windowsHide: true })).stdout.trim();
-  await git(root, ["reset", "--hard", base]);
-  await withOpenSpecTransportFixture(change, async ({ probeReceipt }) => {
-    const result = await runReviewFan({ subcommand: "package", repoRoot: root, range: `${base}..${head}`, lens: "qa", change });
-    assert.equal(result.error_code, "CHANGE_NOT_VALIDATED");
-    await assert.rejects(stat(probeReceipt), { code: "ENOENT" });
-    const status = (await run("git", ["-C", root, "status", "--porcelain"], { windowsHide: true })).stdout.trim();
-    assert.equal(status, "");
-  });
+await check("refuses criteria absent from the reviewed commit even when the checkout has them", async () => withRepository(async (root) => {
+  await commit(root, { "src/a.js": "export const a = 1;\n" }, "add");
+  const head = (await run("git", ["-C", root, "rev-parse", "HEAD"])).stdout.trim();
+  await commit(root, { "plan.md": "## Acceptance criteria\n- Checkout only\n" }, "later plan");
+  const input = { subcommand: "package", repoRoot: root, range: head + "~1.." + head, lens: "qa" };
+  assert.deepEqual((await runReviewFan(input)).package.criteria, []);
+  const result = await runReviewFan({ ...input, criteriaPath: "plan.md" });
+  assert.equal(result.error_code, "CRITERIA_FILE_UNAVAILABLE");
+  assert.equal(result.package, undefined);
 }));
 
-await check("binds authored requirement headers from the reviewed head, not the checkout", async () => withRepository(async (root) => {
+await check("refuses unsafe paths, symlinks and an empty or oversized criteria section", async () => withRepository(async (root) => {
   await commit(root, {
-    "openspec/changes/demo/specs/alpha/spec.md": "## ADDED Requirements\n\n### Requirement: Alpha holds\nBody SHALL hold.\n",
-    "openspec/changes/demo/specs/beta/spec.md": "### Requirement: Beta holds\nBody MUST hold.\n\n### Requirement: Beta also holds\nMore.\n",
-  }, "intent");
-  const head = (await run("git", ["-C", root, "rev-parse", "HEAD"])).stdout.trim();
-
-  // The checkout gains a criterion the reviewed head does not carry; it must not be bound.
-  await writeFile(path.join(root, "openspec/changes/demo/specs/alpha/spec.md"),
-    "### Requirement: Alpha holds\nBody SHALL hold.\n\n### Requirement: Checkout only\nMore.\n");
-
-  const criteria = await readSpecRequirements("openspec/changes/demo/specs", headTreeReader(root, head));
-  assert.deepEqual(criteria.map((entry) => entry.text).sort(), ["Alpha holds", "Beta also holds", "Beta holds"]);
-  assert.equal(criteria.some((entry) => entry.text === "Checkout only"), false, "a checkout-only criterion was bound");
-  assert.equal(criteria.every((entry) => entry.provenance === "written-intent"), true);
-  assert.equal(criteria.every((entry) => entry.source.endsWith("spec.md")), true);
-}));
-
-await check("binds nothing when the reviewed head carries no spec deltas", async () => withRepository(async (root) => {
-  const head = (await run("git", ["-C", root, "rev-parse", "HEAD"])).stdout.trim();
-  assert.deepEqual(await readSpecRequirements("openspec/changes/empty/specs", headTreeReader(root, head)), []);
+    "empty.md": "## Acceptance criteria\n- [ ]\n",
+    "valid.md": "## Acceptance criteria\n- Verify the output\n",
+    "many.md": "## Acceptance criteria\n" + "- A criterion\n".repeat(257),
+  }, "plans");
+  const blob = (await run("git", ["-C", root, "rev-parse", "HEAD:valid.md"])).stdout.trim();
+  await git(root, ["update-index", "--add", "--cacheinfo", "120000," + blob + ",alias.md"]);
+  await git(root, ["commit", "-q", "-m", "symlink"]);
+  await git(root, ["checkout-index", "--force", "alias.md"]);
+  const input = { subcommand: "package", repoRoot: root, range: "HEAD~2..HEAD", lens: "qa" };
+  for (const [criteriaPath, code] of [
+    ["../valid.md", "ARGUMENT_INVALID"],
+    ["C:/fixture.md", "ARGUMENT_INVALID"],
+    ["alias.md", "CRITERIA_FILE_UNAVAILABLE"],
+    ["empty.md", "CRITERIA_EMPTY"],
+    ["many.md", "CRITERIA_TOO_MANY"],
+  ]) {
+    const result = await runReviewFan({ ...input, criteriaPath });
+    assert.equal(result.error_code, code, criteriaPath);
+    assert.equal(result.package, undefined, criteriaPath);
+  }
 }));
 
 await check("refuses a package when the tree carries untracked files", async () => withRepository(async (root) => {

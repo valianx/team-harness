@@ -7,7 +7,7 @@
 # issues a config-distribution repo must never ship:
 #   Check 0 (FAIL) — roster names that do not resolve to agent files
 #   Check 1 (FAIL) — read-only/no-mutation agents carrying forbidden tools
-#   Check 2 (FAIL) — Codex PR-review projections outside the read-only schema
+#   Check 2 (FAIL) — Codex inline-reviewer projection outside the read-only schema
 #   Check 3 (FAIL) — hooks/*.sh containing injection anti-patterns
 #   Check 4 (WARN) — hooks.json manifest non-canonical command / over-permissive matcher
 #   Check 5 (FAIL) — concrete secrets in shipped assets
@@ -79,38 +79,24 @@ CODEX_AGENTS_DIR = REPO_ROOT / ".codex" / "agents"
 # A read-only agent gaining Bash is a trust-boundary regression, which is why
 # the list is declared rather than derived.
 READ_ONLY_AGENTS = {
-    "architect", "security", "qa", "reviewer",
-    "plan-reviewer", "mentor", "adversary", "pr-review-qa",
-    "pr-review-security", "pr-review-verifier", "reviewer-consolidator",
+    "architect", "security", "qa", "plan-reviewer", "mentor", "adversary",
     "inline-reviewer", "researcher", "code-researcher", "research-consolidator",
 }
 
-PR_REVIEW_AGENT_TOOLS = {
-    "reviewer": [
-        "Read", "Glob", "Grep", "mcp__context7__resolve-library-id",
-        "mcp__context7__query-docs",
-    ],
-    "pr-review-qa": ["Read", "Glob", "Grep"],
-    "pr-review-security": ["Read", "Glob", "Grep"],
-    "pr-review-verifier": ["Read", "Glob", "Grep"],
-    "reviewer-consolidator": ["Read", "Glob", "Grep"],
-}
-
-RESEARCH_AGENT_TOOLS = {
+EXACT_READ_TOOLS = {
+    "inline-reviewer": ["Read", "Glob", "Grep"],
     "researcher": ["Read", "Glob", "Grep", "WebFetch", "WebSearch"],
     "code-researcher": ["Read", "Glob", "Grep"],
     "research-consolidator": ["Read", "Glob", "Grep"],
 }
 
-# PR-review, research roles and the inline reviewer have a no-mutation boundary:
-# Check 1 must reject Bash, Edit, and Write for all of them.
-NO_MUTATION_AGENTS = set(PR_REVIEW_AGENT_TOOLS) | set(RESEARCH_AGENT_TOOLS) | {"inline-reviewer"}
+# These roles have explicit no-mutation boundaries.
+NO_MUTATION_AGENTS = set(EXACT_READ_TOOLS)
 
 # The full agent roster. check_0_roster_reachability() below fails when a name
 # here no longer resolves to a file.
 EXPECTED_AGENTS = [
-    "orchestrator", "architect", "agent-builder", "security", "reviewer",
-    "reviewer-consolidator", "pr-review-qa", "pr-review-security", "pr-review-verifier",
+    "orchestrator", "architect", "agent-builder", "security",
     "qa", "gcp-cost-analyzer", "gcp-infra", "init-project", "implementer", "tester",
     "plan-reviewer", "diagrammer", "documenter", "likec4-diagrammer",
     "d2-diagrammer", "translator", "delivery", "mentor",
@@ -233,21 +219,15 @@ def codex_projection_errors(manifest: dict[object, object]) -> list[str]:
     return errors
 
 
-def scan_codex_pr_review_projections(directory: Path) -> tuple[int, list[tuple[Path, str]]]:
-    discovered = 0
-    errors: list[tuple[Path, str]] = []
-    for agent_name in sorted(PR_REVIEW_AGENT_TOOLS):
-        path = directory / f"{agent_name}.toml"
-        if not path.exists():
-            continue
-        discovered += 1
-        try:
-            manifest = tomllib.loads(read(path))
-        except (OSError, tomllib.TOMLDecodeError) as error:
-            errors.append((path, f"invalid Codex projection: {error}"))
-            continue
-        errors.extend((path, error) for error in codex_projection_errors(manifest))
-    return discovered, errors
+def scan_codex_inline_reviewer(directory: Path) -> tuple[bool, list[str]]:
+    path = directory / "inline-reviewer.toml"
+    if not path.exists():
+        return False, []
+    try:
+        manifest = tomllib.loads(read(path))
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        return True, [f"invalid Codex projection: {error}"]
+    return True, codex_projection_errors(manifest)
 
 
 # ---------------------------------------------------------------------------
@@ -333,7 +313,7 @@ def check_1_readonly_bash() -> int:
                     f"agents/{agent_name}.md — no-mutation agent carries {forbidden!r} in tools:",
                 )
 
-        expected_tools = PR_REVIEW_AGENT_TOOLS.get(agent_name, RESEARCH_AGENT_TOOLS.get(agent_name))
+        expected_tools = EXACT_READ_TOOLS.get(agent_name)
         if expected_tools is not None and agent_tools != expected_tools:
             # An opencode-projected agent (marked th-origin) carries a
             # deny-by-default permission block instead of a tools: field; the
@@ -349,35 +329,33 @@ def check_1_readonly_bash() -> int:
                 finding(
                     "FAIL",
                     "check-1",
-                    f"agents/{agent_name}.md — {'research' if agent_name in RESEARCH_AGENT_TOOLS else 'PR-review'}"
-                    f" capability allowlist is {agent_tools!r},"
+                    f"agents/{agent_name}.md — capability allowlist is {agent_tools!r},"
                     f" expected exactly {expected_tools!r}",
                 )
 
     if len(findings) == before:
         print(
             f"  [PASS] check-1 — {passed_count} read-only-tier agents audited;"
-            " PR-review and research agents expose their exact read-only allowlists"
+            " inline-reviewer and research agents expose their exact read-only allowlists"
         )
     return len(findings) - before
 
 
 # ---------------------------------------------------------------------------
-# Check 2 — optional Codex PR-review projections stay read-only
+# Check 2 — optional Codex inline-reviewer projection stays read-only
 # ---------------------------------------------------------------------------
 
-def check_2_codex_pr_review_capabilities() -> int:
+def check_2_codex_inline_reviewer() -> int:
     """Validate any project-scoped Codex projection without requiring one."""
     before = len(findings)
-    discovered, errors = scan_codex_pr_review_projections(CODEX_AGENTS_DIR)
-    for path, error in errors:
+    discovered, errors = scan_codex_inline_reviewer(CODEX_AGENTS_DIR)
+    for error in errors:
+        path = CODEX_AGENTS_DIR / "inline-reviewer.toml"
         finding("FAIL", "check-2", f"{repo_rel(path)} — {error}")
 
     if len(findings) == before:
-        print(
-            f"  [PASS] check-2 — {discovered} optional Codex PR-review projections"
-            " discovered; every projection is read-only and omits unsupported capability tables"
-        )
+        status = "read-only and omits unsupported capabilities" if discovered else "optional projection absent"
+        print(f"  [PASS] check-2 — Codex inline-reviewer: {status}")
     return len(findings) - before
 
 # ---------------------------------------------------------------------------
@@ -669,30 +647,21 @@ def _self_test_check_1() -> None:
         (root / "documenter.md").write_text(
             "---\nname: documenter\ntools: Read, Write, Edit, Bash\n---\n", encoding="utf-8")
         valid_tools = {
-            "pr-review-verifier": "Read, Glob, Grep",
             "inline-reviewer": "Read, Glob, Grep",
             "researcher": "Read, Glob, Grep, WebFetch, WebSearch",
             "code-researcher": "Read, Glob, Grep",
             "research-consolidator": "Read, Glob, Grep",
         }
-        verifier = root / "pr-review-verifier.md"
         inline_reviewer = root / "inline-reviewer.md"
         cases = [
-            (
-                "pr-review-verifier",
-                verifier,
-                (("Read, Glob, Grep", False),
-                 ("Read, Glob, Grep, Bash", True),
-                 ("Read, Glob, Grep, Write", True),
-                 ("Read, Glob, Grep, Task", True)),
-            ),
             (
                 "inline-reviewer",
                 inline_reviewer,
                 (("Read, Glob, Grep", False),
                  ("Read, Glob, Grep, Bash", True),
                  ("Read, Glob, Grep, Edit", True),
-                 ("Read, Glob, Grep, Write", True)),
+                 ("Read, Glob, Grep, Write", True),
+                 ("Read, Glob, Grep, Task", True)),
             ),
         ]
         for name in ("researcher", "code-researcher", "research-consolidator"):
@@ -726,17 +695,20 @@ def _self_test_check_1() -> None:
 
 
 def _self_test_check_2() -> None:
-    """Check 2 fixture: Codex 0.146 must reject a capabilities table."""
+    """Check the surviving Codex inline-reviewer projection."""
     with tempfile.TemporaryDirectory() as directory:
-        projection = Path(directory) / "reviewer.toml"
-        projection.write_text(
-            'name = "reviewer"\nsandbox_mode = "read-only"\n'
-            '[capabilities]\ndefault = "deny"\nallow = ["read", "glob", "grep"]\n',
-            encoding="utf-8",
-        )
-        discovered, errors = scan_codex_pr_review_projections(Path(directory))
-    assert discovered == 1, "check-2 fixture: optional projection should be discovered"
-    assert errors, "check-2 fixture: added capability should fail validation"
+        root = Path(directory)
+        projection = root / "inline-reviewer.toml"
+        source = 'name = "inline-reviewer"\nsandbox_mode = "read-only"\n'
+        projection.write_text(source, encoding="utf-8")
+        assert scan_codex_inline_reviewer(root) == (True, [])
+        for invalid in (
+            source + '[capabilities]\ndefault = "deny"\nallow = ["read", "glob", "grep"]\n',
+            source.replace('"read-only"', '"workspace-write"'),
+        ):
+            projection.write_text(invalid, encoding="utf-8")
+            discovered, errors = scan_codex_inline_reviewer(root)
+            assert discovered and errors, "check-2 fixture: changed capabilities or sandbox must fail"
 
 
 def _self_test_check_3() -> None:
@@ -845,8 +817,8 @@ def main() -> None:
     check_1_readonly_bash()
     print()
 
-    print("--- Check 2: optional Codex PR-review projections are fail-closed ---")
-    check_2_codex_pr_review_capabilities()
+    print("--- Check 2: optional Codex inline-reviewer stays read-only ---")
+    check_2_codex_inline_reviewer()
     print()
 
     print()

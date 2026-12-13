@@ -6,8 +6,7 @@ description: Reload all installed Team Harness components in the current Codex o
 # Reload Team Harness
 
 Activate the installed Team Harness resources while preserving the operator's
-conversation and work. Execute directly; this does not activate a pipeline or
-dispatch agents. Reload does not download, install, downgrade, or repair packages.
+conversation and work. Run activation checks in the current thread.
 If the requested version is not installed, report that prerequisite and use
 `update` only when installation is also authorized.
 

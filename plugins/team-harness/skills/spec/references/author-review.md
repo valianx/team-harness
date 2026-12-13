@@ -1,23 +1,19 @@
 # Optional author review
 
-When the implementation is ready to prepare its PR, offer one concise choice in the operator's
-language, after classifying the candidate: review it with agents, or skip the optional review and
-continue publication. State the proposed lenses (`tester`, `qa`, `security`) and any advisory risk
-signals, and that results stay in chat and the configured workspace. An existing live acceptance
-or refusal for this delivery settles the choice; do not ask again per repository. Silence is not
-acceptance or refusal. While the choice is pending, continue independent preparation but hold PR
-publication. If optional review is declined, record it as skipped, not passed; no separate
-security choice is required.
+Apply this guidance when independent review is requested, required by the
+repository or useful for a specific material risk. Use the review decision
+already made for this delivery. Ask only when a material decision remains and
+describe the proposed lens, question and destination for its evidence. Honor a
+request to wait for the review before publishing. Record declined or missing
+coverage as such.
 
-Acceptance authorizes this local review and ordinary fixes within the approved scope. It does
-not authorize GitHub review/comment publication, merge, deployment, or a broader specification.
-This offer targets the author's committed candidate before publication. A separate request to
-review an existing PR by number or URL still uses `review-pr` and its own approval contract.
+Keep the review and its repairs in the approved scope. Publication, merging and
+deployment follow separate authority. Use `review-pr` for existing PRs.
 
 ## Review and report
 
 Use `../../verify/SKILL.md` and its shared inline-review guidance to package the
-committed candidate with the exact OpenSpec change and selected lenses. Reuse an
+committed candidate with the applicable acceptance criteria and selected lenses. Reuse an
 applicable review and provider assessments. Give each native read-only reviewer
 the specific question, relevant intent and existing test evidence, including named
 relevant skips. Risk signals inform Main's selection without adding a mandatory
@@ -30,10 +26,9 @@ collect its returns and run `review-fan.mjs summary` (`gate` remains a compatibi
 Main accounts for reused and newly requested coverage together in the existing
 report without inventing helper returns or a new reviewer pass.
 Main consolidates duplicate findings and checks their supporting evidence against the anchored candidate before changing code. Preserve unresolved
-disagreements and coverage limits. The summary is factual evidence; it does not decide closure or publication. Reviewers do not edit files or publish anything. Main writes
-the logical review in the bound Page and links it from the plan; file modes retain
-`reviews/pre-pr-review.md` and `01-plan.md`. File-only review helpers/captures use
-declared local operational storage; reviewers receive pinned excerpts or captures.
+disagreements and coverage limits. Main retains the decisions and links to
+evidence in the bound context. Read-only reviewers receive pinned excerpts or
+captures from declared local operational storage.
 
 For a failed reviewer, diagnose the observed cause and preserve useful work. Use a
 supported focused recovery when likely to help; a separate CLI run is optional.

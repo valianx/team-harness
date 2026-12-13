@@ -3,7 +3,7 @@
 
 Preserve enough context to resume the effort without rediscovering its decisions.
 Main saves a logical handoff in the selected effort Page, or
-`00-session-handoff.md` in file modes; no pipeline or extra agent is required.
+`00-session-handoff.md` in file modes. Main writes the handoff directly.
 
 Use [workspace](../workspace/SKILL.md) to select or reuse the effort's home.
 An existing binding takes precedence over the current checkout name or date.

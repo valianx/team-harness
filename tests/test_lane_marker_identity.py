@@ -44,12 +44,13 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 SUBAGENT_START_TS = REPO_ROOT / "hooks" / "ts" / "bodies" / "subagent-start.ts"
 
-# Candidate sites that could carry a reintroduced TH-LANE injector: the
-# active pipeline dispatch contract and its lazy-loaded reference file for
-# multi-project sequencing. The lightweight startup kernel carries neither
-# pipeline dispatch payload.
-REF_PIPELINE_MD = REPO_ROOT / "agents" / "ref-pipeline.md"
-REF_DISPATCH_MACHINERY_MD = REPO_ROOT / "agents" / "ref-dispatch-machinery.md"
+# Current principal and dispatch guidance. Historical injector contracts were
+# retired, but the observer still handles headers from existing callers.
+DISPATCH_GUIDES = (
+    "agents/orchestrator.md",
+    "agents/_shared/dispatch-contract.md",
+    "agents/ref-dispatch-machinery.md",
+)
 
 results: list[tuple[bool, str]] = []
 
@@ -108,11 +109,8 @@ if not lane_anchored:
 # ---------------------------------------------------------------------------
 _NEAR_MISS_RE = re.compile(r"\bTH[-_]LANE\b", re.IGNORECASE)
 
-for _label, _path in (
-    ("agents/ref-pipeline.md", REF_PIPELINE_MD),
-    ("agents/ref-dispatch-machinery.md", REF_DISPATCH_MACHINERY_MD),
-):
-    _text = read(_path)
+for _label in DISPATCH_GUIDES:
+    _text = read(REPO_ROOT / _label)
     _near_misses = _NEAR_MISS_RE.findall(_text)
     _exact = "TH-LANE:" in _text
     if not _near_misses:

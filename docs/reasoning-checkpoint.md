@@ -1,5 +1,8 @@
 # Reasoning Checkpoint — Contract
 
+> The coordination rules and source paths below refer to the pre-4.0 workflow.
+> Use [direct development](decisions/direct-development.md) for current work.
+
 The reasoning checkpoint is a reusable gate for the canonical `pipeline` posture. It applies at
 three pipeline boundaries to ensure the operator has provided a fresh advance signal **and** a
 confirmed functional-clarity artifact before any phased dispatch proceeds. `inline` is the direct

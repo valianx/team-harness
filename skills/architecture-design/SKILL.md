@@ -32,10 +32,7 @@ using the supplied sources and project context. Reuse existing authority and
 ask only for a missing material decision. Main coordinates and evaluates
 specialist evidence.
 
-Reuse existing OpenSpec intent and reconcile design changes there. Internal
-OpenSpec planning keeps its own artifacts. Reuse the method for affected data
-models and frontend wireframes. [sketch](../sketch/SKILL.md)
-
-End design-only work with the proposed solution and open decisions. Continue
-implementation when already authorized. In an active pipeline, build on its
-current plan and shared phases. [Shared development phases](../spec/references/development-phases.md)
+Reuse the current intent and record material design changes in the existing
+plan. Use [sketch](../sketch/SKILL.md) for affected data models and wireframes.
+End design-only work with the proposal and open decisions. Continue authorized
+implementation using the [shared development guidance](../spec/references/development-phases.md).

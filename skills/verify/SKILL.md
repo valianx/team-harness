@@ -5,8 +5,7 @@ description: Review a committed local change with independent lenses and report 
 
 # Verify
 
-Review the operator's immutable committed target without activating a pipeline
-or publishing anything. Main coordinates independent reviewers and judges their
+Review the operator's immutable committed target. Main coordinates read-only independent reviewers and judges their
 evidence under the [inline review contract](../../agents/_shared/inline-review-contract.md).
 That contract owns target identity, native read-only dispatch, coverage and
 return handling; this skill does not restate those procedures.
@@ -29,11 +28,15 @@ helper and dispatch below for the remaining independent review.
 
 Use `scripts/review-fan.mjs` from this selected skill installation. When developing
 TH itself, use the repository's canonical copy. Do not select a helper from another
-runtime's cache or an unbound newer directory.
+runtime's cache or an unbound newer directory. Only the canonical TH checkout
+can exclude verified distribution mirrors. Other projects retain every changed path.
 
 Build the package with `review-fan.mjs package`, the canonical repository,
-committed range and requested lenses. Bind an authored OpenSpec change through
-`--change`, using its exact `archive/YYYY-MM-DD-<change>` location when archived.
+committed range and requested lenses. To anchor repository-owned acceptance
+criteria, pass the repository-relative Markdown file through `--criteria`.
+The helper reads its `## Acceptance criteria` list from the reviewed commit.
+For criteria held in the workspace, supply the relevant excerpts and their
+source locator in the review assignment.
 The helper supplies changed-surface risk signals, the explicitly requested lens
 set, coverage and prerequisite diagnostics. Risk signals are recommendations for
 Main's reviewer selection; they do not add mandatory lenses or grant authority.

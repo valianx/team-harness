@@ -1,7 +1,7 @@
 # Review Lenses — Manifest
 
-> Read by the `reviewer` agent Reference Router. Maps trigger keyword / diff signal → lens file.
-> The router loads only the matched lens file(s); it never bulk-loads all lenses.
+> Use a relevant lens when inspecting a changed surface. The PR review
+> evidence standard and output rules live in the [review checks](../../skills/review-pr/references/checks.md).
 
 | Lens | File | Trigger keywords / diff signals |
 |------|------|--------------------------------|
@@ -12,24 +12,17 @@
 
 ## Shared lens contract
 
-**Severity mapping.** `agents/reviewer.md § "Evidence standard"` defines the only public
-severities: `blocking` and `suggestion`. Lens tables grade in three indicative tiers that map
-deterministically:
+Map lens tiers through the current review's evidence standard.
 
 | Lens tier | Reviewer severity |
 |---|---|
-| CRITICAL | `blocking` — only when the reviewer's evidence standard is met |
+| CRITICAL | `blocking` when the review evidence supports it |
 | SUGGESTION | `suggestion` |
 | NITPICK | omit |
 
-**Precedence.** A lens is additive guidance. Where a lens and `agents/reviewer.md` disagree,
-the reviewer contract wins.
-
-**Scope and channel.** A lens raises findings only for patterns the diff introduced or
-modified (`reviewer.md § "Review boundary"`); pre-existing instances in untouched code are not
-published and never affect the verdict. Lens findings use the reviewer's normal channels — an
-anchored finding once in `inline_findings`, a cross-file finding once in the body — and are
-de-duplicated by the reviewer's fingerprint. Lenses never add body sections.
+Report only change-caused defects. Apply the same scope and deduplication rules
+as other findings. Include each result once at a real changed line or in the
+body for a cross-file finding.
 
 ## Path convention
 
@@ -37,6 +30,4 @@ de-duplicated by the reviewer's fingerprint. Lenses never add body sections.
 
 ## Fallback
 
-If a lens file is absent or this manifest is unreadable: log
-`review-lenses unavailable` and fall back to the reviewer's general
-posture. Never fabricate lens guidance.
+If a lens file is unavailable, use the review checks and identify material gaps.
