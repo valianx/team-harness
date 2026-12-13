@@ -26,7 +26,6 @@ def load(name: str, path: Path):
 
 
 identities = load("pi_shared_identities", IDENTITIES)
-review = load("pi_shared_review", ROOT / "skills/review-pr/scripts/review_context.py")
 
 
 class PiSharedRoutesTests(unittest.TestCase):
@@ -81,24 +80,6 @@ class PiSharedRoutesTests(unittest.TestCase):
             self.assertEqual(stored["github"], {"account_routes": []})
             for sentinel in sentinels:
                 self.assertEqual(sentinel.read_text(encoding="utf-8"), '{"sentinel":true}')
-
-    def test_pi_can_use_the_same_repository_preflight(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            exclude = root / "exclude"
-            exclude.write_text("/workspaces\n", encoding="utf-8")
-            args = review.build_parser().parse_args([
-                "preflight", "--repo-root", str(root),
-            ])
-            with patch.object(review.subprocess, "run", return_value=subprocess.CompletedProcess(
-                    ["gh", "auth", "status"], 0, b"", b"")), \
-                    patch.object(review, "_git_local_exclude_path", return_value=exclude), \
-                    patch.object(review, "ensure_workspaces_ignored"):
-                result = review.preflight(args.repo_root)
-            self.assertEqual(result, {
-                "ok": True, "gh": "authenticated", "workspaces_ignore": "present", "blockers": [],
-            })
-
 
 if __name__ == "__main__":
     unittest.main()

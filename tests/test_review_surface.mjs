@@ -54,7 +54,7 @@ await check("maps every projection family to its canonical source", () => {
     ["plugins/team-harness/docs/conventions.md", "docs/conventions.md"],
     ["plugins/team-harness/.claude-plugin/plugin.json", ".claude-plugin/plugin.json"],
     ["plugins/team-harness/skills/validate/scripts/quality-runner.mjs", "skills/validate/scripts/quality-runner.mjs"],
-    ["installer-assets/opencode-skills/review-pr/scripts/review_context.py", "skills/review-pr/scripts/review_context.py"],
+    ["installer-assets/opencode-skills/verify/scripts/review-fan.mjs", "skills/verify/scripts/review-fan.mjs"],
   ];
   for (const [projection, expected] of cases) assert.equal(canonicalSourceFor(projection), expected);
 });

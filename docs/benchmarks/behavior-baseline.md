@@ -41,8 +41,8 @@ Reuse valid evidence for the same inputs and rerun checks affected by a correcti
 
 ## Keep review evidence tied to its subject
 
-[PR review](../../skills/review-pr/SKILL.md) captures remote code and
-conversation state separately. The current chat agent challenges findings against the frozen code. [Local verification](../../skills/verify/SKILL.md)
+[PR review](../../skills/review-pr/SKILL.md) distinguishes the reviewed commit from
+later conversation updates. The current chat agent challenges findings against the frozen code. [Local verification](../../skills/verify/SKILL.md)
 packages a committed range and selected review questions. Both return
 evidence to Main. Neither grants authority to publish.
 
@@ -53,11 +53,6 @@ evidence to Main. Neither grants authority to publish.
 | Head, base or relevant commit moves | Keep results scoped to the captured revision. Reconcile before claiming current coverage. |
 | Different PR or invalid stored identity | Recover context before reusing evidence. |
 
-If several changes occur together, recover an invalid context first.
-Otherwise, code changes take precedence over conversation updates. The
-recent conversation includes at most 20 human and five bot comments.
-The most recent updates appear first, with humans first for equal timestamps.
-
 For a local delta review, a finding of blocking severity can move to the
 advisory list only when every location is valid and outside the change.
 Missing, ambiguous or mixed in-scope locations keep the finding blocking.
@@ -67,13 +62,8 @@ the [publication procedure](../../skills/review-pr/references/publication.md)
 when an inline anchor no longer applies. Test stale anchors and uncertain
 delivery with a simulated transport before changing publication.
 
-Review wording and layout are candidates for Markdown. Preserve the ordering
-and size limits on conversation excerpts, path ownership, Windows ACLs,
-atomic promotion and recovery. Exercise `test_review_context.py`,
-`test_review_context_windows.py`, `test_windows_artifact_fs.py`,
-`test_review_fan.mjs`, `test_review_surface.mjs` and
-`test_regression_evidence.mjs` under `tests/`. Similar names for risk
-categories do not establish equivalent inputs or review scope.
+For current PR review scenarios see [testing](../testing.md). The v4.0
+snapshot and artifact suites describe the earlier implementation only.
 
 ## Model tier contracts
 

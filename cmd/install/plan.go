@@ -234,6 +234,12 @@ var retiredOpencodeComponents = func() map[string]string {
 		"pipeline/scripts/worktree-dependencies.mjs",
 		"pipelines/SKILL.md",
 		"pipelines/canonical.md",
+		"review-pr/references/coordination.md",
+		"review-pr/references/snapshot.md",
+		"review-pr/references/verification.md",
+		"review-pr/scripts/regression-evidence.mjs",
+		"review-pr/scripts/review_context.py",
+		"review-pr/scripts/windows_artifact_fs.py",
 		"spec/references/lifecycle.md",
 	} {
 		retired["skill-"+replacer.Replace(rel)] = "skills/" + rel

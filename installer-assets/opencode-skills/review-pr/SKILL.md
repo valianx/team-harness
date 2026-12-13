@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: "Review a GitHub PR in this chat, verify findings against a frozen revision, preview the review and publish only when authorized."
+description: "Review the current remote PR head in this chat, explain findings and publish only when requested."
 metadata:
   team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 ---

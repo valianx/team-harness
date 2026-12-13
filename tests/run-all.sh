@@ -95,34 +95,6 @@ fi
 
 echo
 echo "############################################################"
-echo "# Suite 3h: no contract restates a helper's classification"
-echo "############################################################"
-if [ -n "$PY" ] && $PY "$TESTS_DIR/test_retired_phrases.py"; then
-    echo "retired-phrases: PASS"
-elif [ -z "$PY" ]; then
-    echo "retired-phrases: FAIL (Python 3 not found)"
-    FAILED=$((FAILED + 1))
-else
-    echo "retired-phrases: FAIL"
-    FAILED=$((FAILED + 1))
-fi
-
-echo
-echo "############################################################"
-echo "# Suite 3g: agent authoring health (size and ceiling signals)"
-echo "############################################################"
-if [ -n "$PY" ] && $PY "$TESTS_DIR/test_authoring_budgets.py"; then
-    echo "authoring-budgets: PASS"
-elif [ -z "$PY" ]; then
-    echo "authoring-budgets: FAIL (Python 3 not found)"
-    FAILED=$((FAILED + 1))
-else
-    echo "authoring-budgets: FAIL"
-    FAILED=$((FAILED + 1))
-fi
-
-echo
-echo "############################################################"
 echo "# Native Excalidraw scene integrity and safe revision"
 echo "############################################################"
 if [ -n "$PY" ] && $PY "$TESTS_DIR/test_excalidraw_native.py"; then
@@ -216,20 +188,6 @@ fi
 
 echo
 echo "############################################################"
-echo "# Suite 3b: review context snapshot helper — behavioral tests"
-echo "############################################################"
-if [ -n "$PY" ] && $PY "$TESTS_DIR/test_review_context.py"; then
-    echo "review-context: PASS"
-elif [ -z "$PY" ]; then
-    echo "review-context: FAIL (Python 3 not found)"
-    FAILED=$((FAILED + 1))
-else
-    echo "review-context: FAIL"
-    FAILED=$((FAILED + 1))
-fi
-
-echo
-echo "############################################################"
 echo "# Suite 6: hooks/ts/bodies/session-start.ts — functional tests"
 echo "############################################################"
 run_ts_hook_suite "session-start" "test_session_start.sh"
@@ -253,7 +211,7 @@ fi
 
 echo
 echo "############################################################"
-echo "# Suite 12: security self-scan (5-check MVP)"
+echo "# Suite 12: security self-scan"
 echo "############################################################"
 if [ -n "$PY" ] && $PY "$TESTS_DIR/test_security_scan.py"; then
     echo "security-scan: PASS"
@@ -264,7 +222,7 @@ fi
 
 echo
 echo "############################################################"
-echo "# Suite 15: TypeScript hook parity (Bash <-> TS decision parity)"
+echo "# Suite 15: Compiled hook behavior"
 echo "# Requires: node, npm, npx (esbuild). Skipped when absent."
 echo "############################################################"
 if ! command -v node >/dev/null 2>&1; then
@@ -370,11 +328,9 @@ echo "############################################################"
 if ! command -v git >/dev/null 2>&1; then
     report_skip_or_fail "review-fan" "git not found — install Git to run this suite"
     report_skip_or_fail "review-surface" "git not found — install Git to run this suite"
-    report_skip_or_fail "regression-evidence" "git not found — install Git to run this suite"
 else
     run_node_suite "review-fan" "test_review_fan.mjs" "node not found — install Node.js to run this suite"
     run_node_suite "review-surface" "test_review_surface.mjs" "node not found — install Node.js to run this suite"
-    run_node_suite "regression-evidence" "test_regression_evidence.mjs" "node not found — install Node.js to run this suite"
     run_node_suite "hook-registration" "test_hook_registration.mjs" "node not found — install Node.js to run this suite"
 fi
 
@@ -484,12 +440,6 @@ echo "# Requires: node. Skipped when absent."
 echo "############################################################"
 run_node_suite "workspace-bound-hooks" "test_workspace_bound_hooks.mjs" "node not found — install Node.js to run this suite"
 run_node_suite "hook-output-ownership" "test_hook_outputs.mjs" "node not found — install Node.js to run this suite"
-
-if command -v python3 >/dev/null 2>&1; then
-    python3 "$TESTS_DIR/test_lane_marker_identity.py" || FAILED=$((FAILED + 1))
-else
-    report_skip_or_fail "lane-marker-byte-identity" "python3 not found — install Python 3 to run this suite"
-fi
 
 echo
 echo "############################################################"

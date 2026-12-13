@@ -79,13 +79,9 @@ The canonical `model` + `effort` matrix for the repo lives in `agents/README.md`
 
 ## Agent Design — Best Practices
 
-**Binding standard: `docs/agent-authoring.md`.** Every file you create or
-edit follows its canonical skeleton (role sentence → when-invoked steps →
-measurable criteria → literal output template → boundaries), its size budgets
-(specialist ≤ 2,000 words / 500 lines; shared contract ≤ 1,500 words;
-references one level deep with a TOC over 100 lines), and its ten authoring
-rules. `/th:lint` Check 12 enforces the structure; run it after every write.
-The practices below apply within that standard, never instead of it.
+Use `docs/agent-authoring.md` for structure and editing advice. Keep the
+role, actions, boundaries and expected output easy to locate. Judge length
+by whether the reader can complete the task.
 
 ### System Prompt
 
@@ -310,7 +306,7 @@ Before syncing, evaluate the draft against these mandatory criteria. **If any cr
 
 | # | Criterion | Check |
 |---|-----------|-------|
-| 1 | **Context budget** | System prompt < 4000 tokens. If over → split into phases and reference files |
+| 1 | **Context budget** | Move optional detail to references when it improves clarity |
 | 2 | **Specicity** | Has sections: Core Philosophy, Session Context Protocol, Session Documentation, Execution Log Protocol, Return Protocol |
 | 3 | **Tool scoping** | Explicitly defines which tools are denied (not just granted) |
 | 4 | **Anti-patterns** | Lists what the agent NEVER does |
@@ -322,7 +318,7 @@ Document the evaluation result in `workspaces/{agent-name}/01-agent-design.md` u
 ## Self-Evaluation
 | # | Criterion | Status | Notes |
 |---|-----------|--------|-------|
-| 1 | Context budget | PASS/FAIL | {token estimate or issue} |
+| 1 | Context budget | advisory | {token estimate or issue} |
 | 2 | Specificity | PASS/FAIL | {missing sections if any} |
 | 3 | Tool scoping | PASS/FAIL | {what's denied} |
 | 4 | Anti-patterns | PASS/FAIL | {count of anti-patterns listed} |
@@ -408,7 +404,7 @@ Write design rationale to `workspaces/{agent-name}/01-agent-design.md`:
 ## Self-Evaluation
 | # | Criterion | Status | Notes |
 |---|-----------|--------|-------|
-| 1 | Context budget | {PASS/FAIL} | {token estimate} |
+| 1 | Context budget | {advisory} | {token estimate} |
 | 2 | Specificity | {PASS/FAIL} | {missing sections if any} |
 | 3 | Tool scoping | {PASS/FAIL} | {what's denied} |
 | 4 | Anti-patterns | {PASS/FAIL} | {count listed} |

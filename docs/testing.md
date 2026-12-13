@@ -34,6 +34,12 @@ A prior corpus of ~46,000 lines violated this and was deleted: seven suites asse
 
 ## Selected test evidence
 
+For PR reviews, compare the selected SHA with the provider, try a stale local
+branch and a fork, and check that uncommitted edits survive. Try a missing draft,
+two issues at one line and an advancing head. Simulate uncertain publication
+without posting. No persistent review workspace is required. The aggregate
+runner owns the Codex runtime, reference and prose checks.
+
 `node tests/test_hook_outputs.mjs` exercises retained hook outputs with actual
 regular files, hard links, symbolic links and native Claude event payloads. It
 runs in Linux's full suite and the Windows job; Windows link-privilege omissions
@@ -81,7 +87,7 @@ test boundary. Retired policy, outward-action and process-hook suites are not a
 current Team Harness enforcement surface and are not listed as required checks.
 
 Repository behavior suites continue to cover installer preservation, agent and skill
-frontmatter, security review selection, evidence handling and other machine-readable
+frontmatter, installed resources, evidence handling and other machine-readable
 contracts listed below.
 **Structure that is machine-readable, not prose.**
 
@@ -98,19 +104,13 @@ contracts listed below.
 | `test_opencode_agent_frontmatter.sh` | The same, for the opencode transform |
 | `test_security_scan.py` | Agent tool boundaries, optional Codex projections, secrets and roster reachability. A chained-command fixture exercises the manifest reader without adding findings to the project report. |
 | `test_review_fan.mjs` | Committed scope, independent reviewer coverage and delta findings with mixed, invalid or missing locations |
-| `test_review_context.py` | PR snapshot identity, preflight without specialist installations, policy selection, assessment coverage and evidence, drift, rendering and conversations. `test_review_context_windows.py` covers Windows ACLs and artifact ownership. |
-| `test_regression_evidence.mjs` | Real base/head assertion comparisons, preexisting failures, inconclusive execution, deadlines, bounded diagnostics, stale/tampered evidence and unchanged operator checkout; no model calls |
 | `test_hook_registration.mjs` | Retained context/observation hook registration, launcher bundles and OpenCode integration; retired enforcement wiring is absent. |
 | `test_direct_development.mjs` | Check the installed workflow surface, shared helpers and retired entry points across clients. |
-| `test_direct_development.mjs` | Check the installed workflow surface, shared helpers and retired entry points across clients. |
-| `test_lane_marker_identity.py` | Check lane-marker compatibility in current prompt sources. |
 | `test_workspace_context.mjs` | Selection and binding agree on supported modes. Retained file and remote contexts preserve portable identity and separate operational paths. |
 | `test_space_context.mjs` | Native metadata-only container/effort selection, complete discovery, uncertain/partial write receipts and setup persistence outcomes. No live service. |
 | `test_test_dashboard_batch.mjs` | Offline API/frontend/mixed batch validation, stable IDs, dependency graphs, request/assertion shapes and sanitized CLI errors; no application or model calls. |
 | `test_workspace_config.py` | Isolated native settings writes, cross-name imports, default/update preservation and remote destination validation. |
 | `test_codex_binary_resolution.py` | Resolves a real Windows directory junction or POSIX directory symlink, executes the pinned binary with an empty PATH, and rejects relative, missing, traversal, control-character, directory and non-executable candidates. |
-| `test_retired_phrases.py` | The closed retired-phrase list behind `/th:lint` Check 12 — a contract that restates a helper's flags, decision procedure, or attempt ordinals, plus the shrink-only exemption map |
-| `test_authoring_budgets.py` | Advisory word/line/contents health signals, plus the shrink-only word ceilings recorded in `tests/fixtures/authoring-baseline.json`. Three things fail: a contents link pointing to no real heading, a ceiling raised above (or an entry dropped from) the fixture at the base ref, and a ceiling violation — a file over its ceiling, or a ceiling left more than 2% above a file's current count |
 
 The Pi RPC EOF fixture requires Python 3 to close stdout while keeping stdin open;
 the native Pi CI matrix provisions Python 3.13 explicitly.
@@ -237,7 +237,7 @@ Use review for changes to prose. Test observable behavior and executable boundar
 ## What the tests do NOT cover
 
 - **Agent prompt behaviour.** Whether a model actually applies a contract it has been given is a behavioural question no assertion here answers.
-- **Agent and skill prose.** No suite reads it. Deliberate — principle (iii).
+- **Agent and skill prose.** Review wording in context. Keep size and phrasing advisory.
 - **Native host activation.** Repository suites do not prove how the host presents permission prompts or reloads a running session; report that boundary explicitly and use the host's own evidence.
 
 For host activation limits, reconnect only when the host demonstrates that a

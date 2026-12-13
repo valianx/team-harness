@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-13
+
+### Changed
+
+- Review PRs at the remote head in the current chat without creating a review workspace. Save a Markdown draft on request.
+- Edit guidance without maintaining word ceilings or avoiding retired phrases in migration notes.
+
+### Fixed
+
+- Recognize the shipped Claude hook commands during security audits while still warning on chained commands.
+
 ## [4.0.0] - 2026-12-13
 
 ### Changed

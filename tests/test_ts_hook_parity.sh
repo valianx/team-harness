@@ -47,21 +47,7 @@ for artifact in \
     fi
 done
 
-for retired in \
-    checkpoint-guard.cjs \
-    codex-launcher.cjs \
-    dev-guard.cjs \
-    gate-guard.cjs \
-    gcp-guard.cjs \
-    policy-block.cjs \
-    prepublish-guard.cjs \
-    worktree-guard.cjs; do
-    if [ -e "$DIST_DIR/$retired" ]; then
-        fail "retired enforcement artifact still shipped: $retired"
-    else
-        pass "retired enforcement artifact absent: $retired"
-    fi
-done
+# Registration and retired command checks live in test_hook_registration.mjs.
 
 EXT_FILE="$REPO_ROOT/tests/test_ts_hook_parity_ext.sh"
 if [ -f "$EXT_FILE" ]; then

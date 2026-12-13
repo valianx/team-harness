@@ -312,8 +312,10 @@ func TestOpenCodeRetiresOwnedPipelineFilesOnly(t *testing.T) {
 	defer setActiveLedgerContext(ledgerFilename, "")
 
 	var entries []LedgerEntry
-	// Include one moved helper, one old skill, one document and one role reference.
+	// Exercise both the Pipeline and PR snapshot migrations.
 	for component, rel := range map[string]string{
+		"skill-review-pr-scripts-review-context-py":  "skills/review-pr/scripts/review_context.py",
+		"skill-review-pr-references-snapshot-md":     "skills/review-pr/references/snapshot.md",
 		"skill-pipeline-scripts-bounded-command-mjs": "skills/pipeline/scripts/bounded-command.mjs",
 		"skill-pipelines-SKILL-md":                   "skills/pipelines/SKILL.md",
 		"reference-docs-pipeline-lanes-md":           "th-references/docs/pipeline-lanes.md",
@@ -331,7 +333,7 @@ func TestOpenCodeRetiresOwnedPipelineFilesOnly(t *testing.T) {
 			Files: []string{"{config_root}/" + rel},
 		}})
 	}
-	for _, rel := range []string{"skills/pipeline/local-notes.md", "skills/openspec-propose/SKILL.md", "openspec/specs/keep.md"} {
+	for _, rel := range []string{"skills/review-pr/draft.md", "skills/pipeline/local-notes.md", "skills/openspec-propose/SKILL.md", "openspec/specs/keep.md"} {
 		file := filepath.Join(placer.ConfigRoot(), filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 			t.Fatal(err)
@@ -356,7 +358,7 @@ func TestOpenCodeRetiresOwnedPipelineFilesOnly(t *testing.T) {
 			t.Fatalf("retired component still present: %s, stat=%v", file, err)
 		}
 	}
-	for _, rel := range []string{"skills/pipeline/local-notes.md", "skills/openspec-propose/SKILL.md", "openspec/specs/keep.md"} {
+	for _, rel := range []string{"skills/review-pr/draft.md", "skills/pipeline/local-notes.md", "skills/openspec-propose/SKILL.md", "openspec/specs/keep.md"} {
 		got, err := os.ReadFile(filepath.Join(placer.ConfigRoot(), filepath.FromSlash(rel)))
 		if string(got) != "operator-owned" || err != nil {
 			t.Fatalf("operator file %s changed: %q, %v", rel, got, err)

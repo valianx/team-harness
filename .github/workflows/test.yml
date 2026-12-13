@@ -238,6 +238,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -260,8 +261,12 @@ jobs:
       - run: node tests/test_workspace_bound_hooks.mjs
       - run: node tests/test_th_update_windows.mjs
       - run: python tests/test_install_bootstrap_windows.py
-      - run: python tests/test_windows_artifact_fs.py
-      - run: python tests/test_review_context_windows.py
+      - name: Exercise review paths and packaged resources on Windows
+        run: |
+          node tests/test_review_surface.mjs
+          node tests/test_direct_development.mjs
+      - name: Check installed security boundaries on Windows
+        run: python -X utf8 tests/test_security_scan.py
       - run: python tests/test_codex_update_convergence.py
       - run: python tests/test_workspace_config.py
       - run: python tests/test_codex_binary_resolution.py
@@ -364,13 +369,14 @@ jobs:
 
       - name: Run full verification suite
         if: steps.release-only.outputs.is_release_only != 'true'
-        env:
-          TH_BASELINE_BASE_REF: ${{ github.event.pull_request.base.sha || 'origin/main' }}
         run: bash tests/run-all.sh
 
-      - name: Release-only diff — heavier suites skipped
+      - name: Run the Python checks normally covered by run-all on release-only diffs
         if: steps.release-only.outputs.is_release_only == 'true'
-        run: echo "Diff is limited to CHANGELOG.md + changelog.d/ — skipping the heavier suites. Version/configuration changes always run them."
+        run: |
+          python3 tests/test_codex_runtime.py
+          python3 tests/test_no_prose_assertions.py
+          python3 tests/test_reference_resolution.py
 
   go-test:
     name: go test (installer)
@@ -427,9 +433,6 @@ jobs:
       - name: Validate marketplace and plugin structure
         run: |
           node tools/codex-runtime/validate-marketplace.mjs
-          python3 tests/test_codex_runtime.py
-          python3 tests/test_no_prose_assertions.py
-          python3 tests/test_reference_resolution.py
   dist-freshness:
     name: hooks/ts dist freshness (rebuild + diff + completeness)
     runs-on: ubuntu-latest

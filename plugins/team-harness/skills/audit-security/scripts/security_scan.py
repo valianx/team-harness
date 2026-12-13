@@ -434,10 +434,11 @@ def check_3_hook_injection() -> int:
 # Check 4 — hook manifest: canonical command form + no bare .* on mutating events
 # ---------------------------------------------------------------------------
 
-# Canonical command form: bash <root-var>/hooks/<script>
-# The root variable is ${CLAUDE_PLUGIN_ROOT} (plugin) or ~/.claude/hooks/ (Go install).
+# Support the shipped launcher, direct Node entry points and legacy Bash hooks.
 CANONICAL_CMD_PATTERN = re.compile(
-    r"^bash\s+(?:\$\{?[A-Z_]+\}?|~)(?:/\.claude)?/hooks/[A-Za-z0-9_\-\.]+\.sh$"
+    r'^(?:bash "\$\{CLAUDE_PLUGIN_ROOT\}/hooks/run-ts-hook\.sh" [\w-]+'
+    r'|node "\$\{CLAUDE_PLUGIN_ROOT\}/hooks/ts/dist/[\w-]+\.cjs"'
+    r'|bash\s+(?:\$\{[A-Z_]+\}|\$[A-Z_]+|~)(?:/\.claude)?/hooks/[\w.-]+\.sh)$'
 )
 
 # Mutating hook events — a bare .* matcher on these is over-permissive.
@@ -496,22 +497,21 @@ def _check_manifest(manifest_path: Path) -> int:
                     continue
                 cmd = hook_entry.get("command", "")
 
-                # Check: command must be canonical bash <root>/hooks/<script>
-                if not CANONICAL_CMD_PATTERN.match(cmd.strip()):
+                if not isinstance(cmd, str) or not cmd.strip():
+                    finding("WARN", "check-4", f"{manifest_rel} — {event_name}: missing hook command")
+                elif not CANONICAL_CMD_PATTERN.fullmatch(cmd.strip()):
                     if INLINE_SHELL_SIGNALS.search(cmd):
                         finding(
                             "WARN",
                             "check-4",
                             f"{manifest_rel} — event '{event_name}': command contains "
-                            f"inline shell operators (;/&&/||/eval/$()) — expected canonical "
-                            f"'bash <root>/hooks/<script>.sh' form",
+                            f"inline shell operators in hook command",
                         )
                     elif cmd.strip():
                         finding(
                             "WARN",
                             "check-4",
-                            f"{manifest_rel} — event '{event_name}': non-canonical command form "
-                            f"(expected 'bash <root>/hooks/<script>.sh')",
+                            f"{manifest_rel} — event '{event_name}': unexpected command form for a packaged hook",
                         )
 
                 # Check: bare .* matcher on a mutating event is over-permissive
@@ -739,6 +739,12 @@ def _self_test_check_4() -> None:
     from contextlib import redirect_stdout
     from unittest.mock import patch
 
+    for valid in (
+        'bash "${CLAUDE_PLUGIN_ROOT}/hooks/run-ts-hook.sh" session-start',
+        'node "${CLAUDE_PLUGIN_ROOT}/hooks/ts/dist/subagent-start.cjs"',
+    ):
+        assert CANONICAL_CMD_PATTERN.fullmatch(valid)
+        assert not CANONICAL_CMD_PATTERN.fullmatch(valid + " extra")
     command = {"type": "command", "command": "bash /hooks/a.sh; bash /hooks/b.sh"}
     manifest = {"hooks": {"PreToolUse": [{"hooks": [command]}]}}
     with tempfile.TemporaryDirectory() as directory:
