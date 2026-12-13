@@ -114,10 +114,12 @@ adding a provider later is a checked-in map edit, not a code change.
    requires re-running the installer against a refreshed pin — there is no separate
    live-refresh path.
 
-The helper `toProviderPrefixedModel` (`transform.go` / `migrate.mjs`) — the prior
-alias→concrete pin — was lifted into the provider-keyed `providerTierFamily` /
-`providerTierConcrete` maps above; it is retained for the reverse (opencode→CC)
-direction.
+The Go installer applies the selected tier when worker profiles do not
+override it. The Node migration CLI uses its baseline or worker-profile
+transform. Its exported tiered transform also runs in the shared
+[conformance tests](../cmd/install/testdata/transform-conformance.json).
+Reverse migration uses `toBareModel` to strip the `anthropic/` prefix.
+The separate `toProviderPrefixedModel` helper maps in the forward direction.
 
 CLI surface:
 
