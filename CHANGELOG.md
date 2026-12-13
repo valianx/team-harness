@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.2.1] - 2026-12-13
+
+### Changed
+
+- Select security checks by the behavior changed in a PR. Scope defect analysis by affected components and evidence.
+
 ## [4.2.0] - 2026-12-13
 
 ### Changed

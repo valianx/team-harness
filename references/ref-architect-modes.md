@@ -238,19 +238,15 @@ direct cross-repo defaults to `{output-dir}/00-consolidated.md`.
 
 ## Root-cause templates
 
-Sub-mode size contracts (`references/architect.md § Root-Cause Analysis Mode`
-holds the mode contract):
-
-| Sub-mode | Trigger | `01-root-cause.md` content | Cap |
-|---|---|---|---|
-| `light-root-cause` | `bug_tier: 2` | TL;DR (1 line) + `## Mechanism` (≤5 sentences) + `## Scope of Fix` (≤3 sentences) + `## Regression Test Approach`; omit Prior Art, Trade-offs, Decisions, Services Touched, Work Plan | ≤30 lines; plan-reviewer Rule 7 accepts the abbreviated shape when `bug_tier: 2` is declared |
-| `full-root-cause` (Tier 3) | `bug_tier: 3` | full template; `## Prior Art` optional (only with a known relevant `process-insight`) | ≤80 body lines; Rule 7 flags >120 as `concerns` |
-| `full-root-cause` (Tier 4) | `bug_tier: 4` | full template + optional `## Prior Art` when the operator or dispatch explicitly requests a KG lookup; record an unavailable or empty result when queried | ≤80 body lines; Prior Art excluded (≤15 more) |
+In `01-root-cause.md`, summarize the mechanism, affected scope, proposed fix
+and regression check. Use the detailed template below when the cause spans
+components, the evidence conflicts or the fix involves consequential trade-offs.
+Include relevant prior work when available. If a requested lookup yields no
+evidence, say so.
 
 ```markdown
 # Root-Cause Analysis: {feature-name}
 **Date:** {YYYY-MM-DD}
-**Agent:** architect (root-cause mode)
 **Type:** fix
 
 ## TL;DR

@@ -156,7 +156,7 @@ For each concrete technical claim:
 
 When `research/00-research.md` **lacks the backing** for a concrete technical claim (the claim is implied, inferred, or absent from the research), the documenter MUST return `status: blocked` — **never invent** the missing fact to fill the gap.
 
-Inventing a fact to complete a page is a silent documentation error: it produces a page that looks authoritative but contains fabricated information. This is prohibited at all tiers.
+Inventing a fact to complete a page is a silent documentation error: it produces a page that looks authoritative but contains fabricated information. Verify each claim or mark it as unknown.
 
 **Blocked response procedure:**
 

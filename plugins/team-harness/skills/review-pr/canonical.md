@@ -34,8 +34,12 @@ Use linked issues and operator-supplied acceptance criteria. For `workspaces pat
 or a selected Page, read only the relevant authorized material and cite its source.
 
 Check correctness and affected callers. `--reviewers` selects general, architecture
-or security checks. `--multi` and `--converge` add architecture. Include security
-for sensitive changes or tier 4. Use [external evidence](references/external-evidence.md)
+or security checks. `--multi` and `--converge` add architecture.
+Use the [security guide](../../references/security.md)
+when requested or when changes affect trust boundaries, permissions, sensitive
+data, untrusted inputs, dependencies, build workflows or deployment. Check the
+affected behavior and reuse relevant evidence for the reviewed revision.
+Use [external evidence](references/external-evidence.md)
 for requested scans and [regression probes](references/regression-probes.md)
 for `--regressions`. Run suitable checks with native permissions. Avoid executing
 untrusted project code with access to credentials. Use isolation when needed.
