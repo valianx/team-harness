@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.60.3] - 2026-12-13
+
+### Changed
+
+- Clarify where to edit shared skills and client adapters while preserving generated files and installation paths.
+
 ## [3.60.2] - 2026-11-30
 
 ### Fixed
