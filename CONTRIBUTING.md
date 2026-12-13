@@ -1,8 +1,8 @@
 # Contributing to Team Harness
 
 Team Harness provides shared development workflows for the native agents of
-Claude Code, Codex, and OpenCode. This guide
-covers how to propose a change. Repository instructions live in
+Claude Code, Codex, OpenCode, and Pi. This guide covers how to propose a change.
+Repository instructions live in
 [`AGENTS.md`](./AGENTS.md), with publication rules in the
 [working agreements](./docs/working-agreements.md). This document summarizes
 them and shows you the contribution flow.
@@ -54,11 +54,9 @@ These summarize [`AGENTS.md`](./AGENTS.md#working-here) and the
 - **Changelog:** write the versioned section in the implementation PR. Fragments
   remain available for explicitly grouped release batches.
 - **Distributed-asset version bump:** if your change touches `agents/`, `skills/`,
-  `hooks/`, or another distributed runtime input, you MUST bump the shared
-  version across the four sites documented in
-  [`docs/codex-runtime.md`](./docs/codex-runtime.md#install-and-lifecycle). Without
-  it a marketplace or installer can serve a stale update. Pure docs/governance
-  changes (like this file) do NOT bump the version.
+  `hooks/`, or another distributed runtime input, bump the shared version
+  across the sites listed in the [working agreements](./docs/working-agreements.md).
+  Pure contributor documentation and governance changes keep the current version.
 - **Tests green before you push:** run `bash tests/run-all.sh` — it must exit 0.
 - **Never commit secrets** — tokens, API keys, `.env` files, certificates, private keys.
 
@@ -68,23 +66,28 @@ complete publication rules.
 
 ## Cross-runtime development
 
-A change made while using Claude Code is not automatically a Claude-only change:
-the files changed determine which runtimes receive it. Shared semantic intent has
-one canonical source, while runtime packaging and execution details use explicit
-adapters. Do not assume that editing one agent prompt updates every runtime.
+A shared workflow starts in [`skills/`](./skills), including its references and
+scripts. Edit shared role semantics and model metadata in [`agents/`](./agents).
+Use the runtime sources below for behavior specific to one client.
 
-| Change | Shared or canonical source | What Codex receives |
+| Client | Where to edit runtime-specific behavior | Where to verify the result |
 |---|---|---|
-| Model or effort for any canonical Team Harness agent | Frontmatter in its `agents/{role}.md` | The generator updates the comparison roster and the registered installed roles' TOML. |
-| Semantic behavior for an installed specialist | The matching `agents/{role}.md` | Update the corresponding `runtime/codex/instructions/{role}.md`; generation does not translate the full role body. |
-| Other canonical agent | Its file under `agents/` | The current installed roster is defined by `runtime/schema/codex-agents.json`. |
-| Orchestrator, intake, pipeline, or workflow behavior | Claude's `agents/orchestrator.md`, pipeline references, and relevant root `skills/` | Update the corresponding Codex plugin skill under `plugins/team-harness/skills/` (`init`, `pipeline`, or another explicit adapter). |
-| General skill behavior | The relevant root `skills/{name}/SKILL.md` | Run `sync-skills.mjs` to distribute canonical resources; update authored runtime overrides when needed. |
-| Hook policy | Shared TypeScript bodies where applicable, plus runtime entrypoints | Build the TypeScript hooks, sync the plugin bundle, and validate the runtime-specific manifest. Codex's native sandbox and approval semantics remain authoritative. |
+| Claude Code | Edit native plugin wiring in `.claude-plugin/` and retained TypeScript hooks in `hooks/`. The plugin reads the shared roles and skills directly. | Check the tagged plugin tree and the hook registration suite. [Lifecycle guide](./docs/lifecycle.md) |
+| Codex | Edit role instructions in `runtime/codex/instructions/` and the roster in `runtime/schema/codex-agents.json`. Edit the authored skill overrides listed in `codexOverrides` in the plugin. | Check skills under `plugins/team-harness/skills/` and generated TOML under both `.codex/agents/` and the plugin's `skills/setup/assets/agents/`. [Codex checks](./docs/codex-runtime.md#verify) |
+| OpenCode | Edit authored skill overrides listed in `opencodeOverrides` and native agent transformations in `cmd/install/manifest_registry.go`. | Check `installer-assets/opencode-skills/`, `installer-assets/opencode-resources.json`, and the installer tests. [OpenCode projection guide](./docs/opencode-distribution-roadmap.md#agent-and-skill-projection) |
+| Pi | Edit skill body overrides under `runtime/pi/skill-overrides/` and the native extension in `runtime/pi/`. | Check `installer-assets/pi-skills/`, the worker catalog `runtime/pi/agents.json`, generated prompts under `installer-assets/pi-agents/`, and the Pi suites. [Pi verification](./docs/pi-runtime.md#provider-methods-and-verification) |
 
-After changing any canonical agent's model/effort, an installed
-role contracts, its Codex adapter, or the Codex registry, run
-`$sync-codex-agents` in Codex, or run the equivalent commands:
+The [skill synchronizer](./tools/codex-runtime/sync-skills.mjs) builds the Codex,
+OpenCode, and Pi skill trees while preserving the authored overrides. Use the
+[synchronization commands](./AGENTS.md#validation-and-delivery) after changing its
+inputs. For example, a shared change to
+[`architecture-proposal`](./skills/architecture-proposal/SKILL.md) starts in its
+source `SKILL.md`. The synchronizer writes `SKILL.md` and `canonical.md` in the
+skill directory of each distribution, plus `agents/openai.yaml` for Codex.
+
+For an installed Codex specialist, carry semantic changes into its role
+instructions. After changing canonical role metadata, Codex role instructions,
+or the Codex roster, run `$sync-codex-agents` in Codex, or use these commands.
 
 ```bash
 node tools/codex-runtime/generate.mjs
@@ -92,10 +95,8 @@ node tools/codex-runtime/generate.mjs --check
 node tools/codex-runtime/test_generate.mjs
 ```
 
-Commit the generated `.codex/agents/*.toml` and `.codex/README.md` changes; never
-edit them by hand. For plugin skills, marketplace packaging, install/update
-behavior, and the complete Codex verification set, follow the
-[Codex runtime guide](./docs/codex-runtime.md).
+Commit the generated Codex outputs. After changing a role used by Pi, run
+`node tools/pi-runtime/generate.mjs` and repeat it with `--check`.
 
 For opencode, most existing surfaces remain cross-harness with no extra work —
 agents, skills, and rules (`AGENTS.md`, with native `CLAUDE.md` compatibility)

@@ -410,7 +410,7 @@ Full contract: docs/dev-mode.md.
 | [Vision](./docs/vision.md) | Where team-harness is headed — the developer amplified by a trusted agent team |
 | [Roadmap](./docs/roadmap.md) | What we are building next — the sequenced path toward the vision |
 | [How it works](./docs/how-it-works.md) | Pipeline walkthrough, why a harness, what ships |
-| [Dual-runtime lifecycle](./docs/lifecycle.md) | How a change reaches Claude Code and opencode — author, build, test, release, install, update, activate, deprecate |
+| [Runtime lifecycle](./docs/lifecycle.md) | How releases reach Claude Code and OpenCode, with links to the Codex and Pi lifecycle guides |
 | [Pipelines reference](./docs/pipelines.md) | Flow entry points, four-phase handoffs and historical compatibility |
 | [Migration guide](./docs/plugin-migration.md) | Migrating from the Go installer to the plugin |
 | [Agents reference](./agents/README.md) | Full agent roster, model/effort matrix, low-cost mode |
@@ -474,9 +474,10 @@ valid **decider**.
 
 ## Contributing
 
-Contributions are welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md) for the
-fork-PR flow and the project's working agreements. By participating you agree to
-the [Code of Conduct](./CODE_OF_CONDUCT.md).
+Find the sources, runtime adapters, and generated files in the
+[cross-runtime source map](./CONTRIBUTING.md#cross-runtime-development). See
+the [contributor guide](./CONTRIBUTING.md) for the fork-PR flow and working
+agreements. By participating you agree to the [Code of Conduct](./CODE_OF_CONDUCT.md).
 
 ---
 
