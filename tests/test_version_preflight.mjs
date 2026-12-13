@@ -130,6 +130,15 @@ await withFixture(async (f) => {
 }, { name: "Pi generator changes require a release" });
 
 await withFixture(async (f) => {
+  await mkdir(path.join(f.root, "tools/skill-sync"), { recursive: true });
+  await writeFile(path.join(f.root, "tools/skill-sync/source.mjs"), "export const changed = true;\n");
+  commit(f, "unversioned shared skill parser");
+  const result = invoke(f);
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.match(result.stderr, /strictly greater/i);
+}, { name: "Shared skill synchronization changes require a release" });
+
+await withFixture(async (f) => {
   await writeFile(path.join(f.root, "README.md"), "documentation-only edit\n");
   commit(f, "docs only");
   const result = invoke(f);
