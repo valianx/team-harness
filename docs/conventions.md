@@ -12,7 +12,8 @@ Keep guidance and judgment in Markdown. Before adding a script, identify
 its consumer, the failure it prevents and the test that catches that failure.
 Check whether the client or an existing helper already enforces the same rule.
 For a shared rule, edit its canonical source and verify each distribution
-against the [behavior baseline](benchmarks/behavior-baseline.md).
+against the behavior baseline in the source repository at
+`docs/benchmarks/behavior-baseline.md`.
 
 ## Workspaces as the shared board
 
