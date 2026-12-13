@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.2.2] - 2026-12-13
+
+### Changed
+
+- Share committed change evidence and focused check selection across PR review, local verification and security audits.
+- Keep legacy review packages available for existing callers. Direct reviews no longer require packaging or aggregation.
+
+### Fixed
+
+- Count edited lines on verified mirrors from the complete Git comparison so renames retain their original context.
+
 ## [4.2.1] - 2026-12-13
 
 ### Changed

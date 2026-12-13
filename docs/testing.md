@@ -99,7 +99,8 @@ resources and executable evidence handling.
 | `test_skill_frontmatter.py` | Discoverable names and descriptions, YAML parsing and supported skill metadata. |
 | `test_opencode_agent_frontmatter.sh` | OpenCode skill installation, guide registration, migration and preservation of user settings. |
 | `test_security_scan.py` | Packaged hook wiring and command diagnostics, shell hazards and secret checks with synthetic inputs. |
-| `test_review_fan.mjs` | Committed scope, independent reviewer coverage and delta findings with mixed, invalid or missing locations |
+| `test_review_surface.mjs` | Shared check selection, binary coverage and rename-aware mirror line counts |
+| `test_review_fan.mjs` | Compatibility for existing package and summary consumers, including committed scope and finding locations |
 | `test_hook_registration.mjs` | Retained context/observation hook registration, launcher bundles and OpenCode integration; retired enforcement wiring is absent. |
 | `test_direct_development.mjs` | Check the installed workflow surface, shared helpers and retired entry points across clients. |
 | `test_workspace_context.mjs` | Selection and binding agree on supported modes. Retained file and remote contexts preserve portable identity and separate operational paths. |

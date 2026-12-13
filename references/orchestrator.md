@@ -20,7 +20,8 @@ inspect Git before integration and isolate edits when useful.
 ## Inline review dispatch
 
 Use `references/_shared/inline-review-contract.md` and `verify`. Anchor the
-candidate, use native read-only reviewers, and report coverage and limits.
+candidate and report coverage and limits. Use native read-only reviewers
+when independent evidence is needed.
 Reviewers have partial context: Main judges concerns, verifies corrections and
 records dispositions. Findings inform Main and the operator; they do not order
 corrections or invalidate completed work.
