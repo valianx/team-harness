@@ -1,9 +1,8 @@
 # Spec Co-Authoring — Design Input Contract
 
-> Legacy v5 reference retained for historical records and compatibility helpers.
-> Current workflows use native coordination from `agents/ref-pipeline.md` and
-> the selected skill. They do not require the leases, gate events, state schemas
-> or administrative closure described below.
+> Historical v5 guidance. All references to the former roles, helpers and
+> approval records below apply to the 3.60.6 source tree. For new work,
+> use [spec](../skills/spec/SKILL.md) or [implement](../skills/implement/SKILL.md).
 
 This document defines the optional spec seed collected during Design, before OpenSpec planning continues. It complements the
 canonical v5 machine in `agents/ref-pipeline.md`; it does not add a state, a gate, or a review

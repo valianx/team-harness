@@ -10,8 +10,18 @@ const packages = [
   "installer-assets/pi-skills",
   "installer-assets/opencode-skills",
 ];
-const template = "spec/assets/plan.md";
-const plan = await readFile(join(root, "skills", template));
+const resources = [
+  "spec/assets/plan.md",
+  "tmux/scripts/herdr-message.mjs",
+  "validate/scripts/bounded-command.mjs",
+  "validate/scripts/cli-entrypoint.mjs",
+  "validate/scripts/code-hygiene.mjs",
+  "validate/scripts/quality-lib.mjs",
+  "validate/scripts/quality-runner.mjs",
+  "validate/scripts/test-transition.mjs",
+  "verify/scripts/review-surface.mjs",
+  "workspace/scripts/workspace-identity.mjs",
+];
 const aliases = JSON.parse(await readFile(join(root, "installer-assets/opencode-resources.json"), "utf8"));
 for (const directory of packages) {
   const skills = join(root, directory);
@@ -22,10 +32,14 @@ for (const directory of packages) {
     const entry = await readFile(join(skills, name, "SKILL.md"), "utf8");
     assert.doesNotMatch(entry, /(?:\.\.\/|\/th:|team-harness:)pipelines?(?:\/|\s|`)/, directory);
   }
-  if (directory === "installer-assets/opencode-skills") {
-    assert.equal(aliases[template], "skills/" + template);
-  } else {
-    assert.deepEqual(await readFile(join(skills, template)), plan, directory);
+  for (const key of resources) {
+    const source = "skills/" + key;
+    if (directory === "installer-assets/opencode-skills") {
+      assert.equal(aliases[key], source);
+      await assert.rejects(lstat(join(skills, key)), { code: "ENOENT" });
+    } else if (directory !== "skills") {
+      assert.deepEqual(await readFile(join(skills, key)), await readFile(join(root, source)), key);
+    }
   }
 }
 for (const dir of [".codex/agents", "plugins/team-harness/skills/setup/assets/agents"]) {

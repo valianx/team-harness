@@ -6,11 +6,9 @@ description: Validate delivered behavior with proportionate checks and independe
 # Validate
 
 Continue the Validation phase of [the shared development flow](../spec/references/development-phases.md).
-Recover the current candidate, plan and selected capabilities; record actual
-outcomes and gaps there. Assess CRAP for changed executable functions and execute
-selected real measurements through the shared reference. Run selected find-bugs,
-audit or NFR work for their bounded questions, not as an automatic general audit.
-An absent selected provider or metric remains pending with recovery.
+Recover the current candidate, acceptance criteria and applicable evidence.
+Run the repository's checks and any diagnostics selected for concrete questions.
+Record actual outcomes and gaps in the existing plan or handoff.
 
 Use [workspace](../workspace/SKILL.md) to reuse the bound file home or verified
 gpt-space effort. Main retains remote outcomes in the same Page; local test/log
@@ -34,14 +32,10 @@ the required data model/wireframe and canonical intent from
 expansion and resolve the design mismatch; passing tests alone do not establish
 that additions are needed. Read other agreed sketches when relevant; no
 Claude-only sketch probe is needed.
-Use native testers, QA or security reviewers when their expertise helps or was
-requested. Preserve findings and missing coverage. Main judges recommendations,
+Use [verify](../verify/SKILL.md) for selected independent review. Preserve
+findings and missing coverage. Main judges recommendations,
 verifies corrections and reuses valid evidence when unaffected.
-Use [upstream tools](../spec/references/upstream-tools.md) for selected testing
-analysis and completion evidence. Finish the pending methods from the shared
-phase plan, reusing resolved providers and completed applicable assessments.
-Update the existing plan with verification and evidence links. Continue to
-[delivery](../deliver/SKILL.md) at the requested endpoint.
+Continue to [delivery](../deliver/SKILL.md) at the requested endpoint.
 
 Use Codex's native agent and task tools. Never require a Claude executable or
 configuration.

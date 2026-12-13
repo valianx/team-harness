@@ -2,9 +2,9 @@
 
 Current applicability and delivery are owned by the
 [sketch skill](../skills/sketch/SKILL.md): always present a data model before
-database changes and a wireframe before frontend implementation in spec, pipeline
-and direct work. Reuse the selected local or Obsidian workspace and existing
-authorization. Other sketch types remain on demand. The classification, fixed
+database changes and a wireframe before frontend implementation. Reuse the
+selected workspace and existing authorization. Other sketch types remain
+on demand. The classification, fixed
 sets and guard procedures retained below document historical pipelines; they
 do not override this workflow or require guard execution for new work.
 

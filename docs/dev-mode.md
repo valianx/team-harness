@@ -5,14 +5,13 @@ for written intent, implementation, review and delivery; the host supplies
 permissions, sandboxing, approvals and sessions.
 
 Useful collaboration guidance remains: discover the current skills, use spec
-when intent and tasks help, select pipeline when broader coordination is wanted,
+when decisions and tasks help, delegate bounded questions as needed,
 keep shared local/Obsidian workspace context, and respect language/voice preferences.
 Reviewers contribute evidence and recommendations; Main judges them.
 
 The former TH marker, output style, policy hooks and gate/lease authority are
 retired. Historical traces do not grant permission or require a fresh security
-lens. Current execution guidance is in the selected skill and
-`agents/ref-pipeline.md`.
+lens. Current execution guidance is in the selected skill and the [workflow guide](how-it-works.md).
 
 ## Installation
 

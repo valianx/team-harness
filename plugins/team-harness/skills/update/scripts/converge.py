@@ -46,7 +46,7 @@ WORKSPACE_DIAGNOSTICS = frozenset({
 })
 HELPER_DIGESTS = {
     "skills/update/scripts/bridge_snapshot.py": "52da3ca0233c3d9f145a46a9f0b6648aa65f01bd867cd4d7b0870053b8f2f99d",
-    "skills/setup/scripts/manage_config.py": "dd67dfe743da46aa36c7d825759f9bad5efde7c89c2c9be109508d8a47d24f24",
+    "skills/setup/scripts/manage_config.py": "7ac3a57dc7d7700c698f7760ea3163e3e57bde23dbfa99308b0a1d67869f212b",
     "skills/setup/scripts/manage_agents.py": "03804e300e40a5a6d80ee85e87cf55fce4f9703b5bf6fe9b2440012aa0c38301",
 }
 

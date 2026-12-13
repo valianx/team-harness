@@ -146,9 +146,8 @@ Separate agents do not share context, so every dispatch must minimize cold reads
 2. Read `00-state.md` once per continuation. In normal phase work, read only `Current State`,
    `Hot Context`, and the latest relevant result. The event stream is queried by event type or
    tailed; it is never read from byte zero during ordinary continuation.
-3. Resolve the assigned OpenSpec tasks from the bound change named in `01-plan.md § Canonical links`,
-   then read only those items and the requirements they cite. Never preload unrelated requirements. Use `00-verify-packet.md` before implementation/testing reports and escape to a
-   source section only when a verdict-bearing fact requires it.
+3. Read the relevant acceptance checks and tasks from the existing plan.
+   Consult linked evidence only for the question at hand.
 4. Read each input once per dispatch. Re-read only a changed file or the exact range implicated
    by an error. After writing, verify headings, size, and the edited range; do not re-read the
    whole artifact merely to confirm the write.
@@ -161,19 +160,11 @@ own report.
 
 ## 8. Before/After Measurement Method
 
-Measure the effect of this contract using the existing `00-pipeline-summary.md § Cost` rollup
-(`docs/observability.md § Cost rollup`) as the baseline — no new instrumentation is introduced.
+Use matched tasks with a declared budget and record successful outcomes,
+elapsed time and token categories. Compare repeat reads, tool calls and
+correction rounds. Do not infer provider charges from raw tokens.
 
-**Method:**
-
-1. For a given feature run, read the `## Cost` section's per-agent token/byte breakdown at
-   `pipeline.complete`/`end`.
-2. Compare the `security`/`adversary`/`reviewer` report-body byte share (bytes/4 token proxy,
-   consistent with the empirical baseline method below) against the feature's total run bytes,
-   before and after this contract lands.
-3. A run "improves" when the three-report (`security`+`adversary`+`reviewer`) report-body share drops from its pre-contract baseline
-   without a drop in reported finding count (cross-check against the finding count in the same
-   run's `reviews/04-security.md` / `reviews/04-adversary.md`).
+Historical measurements follow.
 
 **Empirical vault-run baseline** (sample taken 2026-07-13/14, bytes/4 token proxy, ~767K
 persisted tokens across 6 runs): run sizes ranged from `hotfix-psp` at 79 KB up to

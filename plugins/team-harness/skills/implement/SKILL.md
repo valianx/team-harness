@@ -34,4 +34,5 @@ writers' edits, serialize overlapping changes and Git mutations, and run
 appropriate checks. Record concise evidence and remaining work in the existing plan
 when there is one. Continue to the requested delivery after validation succeeds.
 
-Use Co
+Use Codex's native agent and task tools. Never require a Claude executable or
+configuration.

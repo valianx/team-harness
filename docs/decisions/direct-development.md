@@ -24,6 +24,18 @@ Report changes to canonical code separately from tests, documentation and packag
 
 If a client loses a supported capability, restore its previous package and revert the affected change with its generated outputs. Keep saved plans and old evidence readable. Recover historical implementation details from Git.
 
+## Migration result
+
+The canonical skill scripts fall from 14,466 to 12,336 physical lines using
+the [baseline method](../benchmarks/behavior-baseline.md). Nine helpers still
+serve clients and move with their consumers. The standalone Codex usage
+collector remains a repository benchmark tool. See [retained requirements](../requirements/README.md)
+for the disposition of the 54 original topics.
+
+The default path requires zero specialist handoffs. Use `verify` for independent
+review. Its optional `--criteria` argument accepts a tracked Markdown file from
+the reviewed commit. Keep private workspace plans outside the repository.
+
 ## Follow-up
 
 Evaluate BMAD, TEA and Superpowers individually for unique outcomes, overlap and context cost. Keep optional integrations available while assessing them. Removing unrelated methods or altering host permissions is outside this migration.
