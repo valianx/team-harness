@@ -506,7 +506,6 @@ def _check_manifest(manifest_path: Path) -> int:
         collect(hooks_block)
 
     manifest_rel = repo_rel(manifest_path)
-    ok_entries = 0
 
     for event_name, entries in event_sections:
         for entry in entries:
@@ -536,8 +535,6 @@ def _check_manifest(manifest_path: Path) -> int:
                             f"{manifest_rel} — event '{event_name}': non-canonical command form "
                             f"(expected 'bash <root>/hooks/<script>.sh')",
                         )
-                else:
-                    ok_entries += 1
 
                 # Check: bare .* matcher on a mutating event is over-permissive
                 if event_name in MUTATING_EVENTS and matcher == ".*":
@@ -766,25 +763,19 @@ def _self_test_check_3() -> None:
 
 
 def _self_test_check_4() -> None:
-    """Check 4 fixture: non-canonical manifest entry with ; chaining.
-    Uses synthetic in-memory logic to avoid polluting the global findings list."""
-    synthetic_manifest = {
-        "hooks": {
-            "PreToolUse": [
-                {
-                    "hooks": [
-                        {"type": "command", "command": "bash /hooks/a.sh; bash /hooks/b.sh"}
-                    ]
-                }
-            ]
-        }
-    }
-    # Run the check logic inline (not via _check_manifest which writes to global findings).
-    cmd = "bash /hooks/a.sh; bash /hooks/b.sh"
-    non_canonical = not CANONICAL_CMD_PATTERN.match(cmd.strip())
-    has_inline_shell = bool(INLINE_SHELL_SIGNALS.search(cmd))
-    assert non_canonical, "check-4 fixture: chained command should NOT match canonical form"
-    assert has_inline_shell, "check-4 fixture: chained command should be detected as inline shell"
+    """Exercise the actual manifest reader without adding synthetic findings to the report."""
+    from contextlib import redirect_stdout
+    from unittest.mock import patch
+
+    command = {"type": "command", "command": "bash /hooks/a.sh; bash /hooks/b.sh"}
+    manifest = {"hooks": {"PreToolUse": [{"hooks": [command]}]}}
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "hooks.json"
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+        with patch.dict(globals(), {"findings": []}), redirect_stdout(io.StringIO()):
+            count = _check_manifest(path)
+            assert count == 1 and findings[0][:2] == ("WARN", "check-4"), "expected one manifest warning"
+            assert "inline shell operators" in findings[0][2], "chained command was not classified"
 
 
 def _self_test_check_5() -> None:
@@ -798,12 +789,9 @@ def _self_test_check_5() -> None:
     synthetic_secret_value = aws_prefix + aws_suffix
     synthetic_content = f"api_key = {synthetic_secret_value}\n"
 
-    flagged = False
-    for pattern, _ in HIGH_CONFIDENCE_SECRETS:
-        if pattern.search(synthetic_content):
-            flagged = True
-            break
-    assert flagged, "check-5 fixture: synthetic AWS key should be detected"
+    assert any(pattern.search(synthetic_content) for pattern, _ in HIGH_CONFIDENCE_SECRETS), (
+        "check-5 fixture: synthetic AWS key should be detected"
+    )
 
     # Also assert placeholder is NOT flagged.
     placeholder_content = "AWS_ACCESS_KEY_ID=your-aws-access-key-here\n"
@@ -880,7 +868,6 @@ def main() -> None:
     # ---------------------------------------------------------------------------
     fails = [f for f in findings if f[0] == "FAIL"]
     warns = [f for f in findings if f[0] == "WARN"]
-    passes = 6 - len({f[1] for f in fails})  # approximate: checks without FAIL findings
 
     print("=" * 60)
     print(f"  security self-scan: {len(fails)} FAIL / {len(warns)} WARN")

@@ -790,6 +790,16 @@ await check("keeps malformed delta locations blocking instead of treating them a
   assert.equal(legitimateOutside.concerns.length, 1, "a valid repository-relative out-of-scope finding remains a concern");
 });
 
+await check("demotes a delta finding only when every location is valid and outside the range", () => {
+  const delta = pkg({ scope: { kind: "delta", paths: ["src/a.js"] } });
+  const outside = { severity: "high", file: "src/b.js:1", evidence: [{ path: "src/c.js", line: 2 }] };
+  const inRange = { ...outside, locations: ["src/a.js:3"] };
+  const malformed = { ...outside, path: "src/d.js", line: 0 };
+  const split = partitionFindings(delta, [inRange, outside, malformed]);
+  assert.deepEqual(split.blockers, [inRange, malformed]);
+  assert.deepEqual(split.concerns, [outside]);
+});
+
 await check("keeps absent or unrecognized severity at the blocking floor", () => {
   for (const entry of [{ file: "src/a.js" }, { file: "src/a.js", severity: "urgent" }, { file: "src/a.js", severity: 7 }]) {
     assert.equal(partitionFindings(pkg(), [entry]).blockers.length, 1, JSON.stringify(entry));

@@ -3,6 +3,9 @@ import { isDeepStrictEqual } from "node:util";
 const FILE_MODES = ["local", "obsidian"];
 const MODES = [...FILE_MODES, "gpt-space"];
 
+export const isFileMode = mode => FILE_MODES.includes(mode);
+export const isWorkspaceMode = mode => MODES.includes(mode);
+
 /** Select the authoritative workspace preference without loading file identity or changing configuration. */
 export function selectWorkspacePreference(config = {}) {
   if (config === null || typeof config !== "object" || Array.isArray(config)) {

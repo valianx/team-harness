@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.60.6] - 2026-12-13
+
+### Changed
+
+- PR review now resolves the status and next action together. Local verification checks each finding location once when determining delta scope.
+- Workspace selection and binding share mode definitions. Setup packaging uses one relative path per resource. Batch validation reuses the dependency graph, and the security scanner exercises its manifest reader with an isolated fixture.
+
 ## [3.60.5] - 2026-12-13
 
 ### Changed
