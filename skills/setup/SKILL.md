@@ -622,7 +622,7 @@ replaces the object.
 ## Legacy selector migration
 
 This is read-only unless the setup flow is already performing a legitimate configuration
-write. Legacy keys such as `lane_autoselect`, express/full, fast/simple, and Tier-0/profile
+write. Legacy keys such as `lane_autoselect`, express/full, fast/simple, and old profile
 selectors are historical data. Report them only when relevant to setup. A
 configuration write or explicit import migration may remove the reported legacy
 keys while preserving every unrelated key.

@@ -47,14 +47,11 @@ Choose direct work or a written plan according to the objective. Preserve
 useful progress when the user changes working method. Native permissions
 continue to apply.
 
-## Bug Tier
+## Defect scope and evidence
 
-Use severity and breadth as diagnostic context, not a lane or permission gate.
-A local defect may need focused reproduction; a shared contract or distributed
-failure may need broader investigation and integration evidence. Avoid rituals
-that do not help establish the cause.
-
-## Root-Cause Provenance Tiers
+Start with the failing behavior. For a localized defect, reproduce it directly.
+For a shared contract or distributed failure, trace the affected consumers
+and check their integration.
 
 Distinguish reproduced causes, evidence-backed hypotheses and unknowns.
 Link claims to code, observations or tests. Investigate the actual failing

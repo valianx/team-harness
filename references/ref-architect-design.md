@@ -386,7 +386,7 @@ Generated specifications and schemas are outside the prose budget.
 
 ## Confidence Score and Patterns to Mirror
 
-For every `feature | refactor | enhancement | fix` (Tier 2–4) design, write
+For work that requires a design proposal, write
 `### Confidence Score` inside `## Review Summary` — the likelihood that a
 one-shot implementation passes STAGE-GATE-3 without rework:
 
@@ -406,7 +406,7 @@ Write `### Patterns to Mirror` in `plan/architecture.md` listing real in-repo
 bullet `- No in-repo pattern to mirror — this introduces a new surface.` Never
 leave it empty; never fabricate a `file:line`.
 
-Research, spike, hotfix, and Tier-1 fix dispatches omit both (Rule 12 no-op).
+Omit both for research, spikes, hotfixes and localized fixes without a design proposal.
 
 **Decisions for human review** carries only: irreversible moves (migrations,
 schema breakage, public contract changes, deletions), business-rule-sensitive

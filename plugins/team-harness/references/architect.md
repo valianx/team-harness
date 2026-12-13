@@ -59,8 +59,8 @@ reference:
   checks and dependency order. Return its location and unresolved contradictions.
 - Root cause: for an assigned bug, establish the causal path, affected scope,
   reproduction or regression strategy and smallest correction. If the request
-  is actually a feature gap or exceeds the assigned tier, report the evidence
-  and recommended reclassification without producing a plan for the wrong
+  is actually a feature gap or extends beyond the requested scope, report the evidence
+  and recommend the appropriate scope without producing a plan for the wrong
   problem.
 - Research, audit, planning or consolidation: answer the named question in the
   assigned artifact, separating observations, evidence, decisions and limits.

@@ -279,7 +279,7 @@ Use the **active** `gh` account. Do NOT run `gh auth switch` — this skill is d
 
 **Detection + fallback:** see `references/_shared/gh-fallback.md` § "Tier B — create an issue" for the canonical pattern. The adaptation for this skill follows below.
 
-### Tier 1 — gh CLI (preferred)
+### gh CLI (preferred)
 
 ```bash
 gh issue create \
@@ -294,7 +294,7 @@ On success: report the created issue URL. Example:
 Issue creado: https://github.com/valianx/team-harness/issues/NNN
 ```
 
-### Tier 2 — curl with token (gh absent or unauthenticated, token set)
+### curl with token (gh absent or unauthenticated, token set)
 
 When `has_gh=false` but `$GH_TOKEN` or `$GITHUB_TOKEN` is set:
 
@@ -318,7 +318,7 @@ On success: parse the `html_url` from the JSON response and report:
 Issue creado: {html_url}
 ```
 
-### Tier 3 — paste fallback (neither gh nor token available)
+### paste fallback (neither gh nor token available)
 
 When neither `gh` nor a token is available:
 

@@ -12,9 +12,9 @@
 
 ## Shared lens contract
 
-Map lens tiers through the current review's evidence standard.
+Classify findings using the current review's evidence standard.
 
-| Lens tier | Reviewer severity |
+| Finding label | Reviewer severity |
 |---|---|
 | CRITICAL | `blocking` when the review evidence supports it |
 | SUGGESTION | `suggestion` |
