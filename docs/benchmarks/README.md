@@ -7,6 +7,7 @@ execution results belong in an external or ignored workspace.
 
 | Question | Reusable entry | Scope |
 | --- | --- | --- |
+| Which behaviors must a simplification preserve? | [Behavior baseline](behavior-baseline.md) | Current and historical paths, review identity, model tables and client boundaries. |
 | Does plan-review guidance detect and repair defects? | [Plan-review A/B runner](../../tools/benchmarks/plan_review/README.md) | Fresh textual plan reviews with synthetic defect/control cases, blind adjudication, native tokens and wall time. |
 | Does a pipeline simplification preserve helper mechanics? | `tests/test_pipeline_simplification_benchmark.mjs` | Deterministic operation counts; no live latency, quality or token claim. |
 | Can two Codex plugin snapshots be measured comparably? | `tests/benchmark_codex_pipeline_efficiency.mjs` | Installation/source provenance only; a successful receipt does not execute or pass a pipeline. |

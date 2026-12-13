@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.60.5] - 2026-12-13
+
+### Changed
+
+- The Go installer and Node migration tool share one model tier catalog. Existing model selections and fallback rules stay the same.
+
 ## [3.60.4] - 2026-12-13
 
 ### Changed

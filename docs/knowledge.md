@@ -3,6 +3,8 @@
 
 ## Current workflow guidance
 
+- [decision] Since 3.60.5, the Go installer and Node migration tool share [one OpenCode tier catalog](../cmd/install/model-tiers.json). Earlier decisions about keeping multiple copies in sync are historical. See [model selection and fallback](opencode-model-config.md).
+
 - [decision] Reviews use supported native read-only routes without extra permission attestation; disclose missing coverage and honor explicit review-completion conditions.
 
 - [constraint] Review packages resolve refs once; native installers bind settings and method paths before hashing projected assets.

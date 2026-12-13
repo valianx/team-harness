@@ -12,6 +12,7 @@
 // created, the assertion skips with a loud logged reason and does NOT count as a pass.
 // The ".." traversal sub-case is portable and always runs.
 
+import { deepStrictEqual } from "node:assert";
 import { promises as fs } from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
@@ -45,6 +46,9 @@ import {
   DIRECTION_TO_CC,
   WRITABLE_PREFIXES,
   TIER_ORDER,
+  PROVIDER_TIER_FAMILY,
+  PROVIDER_TIER_CONCRETE,
+  CC_MODEL_ALIAS_TO_TIER,
   resolveTierMap,
   resolveFamilyForTier,
   resolveConcreteForTier,
@@ -1118,6 +1122,11 @@ console.log("\n=== Section 15: Ragged-tier resolution (AC-3, #424) ===");
   assert("AC-3: unrecognized tier label resolves to null", resolveTierMap(singleTierMap, "ragged-provider", "ultra") === null);
 
   assert("TIER_ORDER is most-to-least expensive", TIER_ORDER.join(",") === "default,medium,low");
+  const catalog = JSON.parse(await fs.readFile(new URL("../../cmd/install/model-tiers.json", import.meta.url), "utf8"));
+  deepStrictEqual(PROVIDER_TIER_FAMILY, catalog.families);
+  deepStrictEqual(PROVIDER_TIER_CONCRETE, catalog.models);
+  deepStrictEqual(CC_MODEL_ALIAS_TO_TIER, catalog.aliases);
+  deepStrictEqual(TIER_ORDER, catalog.order);
 
   // The curated Anthropic map has all three tiers populated today, so the
   // exported convenience wrappers resolve every tier directly (no fallback

@@ -19,7 +19,7 @@
 //     (inline bang-backtick and fenced triple-backtick-bang) over both body and frontmatter values.
 //   - Named-key allowlist: no spread/merge; prototype-pollution keys rejected.
 
-import { promises as fs, constants as fsConstants } from "node:fs";
+import { promises as fs, constants as fsConstants, readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import * as path from "node:path";
 import * as os from "node:os";
@@ -40,66 +40,13 @@ const DIRECTION_TO_CC = "to-claude-code";
 /** Provider prefix used on the opencode side. */
 const ANTHROPIC_PREFIX = "anthropic/";
 
-/**
- * Maps the three CC bare alias names to their current concrete opencode model ids.
- * Pinned at release time from models.dev; re-running the installer re-bakes
- * installed configs against a refreshed pin.
- * Content must stay byte-identical to aliasToConcreteModel in cmd/install/transform.go.
- */
-const ALIAS_TO_CONCRETE_MODEL = {
-  opus: "claude-opus-5-5",
-  sonnet: "claude-sonnet-5-5",
-  haiku: "claude-haiku-5-5",
-};
-
-// ---------------------------------------------------------------------------
-// Per-provider cost tiering (opt-in, additive — issue #424)
-// ---------------------------------------------------------------------------
-//
-// The model-less baseline above is the default for every opencode install.
-// When the operator opts into tiering for a provider, the transform instead
-// BAKES a concrete provider/model-id derived from each agent's CC source
-// tier. This is the JS half of a two-site invariant: PROVIDER_TIER_FAMILY
-// and PROVIDER_TIER_CONCRETE must stay byte-identical to providerTierFamily /
-// providerTierConcrete in cmd/install/transform.go (locked by a Go-side
-// structural parity test — see cmd/install/tier_test.go).
-
-/** CC agent source model: alias -> cost tier label (provider-agnostic). */
-const CC_MODEL_ALIAS_TO_TIER = {
-  opus: "default",
-  sonnet: "medium",
-  haiku: "low",
-};
-
-/** Cost ordering, most to least expensive — drives the ragged-tier fallback (AC-3). */
-const TIER_ORDER = ["default", "medium", "low"];
-
-/**
- * Curated, ragged provider -> tier -> model-family map. A provider entry may
- * omit a tier when its current generation does not expose one;
- * resolveFamilyForTier applies the nearest-cheaper-neighbor fallback.
- * Anthropic is the only launch provider (#424 scope).
- */
-const PROVIDER_TIER_FAMILY = {
-  anthropic: {
-    default: "claude-opus",
-    medium: "claude-sonnet",
-    low: "claude-haiku",
-  },
-};
-
-/**
- * Release-time pin: provider -> tier -> concrete model id. Used by the
- * installer to bake a model: line without a network call; re-running the
- * installer with a refreshed pin re-bakes it.
- */
-const PROVIDER_TIER_CONCRETE = {
-  anthropic: {
-    default: "claude-opus-5-5",
-    medium: "claude-sonnet-5-5",
-    low: "claude-haiku-5-5",
-  },
-};
+// Resolve from the tool's checkout even when migrating a different repository.
+const {
+  aliases: CC_MODEL_ALIAS_TO_TIER,
+  order: TIER_ORDER,
+  families: PROVIDER_TIER_FAMILY,
+  models: PROVIDER_TIER_CONCRETE,
+} = JSON.parse(readFileSync(new URL("../../cmd/install/model-tiers.json", import.meta.url), "utf8"));
 
 /**
  * Walks TIER_ORDER from tier downward (cheaper) until it finds a populated
@@ -673,8 +620,9 @@ function toProviderPrefixedModel(bare) {
     ? bare.slice(ANTHROPIC_PREFIX.length)
     : bare;
   // Resolve bare alias to concrete model id; pass concrete ids through unchanged.
-  if (Object.prototype.hasOwnProperty.call(ALIAS_TO_CONCRETE_MODEL, canonical)) {
-    return ANTHROPIC_PREFIX + ALIAS_TO_CONCRETE_MODEL[canonical];
+  if (Object.hasOwn(CC_MODEL_ALIAS_TO_TIER, canonical)) {
+    const model = PROVIDER_TIER_CONCRETE.anthropic[CC_MODEL_ALIAS_TO_TIER[canonical]];
+    if (model) return ANTHROPIC_PREFIX + model;
   }
   return ANTHROPIC_PREFIX + canonical;
 }
@@ -1131,9 +1079,8 @@ function transformToOpencode(filePath, content, repoRoot) {
     // model: intentionally NOT emitted. opencode agents are model-less so the whole
     // harness follows the operator's runtime /model pick on ANY provider (primary
     // inherits the global model; subagents inherit the invoking primary). Avoids
-    // provider lock-in and ProviderModelNotFoundError. Per-provider tiering is a
-    // future additive step (docs/opencode-model-config.md); toProviderPrefixedModel
-    // is retained for it and for the reverse (opencode→CC) direction.
+    // provider lock-in and ProviderModelNotFoundError. The opt-in tiered
+    // transform adds the selected model after this step.
     const permission = projectedAgentPermission(path.basename(filePath, ".md"), fm);
     if (permission !== undefined) projected["permission"] = permission;
     projected["mode"] = "subagent";

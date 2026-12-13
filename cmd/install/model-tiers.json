@@ -1,0 +1,18 @@
+{
+  "aliases": { "opus": "default", "sonnet": "medium", "haiku": "low" },
+  "order": ["default", "medium", "low"],
+  "families": {
+    "anthropic": {
+      "default": "claude-opus",
+      "medium": "claude-sonnet",
+      "low": "claude-haiku"
+    }
+  },
+  "models": {
+    "anthropic": {
+      "default": "claude-opus-5-5",
+      "medium": "claude-sonnet-5-5",
+      "low": "claude-haiku-5-5"
+    }
+  }
+}

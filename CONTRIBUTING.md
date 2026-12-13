@@ -133,6 +133,9 @@ bash tests/run-all.sh
 This runs the repository's structure and frontmatter suites. CI runs the same
 command on every PR. See [`docs/testing.md`](./docs/testing.md) for the suite registry.
 
+Before simplifying a workflow, check the [behavior baseline](./docs/benchmarks/behavior-baseline.md).
+Update its affected contracts and tests together when behavior changes.
+
 Before publishing a committed candidate, run the same release check as CI:
 
 ```bash

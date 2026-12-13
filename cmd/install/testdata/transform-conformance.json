@@ -540,6 +540,27 @@
     "note": "#424 AC-9: haiku -> low -> anthropic/claude-haiku-5-5."
   },
   {
+    "name": "tiered_missing_model_keeps_agent_model_less",
+    "surface": "agent",
+    "tierProvider": "anthropic",
+    "input": "---\nname: architect\ntools: Read\n---\nBody.\n",
+    "expectedOutput": "---\nname: architect\nmode: subagent\nth-origin: opencode\n---\nBody.\n"
+  },
+  {
+    "name": "tiered_prefixed_alias_resolves_once",
+    "surface": "agent",
+    "tierProvider": "anthropic",
+    "input": "---\nname: architect\nmodel: anthropic/opus\ntools: Read\n---\nBody.\n",
+    "expectedOutput": "---\nname: architect\nmodel: anthropic/claude-opus-5-5\nmode: subagent\nth-origin: opencode\n---\nBody.\n"
+  },
+  {
+    "name": "tiered_unknown_alias_does_not_guess_a_tier",
+    "surface": "agent",
+    "tierProvider": "anthropic",
+    "input": "---\nname: architect\nmodel: unlisted-alias\ntools: Read\n---\nBody.\n",
+    "expectedOutput": "---\nname: architect\nmode: subagent\nth-origin: opencode\n---\nBody.\n"
+  },
+  {
     "name": "tiered_already_concrete_model_falls_back_to_model_less",
     "surface": "agent",
     "tierProvider": "anthropic",
