@@ -9,15 +9,12 @@ package main
 //  AC-7 [automated]: resolveActiveTierProvider precedence — flag > persisted
 //                    config > absent (model-less baseline); unknown provider
 //                    fails closed.
-//  AC-8 [automated]: cross-surface structural parity — the curated map and
-//                    its concrete-id pin are byte-identical across
-//                    cmd/install/transform.go and
-//                    tools/harness-migrate/migrate.mjs.
+//  AC-8 [automated]: Go and Node consume one catalog and exercise the
+//                    same independent transformation fixtures.
 
 import (
 	"os"
-	"path/filepath"
-	"regexp"
+	"slices"
 	"testing"
 )
 
@@ -284,124 +281,34 @@ func TestResolveFamilyForTier_UnknownProviderFailsClosed(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// AC-8: cross-surface structural parity
-// ---------------------------------------------------------------------------
-
-// TestProviderTierMaps_CrossSurfaceParity_AC8 asserts that providerTierFamily
-// and providerTierConcrete (the Go source of truth) are byte-identical in
-// VALUE to the PROVIDER_TIER_FAMILY / PROVIDER_TIER_CONCRETE maps declared in
-// tools/harness-migrate/migrate.mjs.
-//
-// This is the multi-site invariant lock (docs/opencode-model-config.md
-// § Per-provider cost tiering): a drift at either of the two sites reds this
-// test and names exactly which site and which (provider, tier) drifted.
-func TestProviderTierMaps_CrossSurfaceParity_AC8(t *testing.T) {
-	repoRoot := repoRootForTierTest(t)
-
-	migratePath := filepath.Join(repoRoot, "tools", "harness-migrate", "migrate.mjs")
-
-	migrateSrc := mustReadFile(t, migratePath)
-
-	jsFamily := extractJSProviderTierMap(t, migrateSrc, "PROVIDER_TIER_FAMILY")
-	jsConcrete := extractJSProviderTierMap(t, migrateSrc, "PROVIDER_TIER_CONCRETE")
-
-	assertSameProviderKeys(t, "PROVIDER_TIER_FAMILY", "migrate.mjs", providerTierFamily, jsFamily)
-	assertSameProviderKeys(t, "PROVIDER_TIER_CONCRETE", "migrate.mjs", providerTierConcrete, jsConcrete)
-
-	for provider, goTiers := range providerTierFamily {
-		compareProviderTierMap(t, "PROVIDER_TIER_FAMILY", "migrate.mjs", provider, goTiers, jsFamily[provider])
-	}
-
-	for provider, goTiers := range providerTierConcrete {
-		compareProviderTierMap(t, "PROVIDER_TIER_CONCRETE", "migrate.mjs", provider, goTiers, jsConcrete[provider])
-	}
-}
-
-// assertSameProviderKeys compares the outer provider key sets. The per-provider
-// comparisons below key off the Go maps, so a provider declared only at the
-// other site is never visited by them — without this check the two surfaces can
-// drift by a whole provider while the test stays green.
-func assertSameProviderKeys(t *testing.T, mapName, site string, want, got map[string]map[string]string) {
-	t.Helper()
-	for provider := range got {
-		if _, ok := want[provider]; !ok {
-			t.Errorf("%s: %s declares provider %q that Go's curated map does not have", mapName, site, provider)
+func TestProviderTierMaps_Catalog_AC8(t *testing.T) {
+	for alias, want := range map[string]string{
+		"opus":           "anthropic/claude-opus-5-5",
+		"anthropic/opus": "anthropic/claude-opus-5-5",
+		"custom":         "anthropic/custom",
+	} {
+		if got := toProviderPrefixedModel(alias); got != want {
+			t.Errorf("prefix %q: got %q, want %q", alias, got, want)
 		}
 	}
-	for provider := range want {
-		if _, ok := got[provider]; !ok {
-			t.Errorf("%s: %s has no entry for provider %q (present in Go's curated map)", mapName, site, provider)
+	if !slices.Equal(tierOrder, []string{"default", "medium", "low"}) {
+		t.Fatalf("unexpected tier order: %v", tierOrder)
+	}
+	assertTierMapEquals(t, "aliases", ccModelAliasToTier, map[string]string{
+		"opus": "default", "sonnet": "medium", "haiku": "low",
+	})
+	if len(providerTierFamily) == 0 || len(providerTierFamily) != len(providerTierConcrete) {
+		t.Fatal("expected matching provider sets")
+	}
+	for provider, families := range providerTierFamily {
+		models := providerTierConcrete[provider]
+		if len(families) == 0 || len(families) != len(models) {
+			t.Errorf("inconsistent tier sets for %s", provider)
+		}
+		for tier, family := range families {
+			if !slices.Contains(tierOrder, tier) || family == "" || models[tier] == "" {
+				t.Errorf("invalid or missing mapping for %s/%s", provider, tier)
+			}
 		}
 	}
-}
-
-func compareProviderTierMap(t *testing.T, mapName, site, provider string, want, got map[string]string) {
-	t.Helper()
-	if got == nil {
-		t.Errorf("%s: %s has no entry for provider %q (present in Go providerTierFamily/providerTierConcrete)", mapName, site, provider)
-		return
-	}
-	for tier, wantVal := range want {
-		if gotVal := got[tier]; gotVal != wantVal {
-			t.Errorf("%s drift at site=%s provider=%q tier=%q: Go=%q %s=%q", mapName, site, provider, tier, wantVal, site, gotVal)
-		}
-	}
-	for tier := range got {
-		if _, ok := want[tier]; !ok {
-			t.Errorf("%s: %s declares tier %q for provider %q that Go's curated map does not have", mapName, site, tier, provider)
-		}
-	}
-}
-
-// extractJSProviderTierMap parses a `const VARNAME = { provider: { tier: "value", ... }, ... };`
-// declaration out of migrate.mjs (unquoted JS object keys).
-func extractJSProviderTierMap(t *testing.T, src, varName string) map[string]map[string]string {
-	t.Helper()
-	outer := regexp.MustCompile(`(?s)const\s+` + regexp.QuoteMeta(varName) + `\s*=\s*\{(.*?)\n\};`)
-	m := outer.FindStringSubmatch(src)
-	if m == nil {
-		t.Fatalf("migrate.mjs: %s declaration not found (format drift?)", varName)
-	}
-	return parseProviderTierBlocks(m[1], `(\w+)\s*:\s*\{([^}]*)\}`, `(\w+)\s*:\s*"([^"]+)"`)
-}
-
-// parseProviderTierBlocks finds provider sub-blocks within body using
-// providerPattern, then finds tier:value pairs within each sub-block using
-// tierPattern. Both patterns must each have exactly two capture groups.
-func parseProviderTierBlocks(body, providerPattern, tierPattern string) map[string]map[string]string {
-	providerRE := regexp.MustCompile(providerPattern)
-	tierRE := regexp.MustCompile(tierPattern)
-
-	result := map[string]map[string]string{}
-	for _, pm := range providerRE.FindAllStringSubmatch(body, -1) {
-		provider := pm[1]
-		tiers := map[string]string{}
-		for _, tm := range tierRE.FindAllStringSubmatch(pm[2], -1) {
-			tiers[tm[1]] = tm[2]
-		}
-		result[provider] = tiers
-	}
-	return result
-}
-
-func mustReadFile(t *testing.T, path string) string {
-	t.Helper()
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("read %s: %v", path, err)
-	}
-	return string(data)
-}
-
-// repoRootForTierTest resolves the repository root from this test file's own
-// location (cmd/install/tier_test.go is two directories below the root).
-func repoRootForTierTest(t *testing.T) string {
-	t.Helper()
-	dir := sourceDir(t)
-	root := filepath.Clean(filepath.Join(dir, "..", ".."))
-	if _, err := os.Stat(filepath.Join(root, "go.mod")); err != nil {
-		t.Fatalf("repoRootForTierTest: %s does not look like the repo root (no go.mod): %v", root, err)
-	}
-	return root
 }

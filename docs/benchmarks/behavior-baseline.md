@@ -99,15 +99,14 @@ atomic promotion and recovery. Exercise `test_review_context.py`,
 `test_regression_evidence.mjs` under `tests/`. Similar names for risk
 categories do not establish equivalent inputs or review scope.
 
-## Model tables as the first simplification candidate
+## Model tier contracts
 
-The [Go installer](../../cmd/install/transform.go) and
-[Node migration library](../../tools/harness-migrate/migrate.mjs) each
-declare model aliases, tier order, provider families and release pins.
-A shared rule change currently requires checking two implementation sites.
-The [parity test](../../cmd/install/tier_test.go) reads JavaScript source
-to compare the provider maps. Retain independent expected values if that
-representation changes.
+The [Go installer](../../cmd/install/transform.go) embeds the
+[model catalog](../../cmd/install/model-tiers.json) that the
+[Node migration library](../../tools/harness-migrate/migrate.mjs) reads
+relative to its own module. The catalog holds model aliases, tier order,
+provider families and release pins. Keep the expected outcomes in tests
+independent of this data.
 
 - The Go installer gives configured worker profiles precedence. Otherwise,
   an explicit tier flag overrides stored settings. An explicitly empty flag
@@ -130,10 +129,10 @@ node tools/harness-migrate/test_harness_migrate.mjs
 go test ./cmd/install -count=1 -run 'TestTransformConformance|TestProviderTierMaps|TestResolveTierMap|TestResolveActiveTierProvider'
 ```
 
-A pilot can share the data if one manual edit updates both consumers,
-the Go binary still runs without a checkout and Node still runs without Go.
-Keep the fixture independent of the proposed data file. Reject a design that
-requires a new user setup step or changes any of these outcomes.
+When changing a pin, verify that one catalog edit reaches both consumers.
+Build and run the installer outside the checkout. Exercise the Node tool
+from another working directory without invoking Go. Update independent
+expectations only for intentional changes.
 
 ## Boundaries across clients
 

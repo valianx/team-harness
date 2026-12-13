@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	_ "embed"
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -19,67 +21,32 @@ var pollutionKeys = map[string]bool{
 // anthropicPrefix is the provider prefix prepended to bare model names.
 const anthropicPrefix = "anthropic/"
 
-// aliasToConcreteModel maps the three CC bare alias names to their current
-// concrete opencode model ids. Pinned at release time from models.dev;
-// re-running the installer re-bakes installed configs against a refreshed pin.
-// Map content must stay byte-identical to ALIAS_TO_CONCRETE_MODEL in migrate.mjs.
-var aliasToConcreteModel = map[string]string{
-	"opus":   "claude-opus-5-5",
-	"sonnet": "claude-sonnet-5-5",
-	"haiku":  "claude-haiku-5-5",
+//go:embed model-tiers.json
+var tierData []byte
+
+// Both consumers use the same catalog. The installer needs no checkout.
+type tierCatalog struct {
+	Aliases  map[string]string
+	Order    []string
+	Families map[string]map[string]string
+	Models   map[string]map[string]string
 }
 
-// ---------------------------------------------------------------------------
-// Per-provider cost tiering (opt-in, additive — issue #424)
-// ---------------------------------------------------------------------------
-//
-// The model-less baseline above is the default for every opencode install.
-// When the operator opts into tiering for a provider (--opencode-tier /
-// opencode.cost_tier_provider), the transform instead BAKES a concrete
-// provider/model-id derived from each agent's CC source tier. This section is
-// the Go half of a two-site invariant: providerTierFamily and
-// providerTierConcrete must stay byte-identical to PROVIDER_TIER_FAMILY /
-// PROVIDER_TIER_CONCRETE in tools/harness-migrate/migrate.mjs (locked by a
-// structural parity test — see tier_test.go).
-
-// ccModelAliasToTier maps a CC agent's source model: alias to its cost tier
-// label. The tier label set (default/medium/low) is provider-agnostic; a
-// provider's curated family map below resolves a tier label to a concrete
-// model family.
-var ccModelAliasToTier = map[string]string{
-	"opus":   "default",
-	"sonnet": "medium",
-	"haiku":  "low",
+func loadTierCatalog() tierCatalog {
+	var catalog tierCatalog
+	if err := json.Unmarshal(tierData, &catalog); err != nil {
+		panic(err)
+	}
+	return catalog
 }
 
-// tierOrder is the cost ordering from most to least expensive. Used by the
-// ragged-tier fallback (AC-3): a provider generation that does not expose a
-// given tier resolves to the nearest CHEAPER neighbor, never a previous
-// generation's more expensive tier.
-var tierOrder = []string{"default", "medium", "low"}
-
-// providerTierFamily is the curated, ragged provider→tier→model-family map.
-// A provider entry may omit a tier when its current generation does not
-// expose one; resolveFamilyForTier applies the nearest-cheaper-neighbor
-// fallback. Anthropic is the only launch provider (#424 scope).
-var providerTierFamily = map[string]map[string]string{
-	"anthropic": {
-		"default": "claude-opus",
-		"medium":  "claude-sonnet",
-		"low":     "claude-haiku",
-	},
-}
-
-// providerTierConcrete is the release-time pin: provider→tier→concrete model
-// id. Used by the installer to bake a model: line without a network call;
-// re-running the installer with a refreshed pin re-bakes it.
-var providerTierConcrete = map[string]map[string]string{
-	"anthropic": {
-		"default": "claude-opus-5-5",
-		"medium":  "claude-sonnet-5-5",
-		"low":     "claude-haiku-5-5",
-	},
-}
+var (
+	tiers                = loadTierCatalog()
+	providerTierFamily   = tiers.Families
+	providerTierConcrete = tiers.Models
+	tierOrder            = tiers.Order
+	ccModelAliasToTier   = tiers.Aliases
+)
 
 // resolveFamilyForTier resolves the model family for (provider, tier),
 // applying the nearest-cheaper-neighbor fallback when the provider's curated
@@ -215,8 +182,7 @@ func transformToOpencode(src []byte, kind string) ([]byte, error) {
 		// whole harness follows the operator's runtime /model pick on ANY provider
 		// (primary inherits the global model; subagents inherit the invoking primary).
 		// This avoids provider lock-in and ProviderModelNotFoundError from baked ids.
-		// Per-provider cost tiering is a future additive step (see
-		// docs/opencode-model-config.md); toProviderPrefixedModel is retained for it.
+		// The opt-in tiered transform adds the selected model after this step.
 		name, _ := fm["name"].(string)
 		if permission, restricted := restrictedAgentPermission(name); restricted {
 			projected["permission"] = permission
@@ -363,8 +329,10 @@ func toProviderPrefixedModel(bare string) string {
 		canonical = bare[len(anthropicPrefix):]
 	}
 	// Resolve bare alias to concrete model id; pass concrete ids through unchanged.
-	if concrete, ok := aliasToConcreteModel[canonical]; ok {
-		return anthropicPrefix + concrete
+	if tier, ok := ccModelAliasToTier[canonical]; ok {
+		if concrete, found := providerTierConcrete["anthropic"][tier]; found {
+			return anthropicPrefix + concrete
+		}
 	}
 	return anthropicPrefix + canonical
 }

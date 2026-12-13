@@ -94,16 +94,14 @@ default (no opt-in) stays model-less, byte-identical to the v1 baseline.
 curated maps are keyed by provider, and the resolver takes a provider argument — so
 adding a provider later is a checked-in map edit, not a code change.
 
-1. **Curated provider→tier→family map (checked into the repo, two sites byte-identical).**
-   Per provider, each tier label (`default`/`medium`/`low`, mapping from CC
-   `opus`/`sonnet`/`haiku`) → a model family/base name. Ragged — only the tiers a
-   provider's current generation actually exposes. Missing tier → nearest cheaper
-   neighbor; worst case, one curated model serves every tier. The same map (and its
-   release-time concrete-id pin) is declared at two sites and locked by a structural
-   parity test so they cannot drift:
-   - Go installer: `cmd/install/transform.go` — `providerTierFamily` / `providerTierConcrete`
-   - JS contributor tool: `tools/harness-migrate/migrate.mjs` — `PROVIDER_TIER_FAMILY` / `PROVIDER_TIER_CONCRETE`
-   - Parity lock: `cmd/install/tier_test.go` (`TestProviderTierMaps_CrossSurfaceParity_AC8`)
+1. **Shared catalog.** The [tier catalog](../cmd/install/model-tiers.json)
+   maps Claude Code aliases to cost tiers and records each provider's
+   families and pinned model IDs. Its order runs from most to least
+   expensive. If a tier is missing, the resolver prefers the nearest
+   cheaper option and then tries a costlier one. Go embeds this file at
+   build time. Node reads it relative to the migration module. Update the
+   catalog once and check both implementations against the independent
+   [transform cases](../cmd/install/testdata/transform-conformance.json).
 2. **Install-time bake = release-time pin, no network.** `--opencode-tier <provider>`
    (installer flag) or the persisted config key `opencode.cost_tier_provider`
    (`~/.claude/.team-harness.json` / the opencode-side copy, merge-write-whole-document)
