@@ -63,11 +63,12 @@ Each scenario file has this structure:
 
 ```markdown
 ---
-name: eval
-name: {scenario name}
-mode: {operating mode to test — e.g., "design", "research", "audit"}
-difficulty: {easy|medium|hard}
-needs_scaffold: {true|false — default false. Set true when the agent reads filesystem}
+name: missing-csv-header
+mode: review
+difficulty: medium
+needs_scaffold: false
+---
+
 ## Input
 {The prompt/task to give the agent}
 

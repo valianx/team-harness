@@ -1,5 +1,7 @@
 ---
 name: tmux
+metadata:
+  team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 description: Orchestrate multiple explicitly requested opencode sessions in tmux with bounded scopes and recoverable names.
 ---
 

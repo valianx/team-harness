@@ -6,6 +6,9 @@ Use `tests/test_security_scan.py` as the repository wrapper when developing TH.
 Use `--root <asset-root>` for a specific installation. For OpenCode, target
 its configured root containing `skills` and `th-references/agents`. Scope the
 scan to Team Harness assets and leave native user settings out of its findings.
+OpenCode skills carry the `team-harness/config` metadata key. The scanner
+skips other packages and host hooks there. Pi skills live in
+`installer-assets/pi-skills/` under the package root.
 
 Checks cover shipped agent registration files, unsafe shell patterns in hooks,
 hook manifest command shapes and high-confidence secrets in distributed assets.

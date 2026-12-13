@@ -1,5 +1,7 @@
 ---
 name: setup
+metadata:
+  team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 description: Configure or reconcile the native Team Harness opencode installation, preferences, guides, skills, and commands.
 ---
 

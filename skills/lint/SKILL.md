@@ -20,7 +20,13 @@ client. Keep checks tied to observable breakage.
 - For `--changed`, limit qualitative review to modified skills and their affected
   references. Treat length and historical wording as editing considerations.
 
-Report concrete findings with path, impact, correction and unchecked scope.
-With `--fix`, repair identified files within the current repository or package
-workflow and rerun the relevant check. Preserve unrelated native configuration.
-Use the client's install or update workflow when the installed version is stale.
+For Claude Code projects using global command copies, compare project
+`.claude/commands/*.md` with the same names in `~/.claude/commands/`.
+Report missing and differing commands. With `--fix`, create the destination
+directory if needed, copy missing commands and update differing managed copies
+from the project. Leave unrelated files, links and ambiguous collisions untouched.
+Recheck the copies and list what changed. Leave all other findings for review.
+
+Without `--fix`, keep the entire check read-only. For plugin-managed skills,
+use the client's install or update workflow to resolve drift. Keep a single
+installation and preserve native settings.

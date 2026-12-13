@@ -55,7 +55,6 @@ def _resolve_asset_root() -> Path:
 
 REPO_ROOT = _resolve_asset_root()
 OPENCODE = (REPO_ROOT / "th-references/agents/_shared").is_dir()
-GUIDES = REPO_ROOT / ("th-references/agents" if OPENCODE else "references")
 HOOKS_DIR = REPO_ROOT / "hooks"
 PLUGIN_DIR = REPO_ROOT / ".claude-plugin"
 
@@ -338,13 +337,24 @@ def check_4_manifest_commands() -> int:
 # Check 5 — no concrete secrets in shipped assets
 # ---------------------------------------------------------------------------
 
-# Directories to scan for secrets.
-SECRET_SCAN_ROOTS = [
-    GUIDES,
-    REPO_ROOT / "skills",
-    HOOKS_DIR,
-    PLUGIN_DIR,
-]
+def secret_scan_roots(root: Path, opencode: bool):
+    if not opencode:
+        return [root / name for name in (
+            "references", "skills", "installer-assets/pi-skills", "hooks", ".claude-plugin"
+        )]
+
+    # OpenCode shares its skills directory with other packages.
+    roots = [root / "th-references/agents", root / "th-references/docs"]
+    for entry in (root / "skills").glob("*/SKILL.md"):
+        if not entry.is_file() or entry.is_symlink() or entry.parent.is_symlink():
+            continue
+        try:
+            header, end, _ = read(entry).partition("\n---\n")
+        except OSError:
+            continue
+        if end and header.startswith("---\n") and re.search(r"(?m)^  team-harness/config: ", header):
+            roots.append(entry.parent)
+    return roots
 
 # Directory-name segments that are skipped wholesale (dependency caches,
 # virtualenvs, compiled artefacts that may legitimately contain pattern bytes).
@@ -387,11 +397,11 @@ def check_5_secrets() -> int:
     before = len(findings)
     files_scanned = 0
 
-    for root in SECRET_SCAN_ROOTS:
-        if not root.exists():
+    for root in secret_scan_roots(REPO_ROOT, OPENCODE):
+        if root.is_symlink() or not root.exists():
             continue
         for path in sorted(root.rglob("*")):
-            if not path.is_file():
+            if path.is_symlink() or not path.is_file():
                 continue
             if _is_allowlisted(path):
                 continue
@@ -547,13 +557,14 @@ def main() -> None:
     check_0_package()
     print()
 
-    print("--- Check 3: hooks/*.sh free of injection anti-patterns ---")
-    check_3_hook_injection()
-    print()
+    if not OPENCODE:
+        print("--- Check 3: hooks/*.sh free of injection anti-patterns ---")
+        check_3_hook_injection()
+        print()
 
-    print("--- Check 4: hook manifests use canonical command form (WARN only) ---")
-    check_4_manifest_commands()
-    print()
+        print("--- Check 4: hook manifests use canonical command form (WARN only) ---")
+        check_4_manifest_commands()
+        print()
 
     print("--- Check 5: no concrete secrets in shipped assets ---")
     check_5_secrets()

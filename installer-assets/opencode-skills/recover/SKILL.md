@@ -1,5 +1,7 @@
 ---
 name: recover
+metadata:
+  team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 description: Resume retained work from its actual plan, tasks and evidence.
 ---
 
