@@ -7,6 +7,8 @@ import (
 	"strings"
 )
 
+const bannerTagline = "Shared skills for your coding assistant"
+
 // ansiSupported returns true when the terminal is likely to render ANSI colour
 // escape sequences correctly.
 //
@@ -110,7 +112,7 @@ func colorBannerLines() []string {
 			out[i] = ansiOrange + l + ansiReset
 		case isOrbitalLine(l):
 			out[i] = colorOrbitalLine(l)
-		case strings.Contains(l, "hub + peer-to-peer"):
+		case strings.Contains(l, bannerTagline):
 			out[i] = ansiGrey244 + l + ansiReset
 		case strings.Contains(l, "github.com/valianx"):
 			out[i] = ansiGrey240 + l + ansiReset
@@ -157,7 +159,7 @@ func colorOrbitalLine(l string) string {
 //
 // Layout zones:
 //  1. Blank top padding
-//  2. Orbital decoration (4 lines) — hub + peer-to-peer agent motif
+//  2. Orbital decoration (4 lines) — orbital motif
 //  3. Block-letter "TEAM" (6 lines) — ANSI Shadow font
 //  4. Block-letter "HARNESS" (6 lines) — ANSI Shadow font
 //  5. Tagline (1 line)
@@ -199,7 +201,7 @@ func bigBannerLines() []string {
 		"██║  ██║██║  ██║██║  ██║██║ ╚████║███████╗███████║███████║",
 		"╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═══╝╚══════╝╚══════╝╚══════╝",
 		// 5. Tagline
-		"  hub + peer-to-peer agents, orchestrated for Claude Code",
+		"  " + bannerTagline,
 		// 6. Version line
 		"  v" + version + "  ·  github.com/valianx/team-harness",
 		// 7. Bottom padding
@@ -230,7 +232,7 @@ func plainBannerLines() []string {
 		"  ##  ##  ##   ## ##  ##  ##  #### ##      ##      ##",
 		"  ##  ##  ##   ## ##   ## ##   ### ######  ######  ######",
 		"",
-		"  hub + peer-to-peer agents, orchestrated for Claude Code",
+		"  " + bannerTagline,
 		"  v" + version + "  ·  github.com/valianx/team-harness",
 		"",
 	}

@@ -57,13 +57,13 @@ func TestBigBannerLines_ContainsHARNESSWordmark(t *testing.T) {
 func TestBigBannerLines_ContainsTagline(t *testing.T) {
 	found := false
 	for _, l := range bigBannerLines() {
-		if strings.Contains(l, "hub + peer-to-peer") {
+		if strings.Contains(l, bannerTagline) {
 			found = true
 			break
 		}
 	}
 	if !found {
-		t.Error("expected bigBannerLines to contain tagline 'hub + peer-to-peer'")
+		t.Error("expected bigBannerLines to contain the shared tagline")
 	}
 }
 
@@ -137,13 +137,13 @@ func TestPlainBannerLines_ContainsWordmark(t *testing.T) {
 func TestPlainBannerLines_ContainsTagline(t *testing.T) {
 	found := false
 	for _, l := range plainBannerLines() {
-		if strings.Contains(l, "hub + peer-to-peer") {
+		if strings.Contains(l, bannerTagline) {
 			found = true
 			break
 		}
 	}
 	if !found {
-		t.Error("expected plainBannerLines to contain tagline 'hub + peer-to-peer'")
+		t.Error("expected plainBannerLines to contain the shared tagline")
 	}
 }
 
@@ -204,9 +204,9 @@ func TestPrintWelcomeBanner_ProducesOutput(t *testing.T) {
 		t.Error("expected printWelcomeBanner to write output, got empty buffer")
 	}
 	// In test runner, stdin is non-interactive so the plain banner fires.
-	// The plain banner contains "hub + peer-to-peer".
-	if !strings.Contains(buf.String(), "hub + peer-to-peer") {
-		t.Error("expected output to contain tagline 'hub + peer-to-peer'")
+	// The plain banner contains bannerTagline.
+	if !strings.Contains(buf.String(), bannerTagline) {
+		t.Error("expected output to contain the shared tagline")
 	}
 }
 
