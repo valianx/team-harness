@@ -1,6 +1,6 @@
 ---
 name: plan
-description: "Break a broad scope into parallel tasks with dispatch labels."
+description: "Break a scope into sequenced tasks from an issue or description, with optional authorized execution."
 metadata:
   team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
   opencode/autoinvoke: "false"

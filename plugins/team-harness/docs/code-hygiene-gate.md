@@ -22,7 +22,7 @@ re-verified it. This gate closes that loop with two complementary layers:
   violations a mechanical scan cannot catch: over-cap functions without a documented exception,
   WHAT-restating comments, dead code, magic numbers.
 
-The versioned pattern implementation lives only in `skills/pipeline/scripts/code-hygiene.mjs`;
+The versioned pattern implementation lives only in `skills/validate/scripts/code-hygiene.mjs`;
 this document owns its meaning and lifecycle rather than copying its regular expressions.
 
 ---
@@ -55,7 +55,7 @@ issue-ID narration, session-context phrasing, and plan-artifact identifier tags 
 
 ### 3.1 Deterministic helper
 
-Main resolves `code-hygiene.mjs` from the verified workspace helper bundle and invokes it once
+When selected, Main resolves `code-hygiene.mjs` from the installed validation skill and invokes it
 with five exact flag/value pairs: `--repo`, `--workspace`, `--base`, `--candidate`, and
 `--output`. `--base` is `verification_base_ref`; `--candidate` is the clean current HEAD; and
 `--output` is an authorized absolute evidence coordinate below the workspace.
@@ -70,35 +70,11 @@ exits nonzero; exit zero without the receipt and hash-matched result is never ev
 
 ---
 
-## 4. Layer 1 — Phase 2.6 Code-Hygiene Scan (deterministic)
+## 4. Applying the scan
 
-**Owner:** Main — not a subagent dispatch. The helper and its result schema are the only
-mechanical implementation; coordinator prose never reconstructs the scan.
-
-**When:** between Phase 2.5 (Constraint Reconciliation) and Phase 2.7 (Test Authoring), for
-every `type` (`feature`/`fix`/`refactor`/`enhancement`/`hotfix`) — no skip condition beyond the
-existing operator-declared fast-path mechanisms.
-
-**Verdict handling:**
-
-| Result | Action |
-|---|---|
-| Receipt/result pass | Record `stage2.hygiene`, `verdict: pass`, its result path/SHA, then continue. |
-| `WORK_NARRATION_DETECTED` | Record the fail evidence and add one localized correction finding from its bounded locations. |
-| Any other fail, missing receipt, or hash mismatch | Block Freeze as infrastructure/contract failure; never reinterpret it as clean. |
-
-**Correction-round budget:** a hygiene violation consumes one implementation/validation
-correction round in the existing max-3 cap and returns through implementation → Freeze →
-validation. It does not edit the plan, dispatch `architect`, increment the counter for a
-plan repair, or create an `iteration.start` for an operator decision; see
-`agents/ref-pipeline.md`.
-
-**`workspaces/` exclusion is structural, not filtered.** The workspaces directory is git-ignored
-(local mode) or lives outside the repository entirely (obsidian mode) — it never appears in
-`git diff` output, so no explicit pathspec exclusion is needed for it. The prose-extension
-exclusion in § 2 covers committed `.md` files under `docs/`/`agents/`/`skills/`.
-
----
+Use the candidate and base that bound the change. Inspect each finding in its
+actual code context. Check unaffected evidence once and repeat the scan after
+a correction to the candidate.
 
 ## 5. Layer 2 — `qa` Code Hygiene audit (judgment)
 
@@ -131,64 +107,7 @@ the same `Blast radius: localized {file:line}` or `structural` declaration.
 
 ---
 
-## 6. Byte-consistency requirement (AC-5)
+## References
 
-The Layer-2 cap-exception gate wording is **"explained or under cap"** — this exact phrase must
-appear both in `agents/implementer.md § Reviewability self-check` (the producer of
-`02-implementation.md § Reviewability Exceptions`) and in `agents/qa.md § Code Hygiene` (the
-consumer that decides whether an over-cap function is a finding). A drift between the two
-wordings is a defect — both sides must be edited together; nothing pins them.
-
----
-
-## 7. Site enumeration
-
-Every execution path that dispatches or gates this contract, as a separate site class. A
-consumer of a field enumerated without its producer (or vice versa) is a
-false-green gate by construction — see `docs/knowledge.md` node
-`multi-site-contract-all-execution-paths-must-match`.
-
-| Invariant | Site class | File | Anchor / field |
-|---|---|---|---|
-| Layer 1 scan — primary dispatch path | scan-site A1 | `agents/ref-pipeline.md` | `## Phase 2.6 — Code-Hygiene Scan` |
-| Layer 1 scan — takeover/inline path | scan-site A2 | `docs/subagent-orchestration.md` | Takeover Pipeline Manifest (inviolable gates list) |
-| Layer 1 scan — special-flow pointers | scan-site A3 | `agents/ref-special-flows.md` | Bug-fix Flow / Milestone-Build Flow (pointer only — never replicates the command) |
-| Comment-producer contract — implementer | contract-site D1 | `agents/implementer.md` | `§ Comments` |
-| Comment-producer contract — tester | contract-site D2 | `agents/tester.md` | `§ Comments` |
-| Observability | event | `agents/ref-pipeline.md` (event enum) + `docs/observability.md` | `stage2.hygiene` |
-
-**Rule for any future edit to this contract:** touching one row of this table without touching
-every other row in the same change is the failure mode this gate exists to prevent in the
-implementer's OWN output — do not reproduce it in the gate's own maintenance.
-
----
-
-## 8. Anti-residue discipline
-
-This gate's own artifacts — this file, `agents/ref-pipeline.md`, and the structural test suite —
-must not embed the forbidden literals (`workspaces/` paths, `Phase N`/`Step N` tokens, `issue
-#N` narration) as a contiguous string inside a **source-code comment**, or the gate would flag
-its own authoring diff (a self-inflicted false-positive that would also mask real violations by
-training reviewers to expect noise from this file).
-
-Two structural properties make this safe by construction:
-
-1. **This file is prose (`.md`).** Per § 2, prose-extension files are excluded from the Layer-1
-   scan entirely; the executable pattern set lives only in the helper source.
-2. **A test file is source code, not prose.** Any "bad-example"
-   string the structural suite uses to validate the pattern set MUST be built via string
-   concatenation (e.g. `"work" + "spaces/" + "foo.ts:12"`) rather than committed as a contiguous
-   literal — and, more importantly, MUST NEVER appear inside a committed `#` Python comment. A
-   concatenated string used as a plain code value (test data passed to a function call) is not a
-   comment and is out of scope for the scan regardless; the concatenation habit is defense in
-   depth, not the load-bearing control — the load-bearing control is "no forbidden literal inside
-   a `#` comment."
-
----
-
-## 9. Cross-reference
-
-See `docs/code-comments.md` for the authoring-side contract (when a comment is warranted, what
-never appears in one) that this gate enforces. No structural suite in `tests/` currently pins
-§ 7's site-enumeration table, and `docs/testing.md` has no hygiene-suite entry; table
-consistency is presently a manual-review discipline, not a mechanically-checked one.
+Use the [comment guide](code-comments.md) for judgment and the maintained
+`test_code_hygiene.mjs` suite for executable coverage.

@@ -1,27 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { cp, mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { basename, join, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { generate, render } from "./generate.mjs";
-import { sharedPipelineScripts, syncSharedPipelineAssets } from "./sync-skills.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
-// The roster is imported rather than restated: a second copy is how a fixture starts
-// passing against a list the shipped code no longer has.
-const pipelineScripts = sharedPipelineScripts;
-
-async function makePipelineFixture() {
-  const fixture = await mkdtemp(join(tmpdir(), "codex-pipeline-sync-"));
-  await mkdir(join(fixture, "skills/pipeline/scripts"), { recursive: true });
-  for (const name of pipelineScripts) {
-    await writeFile(join(fixture, "skills/pipeline/scripts", name), `source:${name}\n`);
-  }
-  await writeFile(join(fixture, "skills/pipeline/openspec-policy.json"), '{"fixture":true}\n');
-  return fixture;
-}
-
 async function makeFixture() {
   const fixture = await mkdtemp(join(tmpdir(), "codex-runtime-"));
   await mkdir(join(fixture, "runtime/schema"), { recursive: true });
@@ -72,11 +57,12 @@ async function withMutedStderr(action) {
 
 const first = await render();
 const second = await render();
-assert.equal(first.files.size, 42);
+const roleCount = (await readRegistry(root)).agents.length;
+assert.equal(first.files.size, roleCount * 2 + 2);
 assert.deepEqual([...first.files], [...second.files], "identical inputs must render identical bytes");
 
 const agentOutputs = [...first.files].filter(([path]) => path.includes(`${sep}${join(".codex", "agents")}${sep}`));
-assert.equal(agentOutputs.length, 20);
+assert.equal(agentOutputs.length, roleCount);
 for (const [path, content] of agentOutputs) {
   assert.match(content, /^name = /m);
   assert.match(content, /^description = /m);
@@ -89,7 +75,7 @@ for (const [path, content] of agentOutputs) {
 
 const packagedAgentOutputs = [...first.files].filter(([path]) =>
   path.includes(`${sep}${join("plugins", "team-harness", "skills", "setup", "assets", "agents")}${sep}`));
-assert.equal(packagedAgentOutputs.length, 20);
+assert.equal(packagedAgentOutputs.length, roleCount);
 for (const [path, content] of agentOutputs) {
   const name = basename(path);
   assert.equal(
@@ -173,37 +159,8 @@ assert.match(cleaner, /^model = "gpt-6\.2-sol"$/m);
 assert.match(cleaner, /^model_reasoning_effort = "max"$/m);
 assert.match(cleaner, /^sandbox_mode = "workspace-write"$/m);
 
-const pipelineRoleMap = {
-  "pipeline-architect": "architect",
-  "pipeline-implementer": "implementer",
-  "pipeline-tester": "tester",
-  "pipeline-cleaner": "cleaner",
-  "pipeline-qa": "qa",
-  "pipeline-security": "security",
-  "pipeline-delivery": "delivery",
-};
-for (const [name, role] of Object.entries(pipelineRoleMap)) {
-  const content = first.files.get(join(root, `.codex/agents/${name}.toml`));
-  assert.match(content, /^model = "gpt-6\.2-sol"$/m, `${name} must use Sol independently of Main`);
-  const base = first.files.get(join(root, `.codex/agents/${role}.toml`));
-  assert.equal(content.match(/^model_reasoning_effort = .+$/m)?.[0], base.match(/^model_reasoning_effort = .+$/m)?.[0]);
-  assert.match(content, new RegExp(`^name = "${name}"$`, "m"));
-  assert.match(content, new RegExp(`^# Instruction source: runtime/codex/instructions/${role}\\.md$`, "m"));
-  assert.match(content, new RegExp(`^# Semantic source: agents/${role}\\.md`, "m"));
-}
-for (const script of ["bounded-command.mjs", "cli-entrypoint.mjs", "code-hygiene.mjs", "control-plane.mjs", "control-plane-specialist.mjs", "workspace-identity.mjs", "herdr-message.mjs"]) {
-  const source = await readFile(join(root, "skills/pipeline/scripts", script), "utf8");
-  const projected = await readFile(join(root, "plugins/team-harness/skills/pipeline/scripts", script), "utf8");
-  assert.equal(projected, source, `${script} generated projection is stale`);
-}
-const boundedCommandScript = await readFile(join(root, "skills/pipeline/scripts/bounded-command.mjs"), "utf8");
-const codeHygieneScript = await readFile(join(root, "skills/pipeline/scripts/code-hygiene.mjs"), "utf8");
-for (const marker of ["boundedCommandProcessStatus", "result.outcome === \"completed\"", "result.exit_code === 0"]) {
-  assert.ok(boundedCommandScript.includes(marker), `bounded-command process-status guard misses ${marker}`);
-}
-for (const marker of ["CODE_HYGIENE_PATTERN_VERSION", "team_harness_code_hygiene_receipt", "WORK_NARRATION_DETECTED", "diff_sha256"]) {
-  assert.ok(codeHygieneScript.includes(marker), `code-hygiene helper misses ${marker}`);
-}
+assert.ok(![...first.files.keys()].some(file => /^pipeline-.*\.toml$/.test(basename(file))),
+  "retired pipeline roles must not appear in generated role catalogs");
 const herdrReference = await readFile(join(root, "plugins/team-harness/agents/_shared/herdr-agent-messaging.md"), "utf8");
 assert.equal(herdrReference, await readFile(join(root, "agents/_shared/herdr-agent-messaging.md"), "utf8"),
   "HerdR reference projection is stale");
@@ -255,9 +212,6 @@ try {
 await expectRegistryFailure(registry => {
   registry.agents[0].name = "Bad_Name";
 }, /invalid name/);
-await expectRegistryFailure(registry => {
-  registry.agents.find(agent => agent.name === "pipeline-architect").model_policy = "ambient";
-}, /unsupported model policy/);
 await expectRegistryFailure(registry => {
   registry.agents[0].semantic_source = "agents/security.md";
 }, /semantic_source must be/);
@@ -323,52 +277,6 @@ try {
   assert.equal(await readFile(extraPath, "utf8"), "extra\n", "--check must not remove extra files");
 } finally {
   await rm(checkFixture, { recursive: true, force: true });
-}
-
-const pipelineSyncFixture = await makePipelineFixture();
-const pipelineSyncOutside = await mkdtemp(join(tmpdir(), "codex-pipeline-sync-outside-"));
-try {
-  const targetRoot = join(pipelineSyncFixture, "plugins/team-harness/skills/pipeline/scripts");
-  await mkdir(join(pipelineSyncFixture, "plugins/team-harness/skills/pipeline"), { recursive: true });
-  let symlinkAvailable = true;
-  try {
-    await symlink(pipelineSyncOutside, targetRoot, "dir");
-  } catch (error) {
-    if (process.platform === "win32" && ["EPERM", "EACCES"].includes(error?.code)) symlinkAvailable = false;
-    else throw error;
-  }
-  if (symlinkAvailable) {
-    await assert.rejects(
-      () => syncSharedPipelineAssets({ check: false, rootDir: pipelineSyncFixture }),
-      /symbolic-link pipeline destination/,
-    );
-    assert.deepEqual(await readdir(pipelineSyncOutside), []);
-  }
-} finally {
-  await rm(pipelineSyncFixture, { recursive: true, force: true });
-  await rm(pipelineSyncOutside, { recursive: true, force: true });
-}
-
-const pipelineProjectionFixture = await makePipelineFixture();
-try {
-  await syncSharedPipelineAssets({ check: false, rootDir: pipelineProjectionFixture });
-  await syncSharedPipelineAssets({ check: true, rootDir: pipelineProjectionFixture });
-  for (const targetRoot of [
-    "plugins/team-harness/skills/pipeline",
-  ]) {
-    assert.equal(
-      await readFile(join(pipelineProjectionFixture, targetRoot, "openspec-policy.json"), "utf8"),
-      '{"fixture":true}\n',
-    );
-    for (const name of pipelineScripts) {
-      assert.equal(
-        await readFile(join(pipelineProjectionFixture, targetRoot, "scripts", name), "utf8"),
-        `source:${name}\n`,
-      );
-    }
-  }
-} finally {
-  await rm(pipelineProjectionFixture, { recursive: true, force: true });
 }
 
 console.log("codex runtime generator: PASS");

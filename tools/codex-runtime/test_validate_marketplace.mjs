@@ -62,8 +62,8 @@ async function main() {
   try {
     const outside = join(f.base, "outside-skill.md");
     await writeFile(outside, "untrusted external skill\n");
-    const skillPath = join(f.plugin, "skills", "pipeline", "SKILL.md");
-    await mkdir(join(f.plugin, "skills", "pipeline"), { recursive: true });
+    const skillPath = join(f.plugin, "skills", "review-pr", "SKILL.md");
+    await mkdir(join(f.plugin, "skills", "review-pr"), { recursive: true });
     await symlink(outside, skillPath, "file");
     await expectFailure(() => validateMarketplace(f), "symbolic link");
   } finally {

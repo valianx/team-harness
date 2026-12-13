@@ -65,7 +65,7 @@ config = json.loads(config_path.read_text())
 guide = root / 'th-references/agents/_shared/native-workflow-guide.md'
 assert 'default_agent' not in config, 'fresh install replaced native general agent'
 assert config['instructions'].count(guide.as_posix()) == 1 and guide.is_file()
-for skill in ('spec', 'pipeline', 'review-pr', 'create-pr'):
+for skill in ('spec', 'implement', 'validate', 'review-pr', 'create-pr'):
     assert (root / 'skills' / skill / 'SKILL.md').is_file(), skill
 config['default_agent'] = 'custom-general'
 config['instructions'].append('company.md')

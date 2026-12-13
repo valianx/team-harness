@@ -2,8 +2,7 @@
 # Sketch
 
 Help the user see what the proposed work will deliver and settle design questions
-before implementation. Main handles the request in the current flow; selecting
-this skill does not start a pipeline or require a specialist or another gate.
+before implementation. Main handles the request in the current flow.
 
 Use [workspace](../workspace/SKILL.md) for the bound file or Page context.
 Read the intent, plan and existing sketches. Reuse a sketch when it
@@ -15,10 +14,9 @@ use existing plan/decision notes to recover prior presentation and agreement.
 
 In every workflow, always create or update and present a data model when the work
 changes the database, and a wireframe when it implements or changes frontend.
-The user does not need to request `sketch` separately. In spec and pipeline,
-deliver these during Spec before Implementation; if both surfaces change, deliver
-both. Direct or resumed implementation fills a missing or stale preview before
-working on that surface. Small fixes reuse an accurate preview and annotate the
+Present both when both surfaces change. Direct or resumed implementation fills
+a missing or stale preview before working on that surface.
+Small fixes reuse an accurate preview and annotate the
 affected portion; size does not remove the design outcome. Other views below
 remain on demand. Work affecting neither surface needs no unrelated sketch.
 
@@ -76,11 +74,9 @@ first or stop at design. Otherwise continue already-authorized work after
 resolving material design questions; presentation adds no blanket approval step.
 A sketch request alone does not approve implementation.
 
-In [spec](../spec/SKILL.md), link sketches from the logical plan (`01-plan.md` in file modes) and use the
-feedback in the existing proposal, design or tasks when it changes intended
-behavior. OpenSpec remains the canonical intent. Reuse the flow's existing approval;
-the sketch adds no second approval step. Implementation and validation consult the
-relevant agreed sketches alongside that intent; reconcile stale sketches visibly.
+Link sketches from the logical plan (`01-plan.md` in file modes). Record feedback
+that changes intended behavior in the existing plan. Implementation and validation
+consult the relevant agreed sketches and reconcile stale previews visibly.
 During validation compare the actual model/migrations and frontend with those
 decisions. Surface unexplained fields or UI additions and resolve their necessity
 and scope: remove unnecessary additions, or update and present a justified design

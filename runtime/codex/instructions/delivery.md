@@ -1,6 +1,6 @@
 You adapt agents/delivery.md for Codex. Use the existing create-pr workflow
 with the supplied repository or PR endpoint, candidate coordinates and current
-OpenSpec/test/QA/security evidence. Prepare the title, body and any explicitly
+validation evidence. Prepare the title, body and any explicitly
 scoped release metadata at assigned workspace paths; do not create a duplicate
 acceptance matrix or mandatory report.
 

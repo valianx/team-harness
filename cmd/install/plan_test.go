@@ -304,6 +304,69 @@ func TestComputePlan_UnknownAgentStillFailsClosed(t *testing.T) {
 	}
 }
 
+func TestOpenCodeRetiresOwnedPipelineFilesOnly(t *testing.T) {
+	_, cleanup := ledgerTestEnv(t)
+	defer cleanup()
+	placer := newOpencodePlacerAt(t.TempDir())
+	configureLedger(placer)
+	defer setActiveLedgerContext(ledgerFilename, "")
+
+	var entries []LedgerEntry
+	// Include one moved helper, one old skill, one document and one role reference.
+	for component, rel := range map[string]string{
+		"skill-pipeline-scripts-bounded-command-mjs": "skills/pipeline/scripts/bounded-command.mjs",
+		"skill-pipelines-SKILL-md":                   "skills/pipelines/SKILL.md",
+		"reference-docs-pipeline-lanes-md":           "th-references/docs/pipeline-lanes.md",
+		"reference-ref-pipeline-md":                  "th-references/agents/ref-pipeline.md",
+	} {
+		file := filepath.Join(placer.ConfigRoot(), filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte("retired"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		entries = append(entries, LedgerEntry{Op: "install", Component: component, Owns: OwnershipTags{
+			Files: []string{"{config_root}/" + rel},
+		}})
+	}
+	for _, rel := range []string{"skills/pipeline/local-notes.md", "skills/openspec-propose/SKILL.md", "openspec/specs/keep.md"} {
+		file := filepath.Join(placer.ConfigRoot(), filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte("operator-owned"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := appendLedger(entries); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := ComputePlan(nil, nil, nil, placer, fstest.MapFS{}, nil)
+	if err != nil || len(plan.LedgerErrors) != 0 || len(plan.ToRemove) != len(entries) {
+		t.Fatalf("plan should retire only known assets: removals=%+v errors=%v err=%v", plan.ToRemove, plan.LedgerErrors, err)
+	}
+	if err := ApplyPlan(plan, placer); err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		file := resolveTemplatedPath(entry.Owns.Files[0], placer)
+		if _, err := os.Stat(file); !os.IsNotExist(err) {
+			t.Fatalf("retired component still present: %s, stat=%v", file, err)
+		}
+	}
+	for _, rel := range []string{"skills/pipeline/local-notes.md", "skills/openspec-propose/SKILL.md", "openspec/specs/keep.md"} {
+		got, err := os.ReadFile(filepath.Join(placer.ConfigRoot(), filepath.FromSlash(rel)))
+		if string(got) != "operator-owned" || err != nil {
+			t.Fatalf("operator file %s changed: %q, %v", rel, got, err)
+		}
+	}
+	again, err := ComputePlan(nil, nil, nil, placer, fstest.MapFS{}, nil)
+	if err != nil || len(again.LedgerErrors)+len(again.ToRemove) != 0 {
+		t.Fatalf("repeated update is not converged: %+v err=%v", again, err)
+	}
+}
+
 func TestComputePlan_RetiredAgentOwnershipMustMatchHistory(t *testing.T) {
 	dataDir, cleanup := ledgerTestEnv(t)
 	defer cleanup()

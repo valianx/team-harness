@@ -6,8 +6,7 @@ description: "Configure or reconfigure the complete Team Harness Codex installat
 # Team Harness setup for Codex
 
 Converge the installed Codex runtime. The marketplace distributes plugin code;
-this skill configures that code for use. Do not activate a pipeline, create
-pipeline state, or spawn subagents.
+this skill configures that code for use within the selected Codex scope.
 
 Team Harness settings are native and runtime-isolated at
 `${CODEX_HOME:-$HOME/.codex}/.team-harness.json`. Never read Claude Code or
@@ -39,7 +38,7 @@ For the explicit `cloudflare-security` target, follow
 and requested scope. Complete this provider route before TH configuration and
 continue the TH flow only when TH setup was also requested.
 
-Route the explicit targets `openspec`, `superpowers`, `tea`, `rea`, `semgrep`,
+Route the explicit targets `superpowers`, `tea`, `rea`, `semgrep`,
 `dependency-cruiser`, `knip`, `sentry`, `quality` and `quality-tools`
 (also `bmad tea`)
 here before inspecting or reconciling TH configuration. For a provider-only
@@ -61,11 +60,10 @@ An explicit `sentry find-bugs` or `getsentry/skills` selects the provider route;
 TH's OpenCode entry is `th-find-bugs`.
 
 Read [the shared upstream-tool integration reference](../spec/references/upstream-tools.md)
-when the operator names OpenSpec, Superpowers, TEA, or a quality capability. Full setup may
+when the operator names Superpowers, TEA, or a quality capability. Full setup may
 report provider availability without installing anything implicitly. For an explicit provider
-request, use its official mechanism under native permissions: OpenSpec's package manager and
-project `init`/`update`, Superpowers' host-plugin lifecycle, the official BMAD TEA module and
-upstream entries, or the selected quality provider's route in `quality_providers`. Preserve
+request, use the official Superpowers plugin lifecycle, the BMAD TEA module
+and upstream entries, or the selected quality provider's owner route. Preserve
 provider files and configuration, and distinguish installed, discoverable and usable capability
 from active session; only propose reload/restart for a documented host limitation or observed
 stale activation.
@@ -74,7 +72,7 @@ stale activation.
 
 `quality`/`quality-tools` lists Semgrep CE, dependency-cruiser, Knip and Sentry `find-bugs` and
 asks for a concrete objective/stack; it never installs all quality providers. For an explicit
-quality target, read the policy and shared reference, reuse a healthy project/tool-cache
+quality target, read the shared upstream-tool reference, reuse a healthy project/tool-cache
 executable or native skill, and prepare only the selected active-host capability when authorized:
 
 - Semgrep CE: official Brew/Python/uv/pipx route; verify `semgrep`, Python `>=3.10`, explicit
@@ -97,8 +95,8 @@ write:
 
 - `scripts/manage_config.py` validates, backs up, and atomically writes native
   settings with mode `0o600`.
-- `scripts/manage_agents.py` installs or refreshes the twenty bundled generated
-  agents without overwriting an unmanaged same-name file.
+- `scripts/manage_agents.py` reconciles the bundled agent catalog and removes retired
+  Team Harness-owned aliases while preserving unrelated files.
 - `scripts/manage_github_identities.py` validates and atomically manages the
   runtime-neutral GitHub workspace/account routes without reading token bytes.
 
@@ -107,21 +105,12 @@ write:
 With no targeted intent, run the complete flow. For a targeted request, change
 only that concern. A requested workspace change must pass destination verification
 before any settings write; failure preserves existing configuration bytes.
-Provider targets `openspec`, `superpowers`, `tea`, and explicit quality capabilities use the route above and do
+Provider targets `superpowers`, `tea`, and explicit quality capabilities use the route above and do
 not enter this settings flow. TH settings targets are `workspace`, `language`, `english-learning`, `context7`,
 `agents`, `features`, `github-accounts`, `clickup`, and `obsidian-tasks`.
 
-`lane-autoselect` is legacy migration metadata, not a supported target or an
-active selector. Never use it to choose a route; require the live operator's
-choice:
-
-```text
-1 — inline
-2 — pipeline
-```
-
-Remove the legacy key only during a legitimate configuration write or explicit
-migration, and preserve every unrelated value.
+`lane-autoselect` is legacy migration metadata. Remove it only during a
+legitimate configuration write or explicit migration.
 
 ## Procedure
 
@@ -229,7 +218,7 @@ migration, and preserve every unrelated value.
    `gpt-5.6-terra` / `medium`, `gpt-5.6-luna` / `max`, `gpt-6-luna` / `max`,
    and `gpt-6.1-sol` / `max` pairs to `gpt-6.2-sol` / `max`. It preserves other
    complete operator-selected pairs as `custom-preserved`. Standard named
-   specialists, including the seven `pipeline-*` identities, explicitly pin
+   specialists explicitly pin
    Sol 6.2 with their generated per-role `max` or `xhigh` effort. A supported
    live-session override remains dispatch metadata and never changes Main's model.
    For project-document
@@ -251,10 +240,9 @@ migration, and preserve every unrelated value.
      absolute vault path plus a safe relative subfolder. Reject filesystem
      roots, the user home, traversal, globs, and symlink escapes. Preserve the
      configured destination as a Team Harness preference; writing there remains
-     subject to the host's native permission boundary. The pipeline's
-     non-escalated live write probe remains authoritative before reporting the
-     external workspace ready. If that probe fails, report the exact target and
-     native refusal rather than rewriting global policy.
+     subject to the host's native permission boundary. Verify actual access before
+     reporting the destination ready. Report an observed native refusal and its
+     exact target.
    - For `gpt-space`, require TH 3.48.0 and actual native Pages tools, then follow
      [native Space setup](../workspace/references/native-space.md) and the current
      provider skill. Main verifies the Space's real root Page, complete child
@@ -284,7 +272,7 @@ migration, and preserve every unrelated value.
    - English learning and Obsidian Tasks are booleans.
    - Legacy `lane-autoselect` values (`announce-and-proceed-on-trivial` or
      `always-stop`) are migration-only and non-authoritative; never set or use
-     them to route. Require the live `1 — inline` / `2 — pipeline` choice.
+     them to route.
    - ClickUp stores only a workspace ID, never a token.
    - Agent scope is `global` (default, available to every project) or `project`.
      Persist it as `agent-scope`.
@@ -324,7 +312,7 @@ migration, and preserve every unrelated value.
    values. Setup does not inspect or reconcile global sandbox, approval,
    network, or writable-root settings.
 
-7. Reconcile all twenty bundled specialists in the persisted scope on every full
+7. Reconcile bundled specialists in the persisted scope on every full
    setup, and whenever `agents` is targeted:
 
    First verify the retained interpreter meets Python 3.11; if not, repeat native discovery with that minimum and retain the successful prefix. If none is verified, skip agent inspection/synchronization, preserve installed agents and report the unavailable/unverified capability with recovery.
@@ -334,14 +322,11 @@ migration, and preserve every unrelated value.
    <verified-python-argv> scripts/manage_agents.py sync --scope SCOPE
    ```
 
-   The spawn-overridable pipeline set is `pipeline-architect`,
-   `pipeline-implementer`, `pipeline-tester`, `pipeline-cleaner`, `pipeline-qa`,
-   `pipeline-security`, and `pipeline-delivery`; the seven corresponding logical
-   role identities retain their standard projections for other bounded skills.
-   The direct inline review set is `inline-reviewer`; the PR-review
+   The independent local review role is `inline-reviewer`. The PR-review
    set is `reviewer`, `pr-review-qa`, `pr-review-security`, `pr-review-verifier`, and
    `reviewer-consolidator`. Missing files are installed and stale Team Harness-managed
-   files are refreshed automatically. A same-name unmanaged file is a blocking
+   files are refreshed automatically. Remove retired aliases only when marked
+   as Team Harness-generated. A same-name unmanaged file is a blocking
    conflict: report it and do not overwrite it. Writes outside the repository
    use Codex's native permission prompt. Do not use or download the separate Go
    installer; the marketplace snapshot is the source of these agent bytes.

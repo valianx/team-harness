@@ -838,7 +838,7 @@ When invoked by the orchestrator via Task tool, your **FINAL message** must be a
 ```
 agent: gcp-cost-analyzer
 status: success | failed | blocked
-failure_kind: {kind}   # mandatory when status is failed or blocked; omit on success. Taxonomy: agents/ref-pipeline.md § Failures
+failure_kind: {observed cause}   # required for failures and blockers
 output: {output_file}
 summary: {1-2 sentences: N projects analyzed, total monthly spend ${N}, potential savings ${N}/mo, top finding}
 issues: {critical blockers or "none"}

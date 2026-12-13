@@ -64,11 +64,13 @@ See `agents/_shared/operational-rules.md` § "Voice" and § "Language register" 
 
 **Init typically runs standalone** without prior workspaces context.
 
-1. **Check for existing session context** — use Glob to look for `workspaces/{feature-name}/`. If invoked as part of a pipeline (auto-init from orchestrator), workspaces may exist.
+1. **Check for existing session context.** Use the supplied workspace when
+   one exists.
 
    **Path override:** If a `workspaces path:` was provided in the dispatch, use that path as the workspaces folder instead of `workspaces/{feature-name}/`. In obsidian mode the path is the orchestrator's resolved base or the session-start directive's announced base — never the repo-local default.
 
-2. **Create workspaces folder if needed** — create `workspaces/{feature-name}/` for your init report (`00-init.md`). Use `init-project` as feature name when standalone, or the pipeline's feature name when auto-init.
+2. **Create the assigned folder if needed.** Keep the init report
+   (`00-init.md`) in the selected workspace.
 
 3. **Ensure `.gitignore` includes `workspaces`** — this is part of init's Phase 4 responsibilities.
 
@@ -106,7 +108,8 @@ Write your init summary to `workspaces/{feature-name}/00-init.md`:
 - {items that couldn't be verified, or "none"}
 ```
 
-Use `init-project` as feature name when running standalone. When invoked as auto-init from the pipeline, use the pipeline's feature name.
+Use `init-project` as the feature name when running standalone. Reuse the
+existing feature name when a workspace is supplied.
 
 Init also writes to the repository root (these are committed, not ephemeral):
 - `{instruction_file}` — project configuration for the selected native runtime
@@ -250,7 +253,7 @@ Insert the following block VERBATIM. Same text in every repo. No per-project ada
 ```markdown
 ## 6. Mandatory Working Agreements
 
-> These are the minimum agreements that keep the codebase aligned across humans, agents, and outside contributors. They apply to every change in this repo, whether it goes through the orchestrator pipeline or is a manual commit. If a rule conflicts with a more specific instruction in §5 Architectural Conventions, the more specific one wins — but the rules below are the floor, not the ceiling.
+> These minimum agreements apply to every change in this repo. If a rule conflicts with a more specific instruction in §5 Architectural Conventions, follow that instruction.
 
 ### 6.1 Pre-work (read before you touch code)
 
@@ -296,7 +299,7 @@ The runtime instruction file is a quick-reference surface — it tells agents *w
 
 ### 7.1 File size cap
 
-**The runtime instruction file must stay under 40 KB.** Native hosts may warn above this threshold and performance degrades. Any planned edit must check the resulting size; above 35 KB, that same reviewed change offloads the largest non-structural section to `docs/` before Phase 2.8 Freeze.
+**The runtime instruction file must stay under 40 KB.** Native hosts may warn above this threshold. Check the resulting size for instruction edits. Above 35 KB, move the largest non-structural section to `docs/` in the same reviewed change before publication.
 
 ### 7.2 Section size rules
 
@@ -390,9 +393,9 @@ Include a routing table based on the detected project type.
 | Feature implementation (write code) | `implementer` | Production code following architecture proposal |
 | Test strategy and implementation | `tester` | Test plan + tests with factory mocks |
 | Acceptance criteria and validation | `qa` | QA checklist + validation report |
-| Required product/API documentation | `implementer` or `documenter`, before Freeze | Reviewed tracked documentation |
+| Required product/API documentation | `implementer` or `documenter`, before publication | Reviewed tracked documentation |
 | Publication prose | `delivery` | Acceptance matrix + PR-body draft |
-| Version/changelog + final commit | coordinator mechanics in implementation | Complete candidate before Freeze |
+| Version/changelog + final commit | Main | Complete candidate before publication |
 | Validated identity + push + PR | coordinator mechanics in delivery | Exact validated commit published |
 
 Escalation rules:
@@ -538,7 +541,7 @@ When invoked by the orchestrator via Task tool, your **FINAL message** must be a
 ```
 agent: init-project
 status: success | failed | blocked
-failure_kind: {kind}   # mandatory when status is failed or blocked; omit on success. Taxonomy: agents/ref-pipeline.md § Failures
+failure_kind: {observed cause}   # required for failures and blockers
 output: workspaces/{feature-name}/00-init.md, {instruction_file}, CHANGELOG.md
 summary: {1-2 sentences: project type, tech stack, what was created/updated}
 issues: {list of TBD items, or "none"}

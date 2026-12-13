@@ -1,6 +1,6 @@
 ---
 name: plan-review
-description: "Audit a Stage 1 plan on explicit operator request."
+description: "Review a plan on explicit operator request."
 metadata:
   team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 ---

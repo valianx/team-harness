@@ -143,7 +143,7 @@ Title (copy/paste):
 
 Body: workspaces/{feature}/inputs/pr-body.md
 
-Reply "pr opened #N" to continue the pipeline.
+Reply "pr opened #N" to continue.
 ```
 
 ### Tier B — edit an existing PR
@@ -341,7 +341,7 @@ summary: PR not created automatically (gh unavailable). Operator paste required.
 
 Resume protocol (both statuses): (1) emit a one-paragraph STOP block with the
 compare URL and body file path; (2) wait for the operator reply
-(`pr opened #N` → continue; `abort` → mark pipeline blocked); (3) on
+(`pr opened #N` → continue, `abort` → record publication as incomplete); (3) on
 continue, re-probe with a Tier A read of the new PR number and record it in
 `00-state.md`.
 

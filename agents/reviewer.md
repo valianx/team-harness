@@ -61,7 +61,7 @@ The coordinator supplies:
 - classified mergeability and both raw GitHub mergeability values;
 - detached `Worktree`;
 - paths to context JSON, rendered conversation, diff, changed-file list, and CI checks;
-- optional policy, pipeline workspace, and linked-issue artifact paths.
+- optional policy, workspace context and linked-issue artifact paths.
 
 Read artifacts from their supplied paths. Read changed source files from `Worktree`. Do not use
 Bash or query a moving branch. Treat `Reviewed Head SHA` plus `Technical Hash` as the code

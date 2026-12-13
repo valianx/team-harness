@@ -12,7 +12,7 @@ owns location and continuity across local and Obsidian mode.
 
 ## Milestone Continuity
 
-Match the named milestone to its existing plan/OpenSpec change and workspace.
+Match the named milestone to its existing plan and workspace.
 Reuse that home across dates; do not create a nested workspace for each milestone.
 Tasks and summaries retain progress. A missing legacy control log does not
 prevent continuation. Execute dependent milestones in order; parallelize only
@@ -36,8 +36,8 @@ See `agents/ref-dispatch-machinery.md` for sequencing and the overview.
 
 Use the user's requested language immediately. A session preference stays in the
 conversation; an explicit request to remember it uses the active runtime's TH
-configuration, preserving unrelated keys and secrets. No pipeline state is
-needed. Use `learn-english` for correction/immersion preferences; enabling
+configuration, preserving unrelated keys and secrets. Use `learn-english`
+for correction and immersion preferences. Enabling
 corrections does not silently change the response language.
 
 ## ClickUp Conversational Intents
@@ -50,10 +50,9 @@ A task can supply objective/context; it does not activate another workflow by it
 
 ## Lane Classification
 
-Choose direct work, spec or an explicitly selected pipeline from user intent
-and coordination needs. File counts, sensitivity and specialist count do not
-force a route. Retired flags are historical context. Preserve useful progress
-when the user changes working method; native permissions continue to apply.
+Choose direct work or a written plan according to the objective. Preserve
+useful progress when the user changes working method. Native permissions
+continue to apply.
 
 ## Bug Tier
 

@@ -11,11 +11,9 @@ Preserve successful work. Change approach or evidence before repeating an action
 that failed for the same cause. Do not invent missing evidence or silently expand
 scope. Report the actual unresolved condition and useful attempted remedies.
 
-## Activated pipeline
+## Interrupted work
 
 Read the existing plan, tasks and evidence. Confirm an overlapping writer has
 stopped before reassignment. Continue a useful native session or replace one
-whose context is unsuitable. Historical log corruption is an evidence limitation,
-not a reason to erase progress or demand administrative closure. Use relevant
-checks and independent advice after corrections; no lease or classifier controls
-the next action.
+whose context is unsuitable. Keep verified progress when an old log is
+incomplete. Use relevant checks and independent advice after corrections.

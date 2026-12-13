@@ -6,11 +6,9 @@ description: Validate delivered behavior with proportionate checks and independe
 # Validate
 
 Continue the Validation phase of [the shared development flow](../spec/references/development-phases.md).
-Recover the current candidate, plan and selected capabilities; record actual
-outcomes and gaps there. Assess CRAP for changed executable functions and execute
-selected real measurements through the shared reference. Run selected find-bugs,
-audit or NFR work for their bounded questions, not as an automatic general audit.
-An absent selected provider or metric remains pending with recovery.
+Recover the current candidate, acceptance criteria and applicable evidence.
+Use the repository's checks and select any additional diagnostics for concrete
+questions. Record real outcomes and gaps in the current plan or handoff.
 
 Use [workspace](../workspace/SKILL.md) to reuse the bound file or Page context.
 Keep repository/worktree and any real local operational directory separate.
@@ -30,14 +28,7 @@ the required data model/wireframe and canonical intent from
 expansion and resolve the design mismatch; passing tests alone do not establish
 that additions are needed. Read other agreed sketches when relevant; no
 Claude-only sketch probe is needed.
-Use native testers, QA or security reviewers when their expertise helps or was
-requested. Preserve findings and missing coverage. Main judges recommendations,
-verifies corrections and reuses valid evidence when unaffected.
-This entry does not activate a pipeline or impose a security classifier floor.
-
-Use [upstream tools](../spec/references/upstream-tools.md) for selected testing
-analysis and completion evidence. Finish the pending methods from the shared
-phase plan, reusing resolved providers and completed applicable assessments.
-Apply [lifecycle](../spec/references/lifecycle.md) for OpenSpec completion and
-archive readiness. Link actual outcomes in the existing workspace plan; do not
-create another equivalent report or restart preparation at this handoff.
+Use [verify](../verify/SKILL.md) when independent review is selected. Preserve
+findings and missing coverage. Main judges recommendations, verifies repairs
+and links the useful evidence in the existing context. Continue directly to
+the authorized delivery when applicable.

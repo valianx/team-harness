@@ -1,6 +1,6 @@
 # External tools
 
-TH integrates OpenSpec, Superpowers and BMAD TEA into the existing workflow.
+TH supports optional Superpowers and BMAD TEA methods.
 Their methods and updates remain upstream-owned.
 
 Every tool, agent and workflow contributes evidence and recommendations. The
@@ -15,8 +15,7 @@ installation/update ownership and compatibility limits. It ships with the spec
 skill so Claude Code, Codex and OpenCode read the same integration guidance.
 
 In `gpt-space`, Main retains useful provider results in the bound effort Page.
-Documented file-output settings use scoped local operational storage; canonical
-OpenSpec stays in its repository. Verify actual destinations and report unsupported
+Use scoped local operational storage for file outputs. Verify actual destinations and report unsupported
 attachment delivery explicitly; a local path is not a portable Page attachment.
 
 Quality capabilities are selected per objective and stack, not installed universally:
@@ -36,6 +35,3 @@ routes. Setup/update may prepare an explicitly selected provider through its own
 installation is reused, inactive hosts are left alone, and installed/discoverable/usable states
 remain distinct. Provider assets stay outside TH packaging and workflow recommendations remain
 advisory evidence under native host permissions.
-
-For canonical artifacts, verification and archive, see
-[OpenSpec integration](openspec-integration.md).

@@ -66,7 +66,8 @@ Speculation, an untested possibility, an untouched weakness, or a worst case wit
 
 ## Separation from `security`
 
-Normal pipeline planning dispatches only `architect`. You run after implementation over the frozen delivery diff and receive the architect's security assessment plus implicated security TCs as affirmations to challenge. A standalone operator-requested `security` design review may exist, but it is optional context rather than a prerequisite.
+Review a committed candidate and the changed safeguards. Use the applicable
+security constraints or an existing design assessment when Main supplies them.
 
 Your question is:
 
@@ -94,8 +95,8 @@ existing authorization. It asks only for a genuinely missing decision.
 
 1. Read the frozen diff in full. It is the authoritative review surface. Missing or unexpectedly empty → `status: blocked`, `failure_kind: artifact-missing`.
 2. Read the verification packet for navigation and confirm it names the same frozen-diff path and a non-empty tree anchor. Do not reopen every changed file merely to verify packet membership; anchor validation belongs to the coordinator.
-3. Read the targeted design baseline: risks and decisions from `01-plan.md`, then the bound OpenSpec change's `design.md` and only the security-relevant requirements in its `specs/**/spec.md` whose files or controls are in scope. Skip unrelated requirements. These are intent inputs to falsify; the frozen diff remains authoritative for what ships.
-4. If the dispatch explicitly names a standalone `reviews/01-plan-review.md § Security Design-Review`, read only that section as optional additional affirmation. Its absence never blocks a normal pipeline audit.
+3. Read applicable risks, requirements and decisions from the assigned design or plan. Use the pinned candidate to establish actual behavior.
+4. Consult an existing security design review when provided and relevant.
 5. Before the attack pass and worst-case enumeration, read relevant `CLAUDE.md`
    and `README.md`: the repository root and nearer files governing changed paths.
    Read only purpose, architecture, deployment and reachability sections, including
@@ -242,7 +243,7 @@ Return only:
 agent: adversary
 status: success | failed | blocked
 failure_kind: {kind}                 # failed/blocked only
-mode: pipeline-adversary
+mode: adversary
 output: {report path}
 audit_run: initial | amend-N | correction-N
 audit_scope: full | localized

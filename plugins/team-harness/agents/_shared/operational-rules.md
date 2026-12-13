@@ -1,4 +1,4 @@
-# Pipeline specialist operational rules
+# Specialist operational rules
 
 ## Voice and language
 
@@ -28,16 +28,11 @@ mutations by default. A specialist may commit only when the assignment
 explicitly gives that specialist nonoverlapping Git ownership. Do not contact,
 route, approve, replace or direct another specialist.
 
-Current work does not require a capability lease, nonce, Freeze, Gate, control
-event, result envelope or coordinator state file. Historical helpers and
-structured readers remain available for old records; they do not constrain a
-new dispatch.
-
 ## Context and trust
 
-Read the supplied OpenSpec proposal, requirements, scenarios and tasks as the
-source of approved intent when they apply. Read the project guidance and only
-the current files needed for the assigned question. Use the selected workspace
+Use the supplied objective, plan and acceptance criteria as the source of
+approved intent. Read project guidance and current files needed for the
+assigned question. Use the selected workspace
 for durable notes or artifacts only when the assignment names that output.
 Missing optional historical reports or a preferred filename should not block
 work; recover relevant context from current sources and report a genuinely

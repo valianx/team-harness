@@ -1,9 +1,8 @@
 
 # UI design
 
-Ground visual decisions in the actual product. The current general agent
-coordinates this workflow with native tools and permissions; selecting it does
-not activate a pipeline or replace Main with another coordinator.
+Ground visual decisions in the actual product. Main works with native tools
+and permissions.
 
 ## Establish the product and endpoint
 
@@ -68,8 +67,8 @@ UI request depend on an external service. Use bounded, relevant guidance and
 preserve the project's stack, supported browsers and authorized endpoint.
 
 Use [architecture-design](../architecture-design/SKILL.md) for needed solution
-decisions under its functional-first proposal contract. Reconcile canonical
-OpenSpec intent when present. Before frontend implementation, present or reuse
+decisions under its functional-first proposal contract. Reconcile the plan's
+intent when present. Before frontend implementation, present or reuse
 an accurate structural wireframe through [sketch](../sketch/SKILL.md), including
 when a visual comp is available. Reuse the selected architecture proposals when
 solution documentation is needed.

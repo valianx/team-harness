@@ -7,9 +7,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { runCodeHygiene } from "../skills/pipeline/scripts/code-hygiene.mjs";
+import { runCodeHygiene } from "../skills/validate/scripts/code-hygiene.mjs";
 
-const helper = fileURLToPath(new URL("../skills/pipeline/scripts/code-hygiene.mjs", import.meta.url));
+const helper = fileURLToPath(new URL("../skills/validate/scripts/code-hygiene.mjs", import.meta.url));
 const root = await mkdtemp(path.join(tmpdir(), "th-code-hygiene-"));
 const repository = path.join(root, "repository");
 const workspace = path.join(root, "workspace");

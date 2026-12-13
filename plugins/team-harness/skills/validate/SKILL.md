@@ -37,15 +37,11 @@ Claude-only sketch probe is needed.
 Use native testers, QA or security reviewers when their expertise helps or was
 requested. Preserve findings and missing coverage. Main judges recommendations,
 verifies corrections and reuses valid evidence when unaffected.
-This entry does not activate a pipeline or impose a security classifier floor.
-
 Use [upstream tools](../spec/references/upstream-tools.md) for selected testing
 analysis and completion evidence. Finish the pending methods from the shared
 phase plan, reusing resolved providers and completed applicable assessments.
-Apply [lifecycle](../spec/references/lifecycle.md) for OpenSpec completion and
-archive readiness. Link actual outcomes in the existing workspace plan; do not
-create another equivalent report or restart preparation at this handoff.
+Update the existing plan with verification and evidence links. Continue to
+[delivery](../deliver/SKILL.md) at the requested endpoint.
 
 Use Codex's native agent and task tools. Never require a Claude executable or
-configuration. In an active pipeline, read the matching phase reference under
-`../pipeline/references/` only as needed.
+configuration.

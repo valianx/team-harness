@@ -17,12 +17,12 @@ import {
   isTestTransitionResult,
   runTestTransition,
   validateTestContractFile,
-} from "../plugins/team-harness/skills/pipeline/scripts/test-transition.mjs";
+} from "../plugins/team-harness/skills/validate/scripts/test-transition.mjs";
 
 const failures = [];
 const node = process.execPath;
 const runnerPath = fileURLToPath(
-  new URL("../plugins/team-harness/skills/pipeline/scripts/test-transition.mjs", import.meta.url),
+  new URL("../plugins/team-harness/skills/validate/scripts/test-transition.mjs", import.meta.url),
 );
 
 async function check(name, callback) {

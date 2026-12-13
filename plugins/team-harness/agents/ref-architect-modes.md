@@ -305,14 +305,8 @@ holds the mode contract):
 | 3 | Run suite; confirm regression passes, no suite regress | n/a | Verification | Step 2 |
 ```
 
-Bug-fix `01-plan.md` follows the design-mode schema
-(`agents/ref-architect-design.md`). Delivery normally uses `all-tasks-one-pr`;
-splits need a closed-list reason. Per plan-reviewer Rule 8, the `TC-N` regression
-path remains `regression test exists at <TBD-Phase-2.0>` until Main supplies the
-real path; functional ACs describe corrected behavior, never test existence.
-The compact plan has no classification block. Optional hints inform sketches;
-database fixes still require a model and frontend fixes a wireframe before
-implementation under `skills/sketch/SKILL.md`. Main independently derives
-post-Freeze security impact from the frozen surface. Tasks cover diagnosis,
-correction and verification with only necessary steps. Produce `01-plan.md`
-for each `type: fix` dispatch.
+Use the template for the necessary diagnosis, correction and verification
+details in the existing plan. Functional acceptance criteria describe corrected
+behavior. Record the regression test path once it is known. Database fixes
+need a model and frontend fixes a wireframe under the selected `sketch` skill.
+Main independently assesses security impact on the committed candidate.

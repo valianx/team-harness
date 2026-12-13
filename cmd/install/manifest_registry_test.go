@@ -128,12 +128,11 @@ func TestBuildOpencodeManifests_StandaloneMethodDocuments(t *testing.T) {
 		"docs/conventions.md",
 		"docs/voice-guide.md",
 		"docs/plan-shards.md",
-		"docs/pipeline-lanes.md",
 		"docs/permission-provisioning.md",
-		"agents/ref-pipeline.md",
+		"agents/ref-architect-design.md",
 		"installer-assets/opencode-skills/spec/SKILL.md",
 		"installer-assets/opencode-skills/workspace/SKILL.md",
-		"installer-assets/opencode-skills/pipeline/SKILL.md",
+		"installer-assets/opencode-skills/implement/SKILL.md",
 		"installer-assets/opencode-skills/verify/SKILL.md",
 	} {
 		component, present := bySource[source]
@@ -187,7 +186,7 @@ func TestBuildOpencodeManifests_StandaloneMethodDocuments(t *testing.T) {
 		}
 	}
 	links := regexp.MustCompile(`\]\(<?([^)>]+)>?\)`)
-	for _, name := range []string{"conventions.md", "plan-shards.md", "pipeline-lanes.md", "permission-provisioning.md"} {
+	for _, name := range []string{"conventions.md", "plan-shards.md", "permission-provisioning.md"} {
 		file := filepath.Join(placer.ConfigRoot(), "th-references", "docs", name)
 		data, err := os.ReadFile(file)
 		if err != nil {
@@ -289,31 +288,35 @@ func TestBuildOpencodeManifests_ReportIssuePresent(t *testing.T) {
 	}
 }
 
-func TestBuildOpencodeManifests_PipelineRunnersPresent(t *testing.T) {
+func TestBuildOpencodeManifests_UsesSurvivingHelperPaths(t *testing.T) {
 	_, components, err := buildOpencodeManifests()
 	if err != nil {
 		t.Fatalf("buildOpencodeManifests: %v", err)
 	}
 
 	required := map[string]bool{
-		"bounded-command.mjs": false,
-		"quality-lib.mjs":     false,
-		"control-plane.mjs":   false,
-		"quality-runner.mjs":  false,
-		"test-transition.mjs": false,
+		"validate/scripts/bounded-command.mjs":     false,
+		"validate/scripts/quality-lib.mjs":         false,
+		"validate/scripts/quality-runner.mjs":      false,
+		"validate/scripts/test-transition.mjs":     false,
+		"workspace/scripts/workspace-identity.mjs": false,
+		"tmux/scripts/herdr-message.mjs":           false,
+		"verify/scripts/review-surface.mjs":        false,
 	}
 	for _, component := range components {
+		if _, retired := retiredOpencodeComponents[component.Component]; retired {
+			t.Errorf("retired OpenCode component still emitted: %s", component.Component)
+		}
 		for _, emitted := range component.Emits.Files {
-			for name := range required {
-				if emitted == "{config_root}/skills/pipeline/scripts/"+name {
-					required[name] = true
-				}
+			rel := strings.TrimPrefix(emitted, "{config_root}/skills/")
+			if _, exists := required[rel]; exists {
+				required[rel] = true
 			}
 		}
 	}
 	for name, found := range required {
 		if !found {
-			t.Errorf("opencode pipeline runner %q is not emitted", name)
+			t.Errorf("OpenCode helper %q is not emitted", name)
 		}
 	}
 }
@@ -394,7 +397,6 @@ func TestBuildOpencodeManifests_ReferenceDocsComplete(t *testing.T) {
 		t.Fatalf("walk embedded agents: %v", err)
 	}
 	for _, representative := range []string{
-		"{config_root}/th-references/agents/ref-pipeline.md",
 		"{config_root}/th-references/agents/ref-architect-design.md",
 		"{config_root}/th-references/agents/_shared/gh-fallback.md",
 		"{config_root}/th-references/agents/testing-refs/_index.md",

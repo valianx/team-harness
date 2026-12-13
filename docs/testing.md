@@ -81,8 +81,7 @@ test boundary. Retired policy, outward-action and process-hook suites are not a
 current Team Harness enforcement surface and are not listed as required checks.
 
 Repository behavior suites continue to cover installer preservation, agent and skill
-frontmatter, security review selection, evidence handling, pipeline control-plane
-state, OpenSpec lifecycle validation, and other executable or machine-readable
+frontmatter, security review selection, evidence handling and other machine-readable
 contracts listed below.
 **Structure that is machine-readable, not prose.**
 
@@ -102,17 +101,14 @@ contracts listed below.
 | `test_review_context.py` | PR security-selection reason enums and capture validity, review-policy parsing, preserved findings and advisory verifier assessments, exact coverage and status-specific evidence, selected preflight blockers, snapshot mergeability classification, PR-update reconciliation with preserved evidence, rendering, and conversation capture behavior; native Windows ACL inheritance and preservation also run through `test_review_context_windows.py` |
 | `test_regression_evidence.mjs` | Real base/head assertion comparisons, preexisting failures, inconclusive execution, deadlines, bounded diagnostics, stale/tampered evidence and unchanged operator checkout; no model calls |
 | `test_hook_registration.mjs` | Retained context/observation hook registration, launcher bundles and OpenCode integration; retired enforcement wiring is absent. |
-| `test_openspec_launcher.mjs` | Executes the Windows npm JavaScript entrypoint transport with literal arguments and paths containing spaces/symbols; checks missing runtime and invalid input. Runs in Linux and native Windows CI. |
-| `test_sync_skills_platform.mjs` | Shared setup asset byte/mode drift, OpenCode source propagation, packaged scanner-root selection, read-only drift detection and stable regeneration. Runs in the full suite and native Windows CI. |
+| `test_direct_development.mjs` | Check the installed workflow surface, shared helpers and retired entry points across clients. |
+| `test_direct_development.mjs` | Check the installed workflow surface, shared helpers and retired entry points across clients. |
+| `test_lane_marker_identity.py` | Check lane-marker compatibility in current prompt sources. |
 | `test_workspace_context.mjs` | Selection and binding agree on supported modes. Retained file and remote contexts preserve portable identity and separate operational paths. |
 | `test_space_context.mjs` | Native metadata-only container/effort selection, complete discovery, uncertain/partial write receipts and setup persistence outcomes. No live service. |
 | `test_test_dashboard_batch.mjs` | Offline API/frontend/mixed batch validation, stable IDs, dependency graphs, request/assertion shapes and sanitized CLI errors; no application or model calls. |
 | `test_workspace_config.py` | Isolated native settings writes, cross-name imports, default/update preservation and remote destination validation. |
 | `test_codex_binary_resolution.py` | Resolves a real Windows directory junction or POSIX directory symlink, executes the pinned binary with an empty PATH, and rejects relative, missing, traversal, control-character, directory and non-executable candidates. |
-| `test_pipeline_control_plane.mjs` | Legacy v5 helper compatibility: closed leases/results, actual Git scope reconciliation, Main-only mutation, safe specialist exports, canonical log replay/projections, causal recovery, Freeze quality, capsules, and the administrative close of a workspace without a control log (symlinked control or events paths refused) |
-| `test_lane_marker_identity.py` | Lane-marker byte identity |
-| `test_openspec_scope.py` | Every active OpenSpec change against the repository-owned rules in `openspec/config.yaml` — a non-empty delta, a declared capability, proposal words, task items and requirement ceiling. A change whose every task is checked but is not archived prints a WARN. Optional benchmark measurements stay in the workspace. |
-| `test_design_oversize_behavioral.sh` | The design requirement-count ceiling — an oversize delta is decided from the canonical delta and `openspec/config.yaml` alone, with no workspace, identity, or gate input or output |
 | `test_retired_phrases.py` | The closed retired-phrase list behind `/th:lint` Check 12 — a contract that restates a helper's flags, decision procedure, or attempt ordinals, plus the shrink-only exemption map |
 | `test_authoring_budgets.py` | Advisory word/line/contents health signals, plus the shrink-only word ceilings recorded in `tests/fixtures/authoring-baseline.json`. Three things fail: a contents link pointing to no real heading, a ceiling raised above (or an entry dropped from) the fixture at the base ref, and a ceiling violation — a file over its ceiling, or a ceiling left more than 2% above a file's current count |
 
@@ -236,14 +232,13 @@ readability still require assessment of the actual authored artifact.
 
 Add one when you change code that has an exit code. A new runtime behavior needs an observable test case. A new installer behaviour needs a Go test. A new agent file is picked up automatically by `test_agent_frontmatter.py` — no manual registration.
 
-Do **not** add one for a new pipeline phase, a new agent contract field, or a new mandatory prose section. That is the retired class: the contract belongs in the agent's own file, where it is actually read, and review is what enforces it.
+Use review for changes to prose. Test observable behavior and executable boundaries.
 
 ## What the tests do NOT cover
 
 - **Agent prompt behaviour.** Whether a model actually applies a contract it has been given is a behavioural question no assertion here answers.
 - **Agent and skill prose.** No suite reads it. Deliberate — principle (iii).
 - **Native host activation.** Repository suites do not prove how the host presents permission prompts or reloads a running session; report that boundary explicitly and use the host's own evidence.
-- **Live pipeline runs.** Phase transitions only fire inside a real pipeline.
 
 For host activation limits, reconnect only when the host demonstrates that a
 specific changed component cannot be refreshed in place.

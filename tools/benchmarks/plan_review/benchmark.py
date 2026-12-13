@@ -763,7 +763,7 @@ def main():
     prep.add_argument("--cases-file", type=Path, default=ROOT / "cases.json")
     prep.add_argument("--cases", default="all")
     prep.add_argument("--runtimes", default="codex")
-    prep.add_argument("--flows", default="spec,pipeline")
+    prep.add_argument("--flows", default="spec")
     prep.add_argument("--repetitions", type=int, default=2)
     prep.add_argument("--seed", type=int, default=691)
     prep.add_argument("--timeout", type=int, default=180)

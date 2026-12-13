@@ -10,12 +10,11 @@ Use the host's native execution, permissions, sandboxing, approvals and session
 controls. The current general agent coordinates; specialists provide evidence
 and recommendations, and Main owns scope and final dispositions.
 
-Use `spec` for product behavior that benefits from written intent and tasks;
-choose `pipeline` when broader coordination helps and the operator wants it.
-Use `review-pr` for existing PRs and `create-pr` for preparation/publication.
-Read the current selected skill. A local-completion request remains a valid
-endpoint; reuse existing authorization and ask only for a missing material
-decision or a new effect outside that authorization.
+Use `implement` for direct changes and `spec` for a Markdown plan when useful.
+Use `review-pr` for existing PRs and `create-pr` for preparation and publication.
+For development in this repository, finish with a PR when authorized unless
+the operator chooses another endpoint. Read the selected skill and reuse
+existing decisions. Ask only for a missing material decision or new effect.
 
 ## Working here
 
@@ -43,11 +42,9 @@ conventions. Use the task-relevant guidance in
 
 ## Validation and delivery
 
-Before preparing a PR, inspect affected living specs in `openspec/specs/` and
-update requirements/scenarios when delivered behavior changes. Follow OpenSpec
-verification and synchronization for applicable work. Remove completed change
-archives from this repository after their delivered requirements are reflected
-in living specs; earlier revisions remain in Git history.
+Before preparing a PR, compare delivered behavior with the request, applicable
+product documentation and maintained tests. Update these when behavior changes.
+Keep a single workspace plan for decisions and remaining work when needed.
 
 Use [working agreements](docs/working-agreements.md) for release metadata and
 [testing](docs/testing.md) for maintained suites. Run `bash tests/run-all.sh`

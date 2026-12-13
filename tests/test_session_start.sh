@@ -367,7 +367,7 @@ echo "=== Native entry: no config → workflow discovery without takeover ==="
 TMP=$(make_tmp_home_no_config)
 assert_output_contains "native-noconfig: workflow discovery is present" "$TMP" "Team Harness workflow discovery"
 assert_output_contains "native-noconfig: spec workflow is discoverable" "$TMP" "/th:spec"
-assert_output_contains "native-noconfig: pipeline workflow is discoverable" "$TMP" "/th:pipeline"
+assert_output_contains "native-noconfig: direct implementation is discoverable" "$TMP" "/th:implement"
 assert_output_contains "native-noconfig: review workflow is discoverable" "$TMP" "/th:review-pr"
 assert_output_contains "native-noconfig: create-pr workflow is discoverable" "$TMP" "/th:create-pr"
 assert_output_contains "native-noconfig: selected skill is read currently" "$TMP" "current SKILL.md"
@@ -491,12 +491,12 @@ _assert_combined "combined-no-banner: no DEVELOPER MODE ACTIVE banner" "$([ $? -
 echo "$COMBINED_OUT" | grep -qF '"systemMessage"'
 _assert_combined "combined-no-systemmessage: no systemMessage key" "$([ $? -ne 0 ] && echo 0 || echo 1)" "systemMessage key found (must be absent)"
 
-for WORKFLOW_TOKEN in "Team Harness workflow discovery" "/th:spec" "/th:pipeline" "/th:review-pr" "/th:create-pr" "current SKILL.md"; do
+for WORKFLOW_TOKEN in "Team Harness workflow discovery" "/th:spec" "/th:implement" "/th:review-pr" "/th:create-pr" "current SKILL.md"; do
     echo "$COMBINED_OUT" | grep -qF "$WORKFLOW_TOKEN"
     _assert_combined "combined-discovery: '$WORKFLOW_TOKEN' present" "$?" "workflow discovery token missing: $WORKFLOW_TOKEN"
 done
 
-for RETIRED_TOKEN in "orchestrator disposition" "You are th:orchestrator" "FINAL" "SILENT" "agents/orchestrator.md" "nested handoff"; do
+for RETIRED_TOKEN in "/th:pipeline" "orchestrator disposition" "You are th:orchestrator" "FINAL" "SILENT" "agents/orchestrator.md" "nested handoff"; do
     echo "$COMBINED_OUT" | grep -qF "$RETIRED_TOKEN"
     _assert_combined "combined-no-retired: '$RETIRED_TOKEN' absent" "$([ $? -ne 0 ] && echo 0 || echo 1)" "retired token found: $RETIRED_TOKEN"
 done

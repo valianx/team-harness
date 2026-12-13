@@ -190,13 +190,7 @@ export async function render({ rootDir = repositoryRoot, profileName } = {}) {
       }
     }
 
-    const role = agent.role ?? agent.name;
-    if (!/^[a-z][a-z0-9-]*$/.test(role)) fail(`${agent.name}: invalid role`);
-    const modelPolicy = agent.model_policy ?? "profile";
-    if (!new Set(["profile", "spawn"]).has(modelPolicy)) {
-      fail(`${agent.name}: unsupported model policy ${modelPolicy}`);
-    }
-    const expectedSemanticSource = `agents/${role}.md`;
+    const expectedSemanticSource = `agents/${agent.name}.md`;
     if (agent.semantic_source !== expectedSemanticSource) fail(`${agent.name}: semantic_source must be ${expectedSemanticSource}`);
     const semanticPath = repositoryPath(rootDir, agent.semantic_source, `${agent.name}.semantic_source`);
     let semanticFields;
@@ -206,7 +200,7 @@ export async function render({ rootDir = repositoryRoot, profileName } = {}) {
       if (error.message.startsWith("codex-runtime:")) throw error;
       fail(`${agent.name}: cannot read semantic source: ${error.message}`);
     }
-    if (semanticFields.get("name") !== role) fail(`${agent.name}: semantic source name does not match role`);
+    if (semanticFields.get("name") !== agent.name) fail(`${agent.name}: semantic source name does not match`);
     const sourceModel = semanticFields.get("model");
     const sourceEffort = semanticFields.get("effort");
     if (!allowedSourceModels.has(sourceModel)) fail(`${agent.name}: unsupported semantic model ${sourceModel ?? "missing"}`);
@@ -214,7 +208,7 @@ export async function render({ rootDir = repositoryRoot, profileName } = {}) {
     const matches = projectionTiers.filter(tier => tier.sourceModels.has(sourceModel) && tier.sourceEfforts.has(sourceEffort));
     if (matches.length !== 1) fail(`${agent.name}: semantic model/effort must map to exactly one projection tier (matched ${matches.length})`);
 
-    const expectedSource = `runtime/codex/instructions/${role}.md`;
+    const expectedSource = `runtime/codex/instructions/${agent.name}.md`;
     if (agent.instruction_source !== expectedSource) fail(`${agent.name}: instruction_source must be ${expectedSource}`);
     repositoryPath(rootDir, agent.instruction_source, `${agent.name}.instruction_source`);
     const expectedOutput = `.codex/agents/${agent.name}.toml`;
@@ -225,8 +219,6 @@ export async function render({ rootDir = repositoryRoot, profileName } = {}) {
     usedProjectionTiers.add(matches[0].name);
     validatedAgents.push({
       ...agent,
-      role,
-      modelPolicy,
       capabilityProfile,
       projectionTier: matches[0].name,
       sourceModel,
@@ -271,11 +263,6 @@ export async function render({ rootDir = repositoryRoot, profileName } = {}) {
     usedProjectionTiers.add(matches[0].name);
     semanticRoster.push({ name: expectedName, projectionTier: matches[0].name, sourceModel, sourceEffort });
   }
-  for (const agent of validatedAgents) {
-    if (!semanticRoster.some(role => role.name === agent.role)) {
-      fail(`${agent.name}: role ${agent.role} is missing from canonical agent roster`);
-    }
-  }
 
   const selectedProfileName = profileName ?? contract.default_profile;
   const profile = validateProfile(contract, selectedProfileName, usedProjectionTiers, allowedRuntimeReasoningEfforts);
@@ -295,9 +282,9 @@ export async function render({ rootDir = repositoryRoot, profileName } = {}) {
       fail(`${agent.name}: cannot read instruction source: ${error.message}`);
     }
     if (instructions === "") fail(`${agent.name}: instruction source is empty`);
-    if (["implementer", "tester"].includes(agent.role)) {
+    if (["implementer", "tester"].includes(agent.name)) {
       instructions = [
-        "## Canonical pipeline specialist reference",
+        "## Canonical specialist reference",
         specialistDispatch,
         instructions,
       ].join("\n\n");
@@ -310,7 +297,7 @@ export async function render({ rootDir = repositoryRoot, profileName } = {}) {
       `# Projection tier: ${agent.projectionTier}; profile: ${selectedProfileName}`,
       `name = ${JSON.stringify(agent.name)}`,
       `description = ${JSON.stringify(agent.description)}`,
-      ...(profile.inherit_parent || agent.modelPolicy === "spawn" ? [] : [
+      ...(profile.inherit_parent ? [] : [
         `model = ${JSON.stringify(profile.tiers[agent.projectionTier].model)}`,
         `model_reasoning_effort = ${JSON.stringify(profile.tiers[agent.projectionTier].reasoning_effort)}`
       ]),
@@ -347,7 +334,7 @@ export async function render({ rootDir = repositoryRoot, profileName } = {}) {
     const codexSurface = names.has(agent.name)
       ? "installed custom agent"
       : agent.name === "orchestrator"
-        ? "Main via `init` / `pipeline` workflows"
+        ? "Main via `init` / `spec` workflows"
         : "not shipped in Codex beta";
     return `| \`${agent.name}\` | \`${agent.sourceModel}\` | \`${agent.sourceEffort}\` | \`${mapping.model}\` | \`${mapping.reasoning_effort}\` | ${codexSurface} |`;
   });
@@ -358,11 +345,9 @@ export async function render({ rootDir = repositoryRoot, profileName } = {}) {
     "",
     "## Improve Team Harness from Codex",
     "",
-    "Start Codex from the repository root. Use `@Team-Harness init <request>` for lightweight intake or a small bounded improvement. Use `@Team-Harness pipeline <request>` when you want explicit coordination across design, implementation, validation, and delivery; Main remains the native general agent and specialists provide optional evidence.",
+    "Start Codex from the repository root. Use `$team-harness:init` to discover workflows, `$team-harness:spec` to plan in Markdown, and `$team-harness:implement` for direct work. The current principal can request bounded specialist input.",
     "",
     "Author shared role intent in `agents/*.md`. Codex model and effort values are projected from that frontmatter, while Codex-specific execution instructions live in `runtime/codex/instructions/*.md` and workflow adapters live in `plugins/team-harness/skills/`. A semantic prompt change is not translated automatically into those adapters, so review both surfaces when behavior should change in Claude Code and Codex.",
-    "",
-    "The seven additional `pipeline-*` custom-agent identities reuse the corresponding logical role adapter and explicitly pin `gpt-6.2-sol` with the same reasoning effort as their standard counterparts. Main keeps its independently selected chat model; Astra is reserved for that chat and is not inherited by specialists. Report unavailable Sol 6.2 dispatch without silently substituting another model. These aliases are optional native roles, not a preflight or permission requirement.",
     "",
     "After changing any canonical agent's model or effort, an installed role contract, a Codex instruction adapter, or `runtime/schema/codex-agents.json`, run `$sync-codex-agents`. The equivalent repository commands are:",
     "",

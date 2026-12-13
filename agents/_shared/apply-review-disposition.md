@@ -185,7 +185,7 @@ Thread action: {reply + resolve | reply, left open}
 The `Decision` value above maps deterministically to the ledger's `accept | watch | reject`
 vocabulary: `APPLIED → accept`, `PARTIAL → watch`, `DEFERRED → watch`, `REJECTED → reject`,
 `NEEDS-CLARIFICATION → reject`. See `docs/observability.md § "Decision Ledger"` for write mechanics
-and mapping. This telemetry grants no pipeline or publication authority; the active workflow makes
+and mapping. This telemetry grants no publication authority. The active workflow makes
 those decisions from the disposition and its evidence.
 
 ## Step 6 — Reply and resolve on the thread

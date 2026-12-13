@@ -1,6 +1,6 @@
 ---
 name: modes
-description: "List Team Harness skills and direct modes alphabetically with concise purposes and runtime-aware invocation guidance. Use when the operator asks for Team Harness help, commands, modes, capabilities, or which workflow to invoke. This read-only catalog never activates another skill or pipeline."
+description: "List Team Harness skills and direct modes alphabetically with concise purposes and runtime-aware invocation guidance. Use for Team Harness help, commands, modes or capabilities."
 metadata:
   team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 ---

@@ -376,7 +376,7 @@ cost. `--dry-run` previews the scenario plan and run count without invoking agen
 trial limit. Maintained tests cover executable/distribution properties; scenario
 and report instructions need contextual review, not assertions of prose phrases.
 
-**Pipeline SHOULD-convention:** for tasks that change an agent's system prompt,
+**Development guidance** — for tasks that change an agent's system prompt,
 authoring a `--spec` scenario as an acceptance criterion and running
 `/th:eval {agent} --spec {name} --k N` before shipping is recommended. This is
 a documented SHOULD, not a mandatory completion gate. Model evaluation remains

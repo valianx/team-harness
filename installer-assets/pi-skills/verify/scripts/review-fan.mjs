@@ -2,12 +2,11 @@
 /** Build the anchored inline review package from repository state, and summarize review evidence. */
 
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { promisify } from "node:util";
-import { pathToFileURL } from "node:url";
+import { isDirectExecution } from "../../validate/scripts/cli-entrypoint.mjs";
 
 export const REVIEW_FAN_SCHEMA_VERSION = 1;
 
@@ -17,12 +16,7 @@ const MAX_DIFF_BYTES = 4 * 1024 * 1024;
 const MAX_CHANGED_PATHS = 4096;
 const MAX_CRITERIA = 256;
 const MAX_RETURNS = 32;
-const MAX_OPENSPEC_TREE_ENTRIES = 10000;
-const MAX_OPENSPEC_TREE_LIST_BYTES = 16 * 1024 * 1024;
-const MAX_OPENSPEC_TREE_BYTES = 64 * 1024 * 1024;
 const SHA = /^[0-9a-f]{7,40}$/;
-const CHANGE_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const ARCHIVED_CHANGE_NAME = /^archive\/\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RANGE = /^([^\s.]+(?:\.[^\s.]+)*)(\.{2,3})([^\s.]+(?:\.[^\s.]+)*)$/;
 
 export const LENSES = ["tester", "qa", "security", "adversary"];
@@ -35,9 +29,8 @@ export const ERROR_CODES = new Set([
   "RANGE_MERGE_BASE_UNSUPPORTED",
   "CHANGED_SURFACE_EMPTY",
   "CHANGED_SURFACE_TOO_LARGE",
-  "CHANGE_NOT_VALIDATED",
-  "OPENSPEC_RUNTIME_UNAVAILABLE",
-  "CHANGE_NOT_FOUND",
+  "CRITERIA_FILE_UNAVAILABLE",
+  "CRITERIA_EMPTY",
   "CRITERIA_TOO_MANY",
   "SCOPE_FULL_REFUSED",
   "PACKAGE_INVALID",
@@ -97,15 +90,6 @@ async function git(root, args) {
   return stdout;
 }
 
-async function gitBytes(root, args, maxBuffer) {
-  const { stdout } = await run("git", ["-C", root, ...args], {
-    maxBuffer,
-    windowsHide: true,
-    encoding: "buffer",
-  });
-  return stdout;
-}
-
 async function resolveRepositoryRoot(candidate) {
   const base = candidate ?? process.cwd();
   try {
@@ -126,10 +110,6 @@ function splitRange(range) {
   const match = RANGE.exec(range ?? "");
   if (!match) fail("ARGUMENT_INVALID");
   return { left: match[1], separator: match[2], right: match[3] };
-}
-
-function validChangeRef(value) {
-  return CHANGE_NAME.test(value) || ARCHIVED_CHANGE_NAME.test(value);
 }
 
 async function resolveCommitted(root, range) {
@@ -180,7 +160,7 @@ async function readChangedSurface(root, range) {
  * source does not, so reviewing it twice buys nothing. Withheld eligibility keeps everything.
  */
 async function readVerifiedExclusions(root, range) {
-  const script = path.join(root, "skills", "pipeline", "scripts", "review-surface.mjs");
+  const script = path.join(root, "skills", "verify", "scripts", "review-surface.mjs");
   try {
     const { stdout } = await run("node", [script, "--repo-root", root, "--range", range], {
       cwd: root,
@@ -317,179 +297,53 @@ export function classifyRiskSignals(changedSurface, addedByFile, unscannable = [
 // The returned value is a recommendation signal only; it is not an approval rule.
 export const classifyFloor = classifyRiskSignals;
 
-function requirementHeaders(text) {
-  return text
-    .split("\n")
-    .filter((line) => line.startsWith("### Requirement:"))
-    .map((line) => line.slice("### Requirement:".length).trim())
-    .filter((name) => name.length > 0);
-}
-
-/** Bind each authored requirement header as a criterion carried by its anchored path. */
-export async function readSpecRequirements(specsRoot, reader) {
+// Direct Markdown plans list acceptance criteria as one top-level item per line.
+function acceptanceCriteria(markdown) {
   const criteria = [];
-  let capabilities = [];
+  let fence = null;
+  let inSection = false;
+  for (const line of markdown.split(/\r?\n/)) {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence !== null) {
+      if (marker && marker[1].startsWith(fence) && marker[2].trim() === "") fence = null;
+      continue;
+    }
+    if (marker) {
+      fence = marker[1];
+      continue;
+    }
+    if (/^ {0,3}#{1,2}[ \t]+/.test(line)) {
+      if (inSection) break;
+      inSection = /^ {0,3}##[ \t]+Acceptance criteria(?:[ \t]+#+)?[ \t]*$/i.test(line);
+      continue;
+    }
+    if (!inSection) continue;
+    const item = /^(?:[-+*]|\d+[.)])[ \t]+(.+)$/.exec(line);
+    const text = item?.[1].trim().replace(/^\[[ xX]\](?:[ \t]+|$)/, "");
+    if (text) criteria.push(text);
+    if (criteria.length > MAX_CRITERIA) fail("CRITERIA_TOO_MANY");
+  }
+  return criteria;
+}
+
+/** Read only a regular Markdown blob from the immutable target being reviewed. */
+async function bindWrittenIntent(root, head, relative) {
+  if (relative === undefined) return [];
+  if (!isCanonicalRepoRelativePath(relative) || !relative.toLowerCase().endsWith(".md") || /[\r\n\t]/.test(relative)) {
+    fail("ARGUMENT_INVALID");
+  }
+  let markdown;
   try {
-    capabilities = await reader.list(specsRoot);
+    const entry = await git(root, ["--literal-pathspecs", "ls-tree", "-rz", "--full-tree", head, "--", relative]);
+    const blob = /^100(?:644|755) blob ([a-f0-9]{40,64})\t([^\0]+)\0$/.exec(entry);
+    if (blob?.[2] !== relative) fail("CRITERIA_FILE_UNAVAILABLE");
+    markdown = await git(root, ["cat-file", "blob", blob[1]]);
   } catch {
-    return criteria;
+    return fail("CRITERIA_FILE_UNAVAILABLE");
   }
-  for (const name of capabilities) {
-    const specPath = `${specsRoot}/${name}/spec.md`;
-    const text = await reader.read(specPath);
-    if (text === null) continue;
-    for (const heading of requirementHeaders(text)) {
-      criteria.push({ text: heading, provenance: "written-intent", source: specPath });
-    }
-  }
-  return criteria;
-}
-
-/**
- * Criteria are read out of the reviewed head, never the working checkout: a package must not
- * bind requirements that are absent from its own immutable target.
- */
-export function headTreeReader(root, head) {
-  return {
-    async list(prefix) {
-      const stdout = await git(root, ["ls-tree", "--name-only", `${head}:${prefix}`]);
-      return stdout.split("\n").map((line) => line.trim().replace(/\/$/, "")).filter(Boolean);
-    },
-    async read(relative) {
-      try {
-        return await git(root, ["show", `${head}:${relative}`]);
-      } catch {
-        return null;
-      }
-    },
-  };
-}
-
-export async function openSpecInvocation(change, {
-  platform = process.platform, node = process.execPath, env = process.env,
-} = {}) {
-  if (!validChangeRef(change)) fail("ARGUMENT_INVALID");
-  const args = ["--yes", "@fission-ai/openspec@1.9.0", "validate", change, "--type", "change", "--strict"];
-  if (platform !== "win32") return { command: "npx", args };
-
-  // Windows npx.cmd is a batch shim, not an execFile executable. Run npm's
-  // JavaScript entrypoint with Node so paths and arguments never enter a shell.
-  const pathKey = Object.keys(env).find((key) => key.toLowerCase() === "path");
-  const directories = [...(env[pathKey] ?? "").split(path.delimiter), path.dirname(node)];
-  for (const directory of new Set(directories)) {
-    if (!path.isAbsolute(directory)) continue;
-    try {
-      const cli = await realpath(path.join(directory, "node_modules/npm/bin/npx-cli.js"));
-      if ((await stat(cli)).isFile()) return { command: node, args: [cli, ...args] };
-    } catch (error) {
-      if (!["ENOENT", "ENOTDIR"].includes(error.code)) throw error;
-    }
-  }
-  return fail("OPENSPEC_RUNTIME_UNAVAILABLE");
-}
-
-export async function validateOpenSpec(root, change, options) {
-  const invocation = await openSpecInvocation(change, options);
-  try {
-    await run(invocation.command, invocation.args, {
-      cwd: root, maxBuffer: 1024 * 1024, windowsHide: true, timeout: 120000,
-    });
-  } catch (error) {
-    return fail(error.code === "ENOENT" ? "OPENSPEC_RUNTIME_UNAVAILABLE" : "CHANGE_NOT_VALIDATED");
-  }
-}
-
-function openSpecTreePath(relative) {
-  if (!relative.startsWith("openspec/") || relative.includes("\\") || path.isAbsolute(relative)) {
-    throw new Error("unsupported OpenSpec tree path");
-  }
-  const parts = relative.split("/");
-  if (parts.length < 2 || parts.some((part) => part.length === 0 || part === "." || part === ".."
-    || /[\x00-\x1f<>:\"|?*]/.test(part) || /[. ]$/.test(part)
-    || part.toLowerCase() === ".git"
-    || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part))) {
-    throw new Error("unsupported OpenSpec tree path");
-  }
-  return { parts };
-}
-
-/** Validate the reviewed head's complete OpenSpec tree in an isolated execution root. */
-async function materializeOpenSpec(root, head, destination) {
-  const listing = await gitBytes(root,
-    ["ls-tree", "-rz", "--full-tree", head, "--", "openspec"],
-    MAX_OPENSPEC_TREE_LIST_BYTES);
-  const decoded = listing.toString("utf8");
-  if (!Buffer.from(decoded, "utf8").equals(listing)) throw new Error("unsupported OpenSpec tree encoding");
-  const entries = decoded.split("\0").filter(Boolean);
-  if (entries.length > MAX_OPENSPEC_TREE_ENTRIES) throw new Error("OpenSpec tree is too large");
-
-  const seen = new Map();
-  let bytes = 0;
-  for (const entry of entries) {
-    const match = /^(100644|100755) blob ([a-f0-9]{40,64})\t(.+)$/s.exec(entry);
-    if (!match) throw new Error("OpenSpec tree contains a symlink or gitlink");
-    const [, mode, object, relative] = match;
-    const { parts } = openSpecTreePath(relative);
-    let prefix = "";
-    for (let index = 0; index < parts.length; index += 1) {
-      prefix = prefix.length === 0 ? parts[index] : `${prefix}/${parts[index]}`;
-      const alias = prefix.toLowerCase();
-      const kind = index === parts.length - 1 ? "file" : "directory";
-      const previous = seen.get(alias);
-      if (previous && (previous.path !== prefix || previous.kind === "file" || kind === "file")) {
-        throw new Error("OpenSpec tree contains an alias path");
-      }
-      seen.set(alias, { path: prefix, kind });
-    }
-
-    const file = path.join(destination, ...parts);
-    const confined = path.relative(destination, file);
-    if (!confined || path.isAbsolute(confined) || confined === ".." || confined.startsWith(`..${path.sep}`)) {
-      throw new Error("OpenSpec tree path escapes its execution root");
-    }
-    const content = await gitBytes(root, ["cat-file", "blob", object], MAX_OPENSPEC_TREE_BYTES);
-    bytes += content.length;
-    if (bytes > MAX_OPENSPEC_TREE_BYTES) throw new Error("OpenSpec tree is too large");
-    await mkdir(path.dirname(file), { recursive: true });
-    await writeFile(file, content, { flag: "wx", mode: mode === "100755" ? 0o755 : 0o644 });
-  }
-}
-
-async function validateChange(root, head, change) {
-  if (!validChangeRef(change)) fail("ARGUMENT_INVALID");
-  const changeRoot = `openspec/changes/${change}`;
-  const present = await git(root, ["ls-tree", "--name-only", `${head}:${changeRoot}`])
-    .then((stdout) => stdout.trim().length > 0)
-    .catch(() => false);
-  if (!present) fail("CHANGE_NOT_FOUND");
-  let executionRoot;
-  try {
-    executionRoot = await mkdtemp(path.join(tmpdir(), "th-review-openspec-"));
-    await materializeOpenSpec(root, head, executionRoot);
-    await validateOpenSpec(executionRoot, change);
-  } catch (error) {
-    if (error?.message === "CHANGE_NOT_VALIDATED" || error?.message === "OPENSPEC_RUNTIME_UNAVAILABLE") {
-      throw error;
-    }
-    fail("CHANGE_NOT_VALIDATED");
-  } finally {
-    if (executionRoot !== undefined) {
-      try {
-        await rm(executionRoot, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
-      } catch {
-        fail("CHANGE_NOT_VALIDATED");
-      }
-    }
-  }
-  return changeRoot;
-}
-
-async function bindWrittenIntent(root, head, change) {
-  if (change === undefined) return [];
-  const changeRoot = await validateChange(root, head, change);
-  const criteria = await readSpecRequirements(`${changeRoot}/specs`, headTreeReader(root, head));
-  if (criteria.length > MAX_CRITERIA) fail("CRITERIA_TOO_MANY");
-  return criteria;
+  const criteria = acceptanceCriteria(markdown);
+  if (criteria.length === 0) fail("CRITERIA_EMPTY");
+  return criteria.map((text) => ({ text, provenance: "written-intent", source: relative }));
 }
 
 function normalizeLenses(value) {
@@ -517,6 +371,7 @@ async function buildPackage(input) {
   const scope = resolveScope(input.priorAnchor, input.scope);
   const requestedRange = scope.kind === "delta" ? `${scope.prior_anchor}..${splitRange(input.range).right}` : input.range;
   const coordinates = await resolveCommitted(root, requestedRange);
+  const criteria = await bindWrittenIntent(root, coordinates.head, input.criteriaPath);
   const range = `${coordinates.base}..${coordinates.head}`;
   const allChanged = await readChangedSurface(root, range);
   const verified = await readVerifiedExclusions(root, range);
@@ -540,7 +395,7 @@ async function buildPackage(input) {
       // still inside the reviewed range and must not be demoted for being off the review surface.
       range_paths: allChanged.map((entry) => entry.path),
     },
-    criteria: await bindWrittenIntent(root, coordinates.head, input.change),
+    criteria,
     changed_surface: changedSurface,
     requested_lenses: requested,
     // Risk signals are advisory. Only the requested lenses are required.
@@ -893,7 +748,7 @@ const KEYS = {
   "--repo-root": "repoRoot",
   "--range": "range",
   "--lens": "lens",
-  "--change": "change",
+  "--criteria": "criteriaPath",
   "--prior-anchor": "priorAnchor",
   "--scope": "scope",
   "--package": "package",
@@ -912,7 +767,7 @@ function parseCli(argv) {
   return parsed;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isDirectExecution(import.meta.url)) {
   const parsed = parseCli(process.argv.slice(2));
   const output = await runReviewFan(parsed ?? {});
   process.stdout.write(`${JSON.stringify(output)}\n`);

@@ -6,8 +6,8 @@ import { lstat, mkdir, mkdtemp, open, realpath, writeFile } from "node:fs/promis
 import { devNull } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { runBoundedCommand, isBoundedCommandEnvelope } from "../../pipeline/scripts/bounded-command.mjs";
-import { isDirectExecution } from "../../pipeline/scripts/cli-entrypoint.mjs";
+import { runBoundedCommand, isBoundedCommandEnvelope } from "../../validate/scripts/bounded-command.mjs";
+import { isDirectExecution } from "../../validate/scripts/cli-entrypoint.mjs";
 
 const exec = promisify(execFile);
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");

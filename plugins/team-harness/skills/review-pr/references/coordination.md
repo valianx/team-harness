@@ -19,7 +19,7 @@ remain the source for Main's evidence. NUL-bearing text or a changed-file list i
 an empty diff is still an invalid capture. State the resolved reason as context when it helps the
 operator understand Main's lens choice.
 
-Keep coverage obligations fixed: **QA** when a pipeline workspace with acceptance criteria exists
+Keep coverage obligations fixed: **QA** when a bound workspace with acceptance criteria exists
 and the diff changes executable behavior; every explicit `--reviewers`/`--multi` focus; and any
 additional focused pass Main selects for an evidenced risk or dependency boundary. A selector
 recommendation alone does not create a coverage obligation. File count alone does not.

@@ -34,7 +34,7 @@ func isInvocableAgent(name string, isDir bool) bool {
 //
 // The list is derived from the real skills/**/references/ trees:
 // .md, .txt, .toml, .html, .py (render_excalidraw.py), .json, .yaml/.yml,
-// .svg, .png, .mjs (deterministic pipeline runners), and the
+// .svg, .png, .mjs (deterministic skill helpers), and the
 // interactive-presentation scaffold sources (.ts/.tsx/.css/.js plus .lock for
 // the uv/npm lockfiles that pin the scaffold's dependency versions).
 // .vue preserves Slidev addon source; .tgz preserves its inert, project-owned
@@ -318,16 +318,12 @@ func isCopyableReferencePath(rel string) bool {
 }
 
 // buildReferenceComponents returns one ComponentManifest per agent reference
-// document. Agent bodies instruct reading these at runtime (the orchestrator
-// loads agents/ref-pipeline.md on activation, the architect loads its design
-// references, shared contracts live under agents/_shared/), so an opencode
-// install must carry them.
+// document. Agents read design references and shared contracts from their
+// installed copy during standalone operation.
 //
 // They are emitted OUTSIDE {config_root}/agents/: opencode auto-registers
-// every .md in its agents directory as a dispatchable agent by filename, so
-// placing ref-pipeline.md there would create a bogus live agent. The
-// th-references/ prefix keeps them inert while preserving the agents/<rel>
-// shape the bodies reference.
+// every .md in its agents directory as a dispatchable agent by filename.
+// The th-references/ prefix keeps documents inert while preserving their paths.
 //
 // Source: agents/<rel>
 // Emit:   {config_root}/th-references/agents/<rel>

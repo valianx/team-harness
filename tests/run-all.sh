@@ -95,20 +95,6 @@ fi
 
 echo
 echo "############################################################"
-echo "# Suite 3i: every active OpenSpec change stays in scope"
-echo "############################################################"
-if [ -n "$PY" ] && $PY "$TESTS_DIR/test_openspec_scope.py"; then
-    echo "openspec-scope: PASS"
-elif [ -z "$PY" ]; then
-    echo "openspec-scope: FAIL (Python 3 not found)"
-    FAILED=$((FAILED + 1))
-else
-    echo "openspec-scope: FAIL"
-    FAILED=$((FAILED + 1))
-fi
-
-echo
-echo "############################################################"
 echo "# Suite 3h: no contract restates a helper's classification"
 echo "############################################################"
 if [ -n "$PY" ] && $PY "$TESTS_DIR/test_retired_phrases.py"; then
@@ -355,13 +341,6 @@ echo "# Suite 161: bounded argv command output (AC12)"
 echo "# Requires: node. Skipped when absent (NOT a pass — see output)."
 echo "############################################################"
 run_node_suite "bounded-command" "test_bounded_command.mjs" "node not found — install Node.js to run this suite"
-if command -v git >/dev/null 2>&1; then
-    run_node_suite "commit-integrity" "test_commit_integrity.mjs" "node not found — install Node.js to run this suite"
-else
-    report_skip_or_fail "commit-integrity" "git not found — install Git to run this suite"
-fi
-
-run_node_suite "workspace-preflight" "test_workspace_preflight.mjs" "node not found — install Node.js to run this suite"
 run_node_suite "version-preflight" "test_version_preflight.mjs" "node not found — install Node.js to run this suite"
 run_node_suite "workspace-identity" "test_workspace_identity.mjs" "node not found — install Node.js to run this suite"
 run_node_suite "workspace-context" "test_workspace_context.mjs" "node not found — install Node.js to run this suite"
@@ -372,20 +351,15 @@ echo
 echo "############################################################"
 echo "# Suite 14e: worktree dependency provisioning"
 echo "############################################################"
-run_node_suite "worktree-dependencies" "test_worktree_dependencies.mjs" "node not found — install Node.js to run this suite"
 
 
 echo
 echo "############################################################"
-echo "# Suite 165: OpenSpec and control-plane runtime suites"
+echo "# Suite 165: direct workflow and distribution checks"
 echo "# Requires: node. Missing runtime follows CI-required semantics."
 echo "############################################################"
-run_node_suite "openspec-distribution" "test_openspec_distribution.mjs" "node not found — install Node.js to run this suite"
+run_node_suite "direct-development" "test_direct_development.mjs" "node not found — install Node.js to run this suite"
 run_node_suite "sync-skills-platform" "test_sync_skills_platform.mjs" "node not found — install Node.js to run this suite"
-run_node_suite "openspec-events" "test_openspec_events.mjs" "node not found — install Node.js to run this suite"
-run_node_suite "pipeline-control-plane" "test_pipeline_control_plane.mjs" "node not found — install Node.js to run this suite"
-run_node_suite "pipeline-simplification-benchmark" "test_pipeline_simplification_benchmark.mjs" "node not found — install Node.js to run this suite"
-run_node_suite "pipeline-helper-entrypoints" "test_pipeline_helper_entrypoints.mjs" "node not found — install Node.js to run this suite"
 run_node_suite "herdr-message" "test_herdr_message.mjs" "node not found — install Node.js to run this suite"
 run_node_suite "resume-session-workspace" "test_resume_session_workspace.mjs" "node not found — install Node.js to run this suite"
 
@@ -399,7 +373,6 @@ if ! command -v git >/dev/null 2>&1; then
     report_skip_or_fail "regression-evidence" "git not found — install Git to run this suite"
 else
     run_node_suite "review-fan" "test_review_fan.mjs" "node not found — install Node.js to run this suite"
-    run_node_suite "openspec-launcher" "test_openspec_launcher.mjs" "node not found — install Node.js to run this suite"
     run_node_suite "review-surface" "test_review_surface.mjs" "node not found — install Node.js to run this suite"
     run_node_suite "regression-evidence" "test_regression_evidence.mjs" "node not found — install Node.js to run this suite"
     run_node_suite "hook-registration" "test_hook_registration.mjs" "node not found — install Node.js to run this suite"
@@ -454,13 +427,6 @@ else
     FAILED=$((FAILED + 1))
 fi
 
-
-echo
-echo "############################################################"
-echo "# Suite 162: Codex pipeline-efficiency provenance preflight (AC18)"
-echo "# Requires: node. Skipped when absent (NOT a pass — see output)."
-echo "############################################################"
-run_node_suite "codex-pipeline-benchmark" "test_codex_pipeline_benchmark.mjs" "node not found — install Node.js to run this suite"
 
 echo
 echo "############################################################"
@@ -519,20 +485,10 @@ echo "############################################################"
 run_node_suite "workspace-bound-hooks" "test_workspace_bound_hooks.mjs" "node not found — install Node.js to run this suite"
 run_node_suite "hook-output-ownership" "test_hook_outputs.mjs" "node not found — install Node.js to run this suite"
 
-echo
-echo "############################################################"
-echo "# Suite 151: lane-marker-byte-identity (AC-7.4 floor)"
-echo "# Requires: python3. Skipped when absent."
-echo "############################################################"
-if ! command -v python3 >/dev/null 2>&1; then
-    report_skip_or_fail "lane-marker-byte-identity" "python3 not found — install Python 3 to run this suite"
+if command -v python3 >/dev/null 2>&1; then
+    python3 "$TESTS_DIR/test_lane_marker_identity.py" || FAILED=$((FAILED + 1))
 else
-    if python3 "$TESTS_DIR/test_lane_marker_identity.py"; then
-        echo "lane-marker-byte-identity: PASS (see PENDING notes above if agents/leader.md / agents/orchestrator.md are not yet landed in this branch)"
-    else
-        echo "lane-marker-byte-identity: FAIL"
-        FAILED=$((FAILED + 1))
-    fi
+    report_skip_or_fail "lane-marker-byte-identity" "python3 not found — install Python 3 to run this suite"
 fi
 
 echo

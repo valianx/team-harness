@@ -70,8 +70,3 @@ artifacts. Serialize shared-file updates and preserve existing useful context.
 
 One overview and one row per project keep continuity. Native task transport
 carries results; no leader roster, lane state or gate stream is required.
-
-## What left this file, and where it went
-
-Legacy multi-coordinator and gate bookkeeping remains in Git history. Current
-coordination uses native tasks, shared workspace notes and canonical OpenSpec.

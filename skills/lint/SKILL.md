@@ -337,14 +337,9 @@ For each file in scope:
    the shrink-only map in `tests/test_retired_phrases.py`, whose entry names
    the change that removes it. An exempt file with no remaining phrase also
    FAILs, so the exemption cannot outlive its reason.
-7. **Archive lag:** run `openspec list`; a change it reports complete that
-   still sits under `openspec/changes/` outside `archive/` → WARN naming the
-   change. `tests/test_openspec_scope.py` prints the same warning for an
-   active change whose every task is checked.
-
 Result:
 - **PASS** if every file fits budgets and formats and every anchor resolves.
-- **WARN** for 80%-budget crossings, depth-two references, and archive lag.
+- **WARN** for 80%-budget crossings and depth-two references.
 - **FAIL** for a hard-cap breach, missing description/tools, missing TOC, a
   dangling anchor, or a retired phrase outside the exemption map.
 

@@ -2,9 +2,7 @@
 
 This document describes retained `sharded-v1` plans from earlier workflows.
 Its packets, preflights and gate nonces are historical compatibility material;
-they are not prerequisites for new work. Use the current
-[Spec flow](../skills/spec/SKILL.md) and
-[native coordination guide](../agents/ref-pipeline.md) for new plans and assignments.
+they are not prerequisites for new work. Use the current `spec` skill for new plans.
 Preserve existing historical records when reading or continuing their context.
 
 ## Historical format

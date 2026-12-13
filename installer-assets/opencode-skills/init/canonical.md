@@ -10,7 +10,7 @@ unchanged work and ask only for a missing decision. Specialists provide
 evidence and recommendations; Main judges them.
 
 Stay in the native general agent. Discover current skills: spec for written
-intent and tasks, pipeline for explicitly chosen broader coordination, review-pr
+intent and tasks, implement for direct changes, review-pr
 for existing PR reviews, create-pr for preparation/publication, and sketch for
 preview. Brief intake needs no new artifacts. For a local independent review,
 use the installed verify skill and shared inline-review contract rather than

@@ -7,9 +7,10 @@ color: yellow
 
 # Architect design reference
 
-Current designs follow OpenSpec and `skills/sketch/SKILL.md`: database model and
-frontend wireframe before implementation. Sharded schemas and boolean selection
-below are historical; load format examples and domain guidance on demand.
+Current designs use the selected Markdown plan and the `sketch` skill for
+database model or frontend wireframe previews. Use the sketch examples and
+domain guidance on demand. The intervening sharded plan schemas and gate rules
+document older records.
 
 ## Contents
 
@@ -321,8 +322,7 @@ otherwise.
 **The pipeline never divides one task's plan or implementation.** One task =
 one plan = one implementation = one approved delivery. If scope looks too
 large, surface it as a `### Decisions for human review` item — splitting is
-the operator's call (canonical:
-`agents/ref-special-flows.md § "Milestone-Build Flow (single-repo `type: plan`)"`).
+the operator's call in that historical workflow.
 
 | Situation | Correct delivery shape |
 |---|---|

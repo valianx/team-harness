@@ -47,7 +47,7 @@ WORKSPACE_DIAGNOSTICS = frozenset({
 HELPER_DIGESTS = {
     "skills/update/scripts/bridge_snapshot.py": "52da3ca0233c3d9f145a46a9f0b6648aa65f01bd867cd4d7b0870053b8f2f99d",
     "skills/setup/scripts/manage_config.py": "dd67dfe743da46aa36c7d825759f9bad5efde7c89c2c9be109508d8a47d24f24",
-    "skills/setup/scripts/manage_agents.py": "0b8a6f80f04a23bf9341d330320bd233b46cd349270f10445f020011784a880e",
+    "skills/setup/scripts/manage_agents.py": "03804e300e40a5a6d80ee85e87cf55fce4f9703b5bf6fe9b2440012aa0c38301",
 }
 
 
@@ -673,6 +673,7 @@ def run_convergence(
         if conflicts:
             raise ConvergenceError("UNMANAGED_AGENT_CONFLICT")
         needs_sync = any(row["status"] != "current" for row in before["agents"])
+        needs_sync = needs_sync or bool(before["retired"])
         runtime_config = before["runtimeConfig"]
         needs_sync = needs_sync or runtime_config["status"] not in {"current", "custom-preserved"}
         needs_sync = needs_sync or runtime_config["projectDocFallbackStatus"] != "current"
@@ -690,7 +691,7 @@ def run_convergence(
         return {
             "status": "changed",
             "scope": scope,
-            "changedCount": len(synced["changed"]),
+            "changedCount": len(synced["changed"]) + len(synced["removed"]),
             "customDefaultsPreserved": synced["runtimeConfig"]["status"] == "custom-preserved",
             "restartRequired": bool(synced["restartRequired"]),
         }

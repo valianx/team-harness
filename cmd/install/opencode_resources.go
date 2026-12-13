@@ -146,6 +146,9 @@ func bindOpencodeResources(placer Placer, transform func([]byte, string, string)
 }
 
 func runtimeDocumentOwnershipMatches(component, relativePath string) bool {
+	if retired, ok := retiredOpencodeComponents[component]; ok && retired == relativePath {
+		return true
+	}
 	names, err := readRuntimeDocuments(EmbeddedAssets())
 	if err != nil {
 		return false

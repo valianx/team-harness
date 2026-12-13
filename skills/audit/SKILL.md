@@ -35,6 +35,6 @@ reference](../spec/references/upstream-tools.md) and use its official entry and
 preparation rules. Do not copy provider methods, add a local scanner or turn a
 diagnostic result into implementation authority.
 
-Audit is diagnostic. It does not authorize implementation or activate a pipeline.
+Audit is diagnostic and ends with findings unless implementation is authorized.
 Use [security](../security/SKILL.md) when the request is specifically a security
 audit; architecture inspection need not invoke that separate workflow by default.

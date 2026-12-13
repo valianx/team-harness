@@ -43,9 +43,8 @@
 - If the repo has an OpenAPI spec (`openapi/openapi.yaml` or similar) and the change touches
   endpoints, bump `info.version` in the same commit as the spec change — never in a separate
   commit.
-- **Internal distribution rule of the team-harness repository** — matches the shipped pipeline
-  default (the coordinator bumps the project version once per PR; see
-  `docs/cost-and-caching.md § How Claude Code caches`). Changes touching distributed runtime assets bump
+- **Internal distribution rule of the team-harness repository** — bump the project version once
+  per PR. See the caching guidance in `docs/cost-and-caching.md`. Changes touching distributed runtime assets bump
   all five current version sites in the same PR (Codex/installer/Pi sites remain optional for
   historical repositories) and write the `## [X.Y.Z]` CHANGELOG section directly.
   **Trade-off:** concurrent PRs touching distributed assets race on the version line

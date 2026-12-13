@@ -9,11 +9,11 @@ codex plugin marketplace add valianx/team-harness
 codex plugin add team-harness@team-harness
 ```
 
-Plugin installation is separate from generated-agent placement for pipeline
+Plugin installation is separate from generated-agent placement for
 specialists and independent reviewers. Use `$team-harness:setup` and bundled
 native helpers for those TOML agents. The current principal can use `init` for
 lightweight intake, `spec` for development with written intent and independent
-review, or `pipeline` for broader coordination. Plugin-only skills can run
+review, or `implement` for direct work. Plugin-only skills can run
 without additional executors. Use `reload` to refresh supported components and
 report any actual activation gap. See
 [`codex-runtime.md`](./codex-runtime.md) for the contributor/offline
@@ -125,26 +125,24 @@ After installing, two optional scaffolds are available via `/th:bootstrap`:
 - `/th:bootstrap --scaffold-review-policy` — adds `.team-harness/review-policy.md` with a starter review policy template. The `reviewer` agent reads this file when present and enforces the declared rules.
   The same file may carry a fenced `yaml` block with `verification: blocking-only | all | off` (default `blocking-only`) and `max_suggestions: <n>` (default `5`); `/th:review-pr` reads both through `review_context.py policy` before dispatching the verifier.
 
-## Invoking the bug-fix and feature pipelines
+## Implementing fixes and features
 
-After install, the native general agent discovers TH skills and coordinates the workflow you select. In Claude Code, use `spec` for written intent and independent review, or select the broader pipeline explicitly:
+After install, the native general agent discovers TH skills and coordinates the workflow you select. In Claude Code, use `spec` for written intent and independent review, or `implement` for an agreed task:
 
 ```
 /th:spec fix the pagination bug in the users list
 /th:spec add an export-to-CSV feature to the invoices page
-/th:pipeline refactor the auth middleware to use the new JWT library
+/th:implement refactor the auth middleware to use the new JWT library
 ```
 
 **Slash-command shortcuts** select an explicit coordinator flow:
 
 | Command | Equivalent to |
 |---|---|
-| `/th:pipeline <request>` | Selects the broader four-phase workflow and loads its current contract progressively |
 | `/issue #N` | Starts from the fetched GitHub issue body |
 | `/design <feature>` | Routes to design direct mode |
 | `/deliver` | Routes to delivery direct mode |
-| `/recover <feature>` | Resumes an interrupted pipeline |
-| `/th:pipelines` | Shows current pipeline state |
+| `/recover <feature>` | Resumes work from a saved context |
 
 **No nested-coordinator dispatch exists to trip an anti-recursion limit.** The native
 general agent remains the coordinator; an orchestrator instruction is translated

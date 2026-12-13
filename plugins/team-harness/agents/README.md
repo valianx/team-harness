@@ -1,9 +1,8 @@
 # Agents
 
 TH provides specialist skills and workflow guidance to the native general agent.
-The general agent presents development through Spec, Implementation, Validation
-and Publication while keeping coordination; native permissions control
-execution.
+The general agent keeps responsibility for development and delegates bounded
+work when useful. Native permissions control execution.
 
 ## File convention
 
@@ -35,7 +34,6 @@ transport without writing, executing shell commands, delegating or publishing.
 Main owns research synthesis, persistence and follow-up decisions. Findings are
 recommendations from partial context; Main verifies evidence, judges dispositions
 and continues authorized work.
-No automatic remote memory, capability lease or gate authority is required.
 
 ### Objective column — authoring standard
 
@@ -58,5 +56,4 @@ Install or refresh through supported native plugin workflows.
 ## Notes
 
 Workspace local/Obsidian mode and voice preferences apply across flows.
-Historical control helpers remain available for old records; current instructions
-are in the selected skill and `agents/ref-pipeline.md`.
+Use the selected skill for current instructions.

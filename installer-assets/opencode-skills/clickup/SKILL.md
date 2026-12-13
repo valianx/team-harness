@@ -1,6 +1,6 @@
 ---
 name: clickup
-description: "Manage ClickUp tasks: setup config, list filtered tasks, route a task to the team-harness pipeline."
+description: "Set up ClickUp, list tasks and use a selected task as the source for development."
 metadata:
   team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 ---

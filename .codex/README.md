@@ -4,11 +4,9 @@
 
 ## Improve Team Harness from Codex
 
-Start Codex from the repository root. Use `@Team-Harness init <request>` for lightweight intake or a small bounded improvement. Use `@Team-Harness pipeline <request>` when you want explicit coordination across design, implementation, validation, and delivery; Main remains the native general agent and specialists provide optional evidence.
+Start Codex from the repository root. Use `$team-harness:init` to discover workflows, `$team-harness:spec` to plan in Markdown, and `$team-harness:implement` for direct work. The current principal can request bounded specialist input.
 
 Author shared role intent in `agents/*.md`. Codex model and effort values are projected from that frontmatter, while Codex-specific execution instructions live in `runtime/codex/instructions/*.md` and workflow adapters live in `plugins/team-harness/skills/`. A semantic prompt change is not translated automatically into those adapters, so review both surfaces when behavior should change in Claude Code and Codex.
-
-The seven additional `pipeline-*` custom-agent identities reuse the corresponding logical role adapter and explicitly pin `gpt-6.2-sol` with the same reasoning effort as their standard counterparts. Main keeps its independently selected chat model; Astra is reserved for that chat and is not inherited by specialists. Report unavailable Sol 6.2 dispatch without silently substituting another model. These aliases are optional native roles, not a preflight or permission requirement.
 
 After changing any canonical agent's model or effort, an installed role contract, a Codex instruction adapter, or `runtime/schema/codex-agents.json`, run `$sync-codex-agents`. The equivalent repository commands are:
 
@@ -43,7 +41,7 @@ Generated with the `team-harness` profile. This table includes every canonical T
 | `inline-reviewer` | `sonnet` | `high` | `gpt-6.2-sol` | `max` | installed custom agent |
 | `likec4-diagrammer` | `sonnet` | `medium` | `gpt-6.2-sol` | `max` | not shipped in Codex beta |
 | `mentor` | `opus` | `high` | `gpt-6.2-sol` | `xhigh` | not shipped in Codex beta |
-| `orchestrator` | `opus` | `high` | `gpt-6.2-sol` | `xhigh` | Main via `init` / `pipeline` workflows |
+| `orchestrator` | `opus` | `high` | `gpt-6.2-sol` | `xhigh` | Main via `init` / `spec` workflows |
 | `plan-reviewer` | `sonnet` | `medium` | `gpt-6.2-sol` | `max` | not shipped in Codex beta |
 | `pr-review-qa` | `sonnet` | `high` | `gpt-6.2-sol` | `max` | installed custom agent |
 | `pr-review-security` | `sonnet` | `high` | `gpt-6.2-sol` | `max` | installed custom agent |

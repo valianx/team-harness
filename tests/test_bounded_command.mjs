@@ -19,12 +19,12 @@ import {
   isBoundedCommandEnvelope,
   isBoundedCommandReceipt,
   runBoundedCommand,
-} from "../plugins/team-harness/skills/pipeline/scripts/bounded-command.mjs";
+} from "../plugins/team-harness/skills/validate/scripts/bounded-command.mjs";
 
 const failures = [];
 const node = process.execPath;
 const boundedCommandPath = fileURLToPath(
-  new URL("../plugins/team-harness/skills/pipeline/scripts/bounded-command.mjs", import.meta.url),
+  new URL("../plugins/team-harness/skills/validate/scripts/bounded-command.mjs", import.meta.url),
 );
 async function check(name, callback) {
   try {

@@ -37,9 +37,8 @@ capabilities, sandbox modes, and profile values.
 contains the Codex contributor workflow plus the complete canonical Team
 Harness roster, with an explicit availability column distinguishing the
 installed custom roles, the Main-hosted orchestrator posture, and roles not yet
-shipped in the Codex beta. Seven additional `pipeline-*` identities reuse the
-logical role adapters and explicitly pin the same Sol 6.2 model and reasoning
-effort as their standard counterparts. Astra is reserved for Main's chat.
+shipped in the Codex beta. The principal uses the chat's native model and can
+request independently configured specialists.
 These files are committed so a trusted checkout works
 without a build step. The marketplace plugin also needs its own roster for
 setup and updates on machines without a checkout. Do not edit generated files directly.
@@ -64,8 +63,8 @@ activation evidence.
 
 The distributable package lives under `plugins/team-harness/`; the repo-scoped
 catalog at `.agents/plugins/marketplace.json` exposes it to Codex. The root
-`skills/` tree is the canonical capability set. Ten hand-authored Codex
-contracts own lifecycle and gated-pipeline behavior; `sync-skills.mjs`
+`skills/` tree is the canonical capability set. Hand-authored Codex
+contracts preserve native setup, update and context behavior; `sync-skills.mjs`
 generates adapters for every other canonical skill, including its referenced
 scripts and assets. The plugin therefore retains the required literal
 plugin-local `skills/` path without maintaining an independent catalog.

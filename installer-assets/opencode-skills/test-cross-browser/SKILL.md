@@ -1,6 +1,6 @@
 ---
 name: test-cross-browser
-description: "Run one test suite across multiple browser engines and branded channels, detecting rendering and layout regressions invisible to a single-engine test pass."
+description: "Run relevant tests across browser engines and branded channels to detect rendering and layout regressions."
 metadata:
   team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 ---

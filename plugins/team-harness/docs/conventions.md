@@ -18,8 +18,8 @@ against the behavior baseline in the source repository at
 ## Workspaces as the shared board
 
 A workspace is the shared context home for an effort, including substantive direct
-work. Use the [workspace skill](../skills/workspace/SKILL.md) across flows; pipeline
-identity and state apply only to pipeline work. Agents share useful artifacts and
+work. Use the [workspace skill](../skills/workspace/SKILL.md) across flows.
+Agents share useful artifacts and
 the operator uses the workspace as a review surface. Local
 `workspaces/` is always git-ignored; Obsidian and remote modes create no local
 context duplicate. Remote narrative examples below are logical sections in the
@@ -27,9 +27,8 @@ bound effort Page, persisted by Main; file-only outputs use separate local stora
 
 Create only the context the selected flow needs. File workspaces may group
 sketches, research and reviews under their method's existing paths; remote
-workspaces retain the same logical content in the bound Page. OpenSpec owns
-canonical intent and implementation tasks. Its files remain in the repository
-and are linked from the workspace rather than copied into task packets.
+workspaces retain the same logical content in the bound Page. Link to existing
+project requirements from one optional Markdown plan.
 
 ## Document classification
 
@@ -43,12 +42,10 @@ artifacts and deliverables retain their required formats; notes link to them.
 | Doc | Tier | Format contract | Writer |
 |-----|------|-----------------|--------|
 | `01-plan.md` or its logical Page section | operator-facing | Objective, phase progress, source references and next action | Main; bounded specialist input |
-| OpenSpec proposal, design, requirements and tasks | product intent | Upstream schema in the owning repository; no workspace copy | Main or explicitly assigned author |
 | `sketches/*` | operator-facing | Required DB model/frontend wireframe before implementation; other previews on demand via `sketch` | Main or explicitly assigned specialist |
 | Root-cause or implementation evidence | agentic | Relevant method's current contract and observed results | Assigned investigator or implementer; Main consolidates |
 | Review reports and native returns | agentic | Immutable target, findings, coverage and limits from the selected method | Selected reviewers; Main owns dispositions |
 | Test reports and machine evidence | agentic or machine | Actual command, candidate, results and omissions; tool-owned formats | Main or assigned tester |
-| Pipeline state and events | machine | Current pipeline-owned formats; absent from direct/spec work | Current coordinator |
 | `research/00-research.md`, `research/00-audit.md`, `01-planning.md` | agentic | Relevant research method's report contract | Main or assigned specialist |
 | Vault pages produced by `documenter`, `00-teaching-pack-*.md` | operator-deliverable | Own contracts (docs flow / mentor); outside the two-tier mandate | documenter / mentor |
 
@@ -94,9 +91,8 @@ Recovery reuses the exact identity without copying or reconciling roots.
   no sibling-repository path is required and no local Markdown mirror is created.
 
 Initiatives have one coordinator root and one `00-state.md`; service artifacts
-live below it. Writable product files and editable service-owned OpenSpec remain
-inside their repositories. Evidence-only repositories never become writable or
-spec owners by path inference.
+live below it. Keep project files in their owning repositories. Evidence-only
+repositories stay read-only.
 
 There is no separate `obsidian-direct` mode and no one-way export for new
 runs. Legacy state that already records `obsidian_sync: armed|pending|exported`

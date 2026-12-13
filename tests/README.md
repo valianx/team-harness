@@ -49,10 +49,10 @@ Editing agent prose is **not** a trigger. No suite reads it.
 
 ## What the tests do NOT cover
 
-- **Agent prompt behaviour.** Whether a model applies a contract it has been given requires running a real pipeline.
+- **Agent behavior.** Checking whether a model follows guidance requires a separately scoped live evaluation.
 - **Agent and skill prose.** Nothing reads it — by design.
 - **Hook integration with the host.** Each hook is tested in isolation over stdin/stdout. Whether the host actually invokes it on every Bash/Write/Edit depends on the host's own wiring. To verify that, restart the host and try a benign command (`rm -rf /tmp/foo` should pass) and a destructive one (`rm -rf /` should be denied with the policy reason).
-- **The pipeline itself.** Phase transitions only fire inside a real run. Smoke-test by running a feature through and checking that both the events file and `00-pipeline-summary.md` appear under the workspace — both are mandatory for any non-Tier-0 run, and checking only the event log passes while a missing summary goes unnoticed.
+- **Context and cost.** See the [comparison cases](../docs/benchmarks/pipeline-baseline.md) for budgets and evidence.
 
 ## Adding a new test
 
@@ -60,6 +60,6 @@ Editing agent prose is **not** a trigger. No suite reads it.
 - New hook decision path → a payload case in that hook's suite.
 - New installer behaviour → a Go test under `cmd/install/`.
 - New agent file → nothing to do; `test_agent_frontmatter.py` picks it up automatically and fails immediately if the YAML does not parse.
-- A new pipeline phase, agent contract field, or mandatory prose section → **no test.** Put the contract in the agent's own file, where it is read.
+- Test executable boundaries. Review prose directly in its owning skill or role.
 
 Existing cases are append-only by design; refactor one only when the assertion itself is wrong.

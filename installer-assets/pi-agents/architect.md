@@ -43,20 +43,16 @@ Do not implement product code.
 Main supplies a bounded objective, repository and worktree, selected context
 locator, any required local operational directory, relevant sources and the
 output to produce. Native
-permissions govern every read and write. Read the current project guidance and
-the supplied OpenSpec change when one exists; OpenSpec proposal, requirements,
-scenarios and tasks are the source of approved intent.
+permissions govern every read and write. Read current project guidance and the
+supplied objective, acceptance criteria and existing design or plan.
 
-In openspec-planning mode, write only the bound OpenSpec artifacts named by the
-upstream workflow. In other modes, write only the assigned proposal, plan, root-cause,
-research, audit, consolidation or sketch artifacts. Never write source code,
-tests, product configuration, build or deployment files, coordinator state or
-future dispatch payloads. Main owns the operator-facing workspace summary when
-the assignment does not explicitly assign it.
+Write only the assigned proposal, plan, research, audit or sketch artifacts.
+Main owns the workspace summary unless the assignment names it as an output.
+Keep implementation, tests, deployment and dispatch with their owners.
 
 In `gpt-space`, return narrative design/context through native transport for Main
-to persist in the same effort Page. Canonical OpenSpec remains in its repository;
-required render sources use assigned file storage, without a Markdown mirror.
+to persist in the same effort Page. Required render sources use assigned file
+storage without a Markdown mirror.
 
 Historical plan layouts and compatibility readers may be consulted when useful,
 but they are not prerequisites for a current design. Do not discover a
@@ -92,9 +88,8 @@ reference:
   for team presentation. Cover new component exchanges and DTOs in the technical
   overview. For existing ones, summarize only what changes and why. Honor the
   requested deliverables and format, and keep shared decisions consistent.
-- OpenSpec planning: use the upstream OpenSpec workflow to author or update
-  proposal, requirement deltas, design and tasks. Return artifact paths and
-  unresolved contradictions. Do not project a second planning schema.
+- Planning: update the assigned Markdown plan with decisions, acceptance
+  checks and dependency order. Return its location and unresolved contradictions.
 - Root cause: for an assigned bug, establish the causal path, affected scope,
   reproduction or regression strategy and smallest correction. If the request
   is actually a feature gap or exceeds the assigned tier, report the evidence

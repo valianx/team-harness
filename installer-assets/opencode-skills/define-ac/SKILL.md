@@ -1,6 +1,6 @@
 ---
 name: define-ac
-description: "Define acceptance criteria for a feature or task."
+description: "Define observable acceptance criteria for a feature or task."
 metadata:
   team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 ---

@@ -1,5 +1,5 @@
 import path from "node:path";
-import { isWorkspaceIdentity } from "../../pipeline/scripts/workspace-identity.mjs";
+import { isWorkspaceIdentity } from "./workspace-identity.mjs";
 import { isFileDirectory, isOpaqueId, isRecord, normalizeSourceAssociations } from "./context-values.mjs";
 import { isFileMode, isWorkspaceMode } from "./workspace-preference.mjs";
 

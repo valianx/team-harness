@@ -77,7 +77,7 @@ For the explicit `cloudflare-security` target, follow
 and requested scope. Complete this provider route before TH configuration and
 continue the TH flow only when TH setup was also requested.
 
-Route the explicit targets `openspec`, `superpowers`, `tea`, `rea`, `semgrep`,
+Route the explicit targets `superpowers`, `tea`, `rea`, `semgrep`,
 `dependency-cruiser`, `knip`, `sentry`, `quality` and `quality-tools`
 (also `bmad tea`)
 here before inspecting or reconciling TH configuration. For a provider-only
@@ -99,10 +99,10 @@ An explicit `sentry find-bugs` or `getsentry/skills` selects the provider route;
 TH's OpenCode entry is `th-find-bugs`.
 
 Read [the shared upstream-tool integration reference](../spec/references/upstream-tools.md)
-when the operator names OpenSpec, Superpowers, TEA, or a quality capability. Full setup may
+when the operator names Superpowers, TEA, or a quality capability. Full setup may
 report whether a provider is installed without installing it implicitly. For an explicit
-request, use the official OpenSpec package/project lifecycle, Superpowers plugin lifecycle,
-BMAD TEA module lifecycle, or the selected quality provider's owner route. Preserve
+request, use the official Superpowers plugin lifecycle, BMAD TEA module
+lifecycle, or the selected quality provider's owner route. Preserve
 provider-owned files and configuration; report installed, discoverable and usable states
 separately from the active session. Propose a reload/restart only for a documented host
 limitation or observed stale activation.
@@ -110,7 +110,7 @@ limitation or observed stale activation.
 ## Quality capability route
 
 `quality`/`quality-tools` is a selector, not an install-all command. Ask for the applicable
-objective and stack before preparing one capability. Read the policy's `quality_providers` and
+objective and stack before preparing one capability. Read
 the [shared upstream-tool reference](../spec/references/upstream-tools.md), then:
 
 1. Reuse a healthy project-managed executable or native skill on the active OpenCode host.

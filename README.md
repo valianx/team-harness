@@ -19,7 +19,7 @@ The current general agent selects and reads the relevant skill:
 | Inspect a proposed solution before implementation | [`sketch`](skills/sketch/SKILL.md), on demand in any flow |
 | Create or refine product-grounded visual UI with Impeccable | [`ui-design`](skills/ui-design/SKILL.md) |
 | Inspect and run functional API/frontend cases in a consumer dashboard | [`test-dashboard`](skills/test-dashboard/SKILL.md) |
-| Broader coordination and recoverable execution | [`pipeline`](skills/pipeline/SKILL.md) |
+| Implement an agreed change and validate it | [`implement`](skills/implement/SKILL.md) |
 | Review an existing pull request | [`review-pr`](skills/review-pr/SKILL.md) |
 | Assess architecture, relationships and technical debt | [`audit`](skills/audit/SKILL.md) |
 | Analyze a complete project in one integral report | [`full-audit`](skills/full-audit/SKILL.md) |
@@ -31,10 +31,9 @@ The current general agent selects and reads the relevant skill:
 | Prepare or publish a completed change | [`create-pr`](skills/create-pr/SKILL.md) |
 | Keep useful context across tasks, flows and sessions | [`workspace`](skills/workspace/SKILL.md) |
 
-The [four-phase method](skills/spec/references/development-phases.md) explains
-the inputs, expected work, tools, outputs and completion evidence. It is shared
-by `spec` and the explicitly selected `pipeline`; it does not activate a
-pipeline, add a permission gate or require every available tool.
+The [development guide](skills/spec/references/development-phases.md) describes
+how one agent carries work through to the requested result. Load specialist
+guidance only when a task needs it.
 
 Use `/th:full-audit <project paths>` in Claude Code or
 `$team-harness:full-audit <project paths>` in Codex for a complete analysis.
@@ -53,19 +52,15 @@ both PDFs from the same revision. Explicit deliverables and formats take precede
 Use `architecture-proposal` to write these proposals from agreed decisions.
 `design` remains an explicit compatibility alias for `architecture-design`.
 
-`spec` is the lightweight path: the current agent carries planning,
-implementation, validation and PR preparation with independent reviewers.
-`pipeline` coordinates existing specialists when the work benefits from shared
-ownership planning or parallel execution. It groups related work and reuses
-sessions and evidence; each phase does not need a new executor.
+Use `implement` directly for a clear task. Use `spec` to keep one Markdown
+plan with acceptance criteria, decisions and remaining work when that helps.
 
 Independent specialists contribute findings and recommendations. The coordinator
 judges them against the objective and available evidence, verifies corrections,
 and continues the authorized work. Workspace and Obsidian support preserve
 useful context; voice and language guidance preserve the operator's preferences.
 
-The workspace skill is the common method for substantive work, including direct
-tasks outside a pipeline. It reuses one local, Obsidian or native GPT Space home for decisions,
+The workspace skill reuses one local, Obsidian or native GPT Space home for decisions,
 evidence and handoffs without requiring Context Harness or creating empty records
 for brief conversations and read-only status requests.
 
@@ -74,11 +69,10 @@ for brief conversations and read-only status requests.
 
 > Team Harness runs under **Claude Code**, **Codex** (POSIX-only beta), **opencode** and **Pi**. See [`docs/lifecycle.md`](./docs/lifecycle.md), the [Codex runtime guide](./docs/codex-runtime.md) and the [Pi runtime guide](./docs/pi-runtime.md).
 
-[OpenSpec](./docs/openspec-integration.md) owns proposal, spec, design, and task
-artifacts for work that needs written intent. Completed changes are archived in
-the implementation PR. The four phases describe the shared journey; the broader
-pipeline remains an explicitly selected workflow and uses native tasks and
-permissions without its own gate tokens or control journal.
+**Upgrading to 4.0.** Replace `pipeline` with `spec` or `implement`.
+Keep existing project specifications and reference them where useful.
+Team Harness no longer requires OpenSpec or manages project archives.
+See the [migration plan](docs/decisions/direct-development.md).
 
 ---
 
@@ -121,7 +115,7 @@ $team-harness:setup
 
 The setup skill configures native Team Harness settings, optional Context7,
 workspace/language preferences, optional workspace-to-GitHub identity routes,
-and native specialists for useful pipeline work and independent local/PR review.
+and native specialists for bounded tasks and independent local or PR review.
 The principal executes spec validation and create-pr by default. The generated
 [agent roster](.codex/README.md) lists their models and roles. Setup preserves
 Codex's native permission and hook-trust prompts. It can also import every
@@ -161,7 +155,7 @@ The checksum proves that the binary matches the file published in the same
 GitHub release; it does not protect against compromise of the release origin.
 
 Use `--scope global` when these agents should be available from your Codex user
-configuration. The roster includes pipeline specialists, the direct read-only
+configuration. The roster includes standard specialists, the direct read-only
 `inline-reviewer` and immutable PR reviewers; lightweight `init` remains
 available with the plugin alone.
 
@@ -172,7 +166,7 @@ available with the plugin alone.
 ```text
 @Team-Harness init explain how this repository is structured
 @Team-Harness spec add an export-to-CSV feature to invoices
-@Team-Harness pipeline add an export-to-CSV feature to invoices
+@Team-Harness implement fix a missing CSV header
 ```
 
 To browse every Team Harness skill available in Codex, type `/skills`, start a
@@ -187,8 +181,7 @@ opencode and Pi. Runtime adapters translate native paths, tools, permissions, an
 delegation without maintaining separate feature lists.
 
 The native general agent selects the current skill. `init` helps frame the task;
-`spec` retains written intent and tasks across the four phases when authorized;
-`pipeline` supplies broader coordination for the same phase handoffs.
+`spec` retains written intent and tasks. `implement` can start directly.
 Independent reviewers inspect an anchored candidate through native read-only
 capabilities. Main preserves findings and limits, judges recommendations and
 verifies corrections. A PR reference identifies the target; the requested action
@@ -360,7 +353,7 @@ Alternatively, type `/th-update` inside opencode. The command instructs the agen
 After install, work with your runtime's native general agent. It discovers Team Harness skills and coordinates the workflow you select without replacing its native identity. The entry points in Claude Code are:
 
 - `/th:spec <request>` — develop from written intent, tasks, and independent review
-- `/th:pipeline <request>` — activate the coordinated multi-agent workflow
+- `/th:implement <request>` — implement and validate a change
 - `/th:review-pr <PR>` — review an existing pull request
 - `/th:create-pr` — prepare and publish completed work using existing authorization
 - `/th:setup` — configure native preferences and optional Context7
@@ -368,8 +361,7 @@ After install, work with your runtime's native general agent. It discovers Team 
 
 ```
 explain how the auth middleware works
-/th:pipeline add export-to-CSV to invoices
-/th:recover export-to-csv
+/th:implement fix missing column headers in invoice exports
 ```
 
 Learn mode (explain a codebase, library, or concept with a layered teaching pack):
@@ -380,7 +372,6 @@ Learn mode (explain a codebase, library, or concept with a layered teaching pack
 /th:learn how does the LLM work in this ADK project --resume
 ```
 
-> **The native general agent coordinates Team Harness workflows.** Use `/th:spec` for written intent and tasks, `/th:pipeline` for broader coordination, `/th:review-pr` for PR review and `/th:create-pr` for preparation/publication. Read the selected current skill; `/th:recover` remains available for an existing pipeline.
 
 ---
 
@@ -409,16 +400,16 @@ Full contract: docs/dev-mode.md.
 |---|---|
 | [Vision](./docs/vision.md) | Where team-harness is headed — the developer amplified by a trusted agent team |
 | [Roadmap](./docs/roadmap.md) | What we are building next — the sequenced path toward the vision |
-| [How it works](./docs/how-it-works.md) | Pipeline walkthrough, why a harness, what ships |
+| [How it works](./docs/how-it-works.md) | Workflow selection and delivery |
 | [Runtime lifecycle](./docs/lifecycle.md) | How releases reach Claude Code and OpenCode, with links to the Codex and Pi lifecycle guides |
-| [Pipelines reference](./docs/pipelines.md) | Flow entry points, four-phase handoffs and historical compatibility |
+| [Migration plan](./docs/decisions/direct-development.md) | Moving to direct development |
 | [Migration guide](./docs/plugin-migration.md) | Migrating from the Go installer to the plugin |
 | [Agents reference](./agents/README.md) | Full agent roster, model/effort matrix, low-cost mode |
 | [Agent tree](./docs/agent-tree.md) | How `th:orchestrator` and the leaf specialists relate at runtime |
 | [Contributor instructions](./AGENTS.md) | Repository workflows, working agreements, validation and benchmarks |
 | [Knowledge base](./docs/knowledge.md) | Decisions, patterns, stack notes, and constraints accumulated across features |
 | [Integration guide](./docs/integration.md) | Optional knowledge integrations; file context has no remote dependency |
-| [External tools](./docs/upstream-tools.md) | OpenSpec, Superpowers, TEA and quality analyzers: selection, execution, shared workspace and upstream ownership |
+| [External tools](./docs/upstream-tools.md) | Superpowers, TEA and quality analyzers |
 | [Troubleshooting](./docs/troubleshooting.md) | SSH/HTTPS errors, duplicate agents, missing dispatch rule |
 | [Changelog](./CHANGELOG.md) | Release history |
 

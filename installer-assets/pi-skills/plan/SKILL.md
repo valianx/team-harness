@@ -1,6 +1,6 @@
 ---
 name: th-plan
-description: "Break a broad scope into parallel tasks with dispatch labels."
+description: "Break a scope into sequenced tasks from an issue or description, with optional authorized execution."
 disable-model-invocation: true
 ---
 

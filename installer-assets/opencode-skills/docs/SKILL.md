@@ -1,6 +1,6 @@
 ---
 name: docs
-description: "Generate Obsidian documentation for a service, database, API, library, or product. Routes through the orchestrator documentation pipeline: architect researches → documenter writes → diagram agents visualize → QA validates."
+description: "Generate Obsidian documentation for a service, database, API, library or product."
 metadata:
   team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 ---

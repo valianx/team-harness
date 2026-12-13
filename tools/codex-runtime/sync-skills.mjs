@@ -27,7 +27,6 @@ export const codexOverrides = new Set([
   "implement",
   "init",
   "modes",
-  "pipeline",
   "recover",
   "setup",
   "update",
@@ -76,7 +75,6 @@ const codexSpecialMappings = new Map([
   ["mcp-optimize", "Inspect Codex MCP registrations and config rather than Claude connector files. Preserve secrets and use existing scoped authorization and native permissions for writes."],
   ["obsidian-bases", "Resolve vault settings from Codex-native Team Harness configuration or explicit operator input, never from a Claude-only config path."],
   ["obsidian-cli", "Resolve vault settings from Codex-native Team Harness configuration or explicit operator input, never from a Claude-only config path."],
-  ["pipelines", "Resolve workspace settings from the Codex-native Team Harness configuration and render state read-only."],
   ["research-code", "Use Codex explorers or other bounded subagents only when independent lanes are useful and allowed; Main consolidates all evidence."],
   ["save-session", "Use the shared workspace skill with Codex-native settings and reuse the operator's existing authorization for the scoped handoff write."],
   ["resume-session", "Resolve workspace settings from the Codex-native Team Harness configuration and remain strictly read-only."],
@@ -100,32 +98,11 @@ const opencodeSpecialMappings = new Map([
   ["mcp-optimize", "Inspect opencode MCP registrations and configuration rather than Claude connector files."],
   ["obsidian-bases", "Resolve vault settings from opencode-native Team Harness configuration or explicit operator input."],
   ["obsidian-cli", "Resolve vault settings from opencode-native Team Harness configuration or explicit operator input."],
-  ["pipelines", "Resolve workspace settings from opencode-native Team Harness configuration and render state read-only."],
   ["save-session", "Use the shared workspace skill with opencode-native settings and reuse the operator's existing authorization for the scoped handoff write."],
   ["resume-session", "Resolve workspace settings from opencode-native Team Harness configuration and remain read-only."],
   ["todo", "Store persistent values in opencode-native Team Harness configuration and preserve unrelated keys."],
   ["trace", "Resolve workspace and pricing settings from opencode-native Team Harness configuration and remain read-only."],
 ]);
-
-export const sharedPipelineScripts = [
-  "bounded-command.mjs",
-  "cli-entrypoint.mjs",
-  "code-hygiene.mjs",
-  "commit-integrity.mjs",
-  "control-plane.mjs",
-  "control-plane-specialist.mjs",
-  "quality-lib.mjs",
-  "quality-runner.mjs",
-  "test-transition.mjs",
-  "worktree-dependencies.mjs",
-  "workspace-preflight.mjs",
-  "workspace-identity.mjs",
-  "herdr-message.mjs",
-  "openspec-events.mjs",
-  "review-surface.mjs",
-];
-
-const sharedPipelinePolicies = ["openspec-policy.json"];
 
 // One explicit document set supplies packaged methods on both native runtimes.
 async function runtimeDocuments(rootDir) {
@@ -414,6 +391,7 @@ async function syncProjection({ check, rootDir, names, runtime, targetRoot, over
   if (runtime === "opencode") {
     // The manual setup adapter shares the same resource overlay as generated skills.
     for (const [key] of sharedSetupAssets) aliases[key] = `skills/${key}`;
+    aliases["tmux/scripts/herdr-message.mjs"] = "skills/tmux/scripts/herdr-message.mjs";
     const index = join(rootDir, "installer-assets/opencode-resources.json");
     await assertSafeDestinationPath(rootDir, index, "file");
     const expected = `${JSON.stringify(aliases, Object.keys(aliases).sort(), 2)}\n`;
@@ -507,6 +485,7 @@ export async function syncCodexPackageAssets({ check, rootDir }) {
   const projections = [
     [join(rootDir, "agents"), join(rootDir, "plugins/team-harness/agents"), null],
     [join(rootDir, "docs"), join(rootDir, "plugins/team-harness/docs"), new Set(documents)],
+    [join(rootDir, "skills/validate/scripts"), join(rootDir, "plugins/team-harness/skills/validate/scripts"), null],
   ];
   let stale = false;
   for (const [sourceRoot, targetRoot, allowlist] of projections) {
@@ -573,7 +552,7 @@ export async function syncCodexPackageAssets({ check, rootDir }) {
 async function assertSafeDestinationPath(rootDir, target, leafKind) {
   const relativeTarget = relative(rootDir, target);
   if (relativeTarget === ".." || relativeTarget.startsWith(`..${sep}`)) {
-    throw new Error(`shared pipeline destination escapes root: ${target}`);
+    throw new Error(`package destination escapes root: ${target}`);
   }
   const components = [rootDir];
   let current = rootDir;
@@ -589,46 +568,15 @@ async function assertSafeDestinationPath(rootDir, target, leafKind) {
       if (error?.code === "ENOENT") continue;
       throw error;
     }
-    if (stat.isSymbolicLink()) throw new Error(`refusing symbolic-link pipeline destination: ${component}`);
+    if (stat.isSymbolicLink()) throw new Error(`refusing symbolic-link package destination: ${component}`);
     const isLeaf = index === components.length - 1;
     if ((!isLeaf || leafKind === "directory") && !stat.isDirectory()) {
-      throw new Error(`pipeline destination component is not a directory: ${component}`);
+      throw new Error(`package destination component is not a directory: ${component}`);
     }
     if (isLeaf && leafKind === "file" && !stat.isFile()) {
-      throw new Error(`pipeline destination is not a regular file: ${component}`);
+      throw new Error(`package destination is not a regular file: ${component}`);
     }
   }
-}
-
-export async function syncSharedPipelineAssets({ check, rootDir }) {
-  const sourceRoot = join(rootDir, "skills/pipeline");
-  const targetRoot = join(rootDir, "plugins/team-harness/skills/pipeline");
-  const resources = [
-    ...sharedPipelineScripts.map(name => join("scripts", name)),
-    ...sharedPipelinePolicies,
-  ];
-  let stale = false;
-  for (const name of resources) {
-    const expected = await readFile(join(sourceRoot, name));
-    const target = join(targetRoot, name);
-    let current;
-    try {
-      await assertSafeDestinationPath(rootDir, target, "file");
-      current = await readFile(target);
-    } catch (error) {
-      if (error?.code !== "ENOENT") throw error;
-    }
-    if (current?.equals(expected)) continue;
-    stale = true;
-    if (check) {
-      process.stderr.write(`stale shared pipeline asset: ${relative(rootDir, target)}\n`);
-      continue;
-    }
-    await mkdir(dirname(target), { recursive: true });
-    await assertSafeDestinationPath(rootDir, target, "file");
-    await writeFile(target, expected);
-  }
-  if (check && stale) throw new Error("shared pipeline assets are stale");
 }
 
 export async function syncSkills({ check = false, rootDir = defaultRoot } = {}) {
@@ -659,7 +607,6 @@ export async function syncSkills({ check = false, rootDir = defaultRoot } = {}) 
     overrides: new Set(),
   });
   await syncSharedSetupAssets({ check, rootDir });
-  await syncSharedPipelineAssets({ check, rootDir });
   await syncCodexPackageAssets({ check, rootDir });
   return { names, codexGenerated, opencodeGenerated, piGenerated };
 }

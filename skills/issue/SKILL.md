@@ -26,9 +26,8 @@ name: issue
 4. **Assess issue quality** before passing the context to the current coordinator:
    - `needs-specify: true` — if the issue body is empty, has fewer than 3 lines, has no acceptance criteria, or is vague
    - `needs-specify: false` — if the issue already has structured AC (Given/When/Then or checkboxes) and clear scope
-5. Pass ALL the issue data to the `orchestrator` agent. This is an explicit
-   operator invocation; the current Main thread and its runtime adapter decide
-   whether the issue needs direct work, spec or broader pipeline coordination:
+5. Reuse the fetched issue in the current thread. Choose direct work or
+   [spec](../spec/SKILL.md) according to the value of a written plan:
    ```
    Activation Source: live operator invocation of /th:issue
 
@@ -56,8 +55,7 @@ name: issue
 4. **Assess each issue's quality** before passing the batch to the current coordinator:
    - `needs-specify: true` — if the issue body is empty, has fewer than 3 lines, has no acceptance criteria, or is vague
    - `needs-specify: false` — if the issue already has structured AC (Given/When/Then or checkboxes) and clear scope
-5. Pass ALL issues as a batch to the `orchestrator` agent. The invocation is
-   explicit, but no fixed pipeline, gate or specialist team is implied:
+5. Use the fetched issues in the current thread and track them as a task list:
    ```
    Activation Source: live operator invocation of /th:issue
 
@@ -119,7 +117,7 @@ name: issue
    gh issue view {number} --json number,title,body,labels,assignees,milestone,projectItems
    ```
 4. Confirm the created issue number with the user
-5. Pass the issue data to the `orchestrator` agent using the format from Mode 1
+5. Use the issue data in the current thread as in Mode 1.
 
 ---
 name: issue
@@ -139,13 +137,7 @@ name: issue
 
 ## Important
 
-- **You read/create issues.** The orchestrator does NOT read issues — it receives the data from you.
-- Pass the fetched issue context to the `orchestrator` route; the runtime
-  adapter executes that routing decision in the current Main thread.
-- The current coordinator selects proportionate work. An issue invocation does
-  not force the broader pipeline; propose it when the scope benefits from that
-  coordination and let the operator select it. Do not require a fixed architect
-  → implementer → tester → qa → delivery chain, gate record or coverage
-  threshold.
+- Use one issue read and reuse its existing acceptance criteria.
+- Main handles proportionate work and continues to the requested endpoint.
 - Preserve project-board updates when the issue workflow and operator
   authorization call for them; do not infer delivery from issue text alone.

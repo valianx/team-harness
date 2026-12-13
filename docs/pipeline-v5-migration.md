@@ -1,9 +1,8 @@
 # Pipeline v5 compatibility
 
-Current TH pipelines use native tasks, permissions and the shared workspace.
-The [current pipeline reference](../agents/ref-pipeline.md) describes the working
-method. New work does not require v5 leases, result envelopes, gate nonces or a
-control journal.
+The [migration plan](decisions/direct-development.md) describes the current
+workflow. Historical records can inform a new session without reactivating
+old gates or rebuilding a journal.
 
 ## Existing workspaces
 

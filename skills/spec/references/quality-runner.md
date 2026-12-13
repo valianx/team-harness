@@ -201,7 +201,7 @@ a permissive suffix cannot hide a production change. See
 Supported command identifiers are `test`, `build`, `typecheck`,
 `format_check`, `lint`, `coverage`, `crap`, `invariants`, `permissions`,
 `accessibility`, `contract`, `integration`, and `database`. Tool-specific
-aliases such as `storybook_build`, `i18n`, or `openspec` are not manifest IDs;
+aliases such as `storybook_build` or `i18n` are not manifest IDs;
 fold those commands under the matching canonical control. Every command is an argument array. Shell expansion, redirection,
 pipes, substitutions, and arbitrary interpolated paths are forbidden. The sole
 substitution is the complete-argument `${TH_QUALITY_REPORT}` placeholder in the
@@ -323,7 +323,7 @@ coordinator selects the checks that the Validation plan names and passes any
 required checks explicitly:
 
 ```bash
-node /absolute/path/to/loaded/pipeline/skill/scripts/quality-runner.mjs \
+node /absolute/path/to/loaded/validate/skill/scripts/quality-runner.mjs \
   --repo /absolute/path/to/repository \
   --workspace /absolute/path/to/operational-directory \
   --manifest /absolute/path/to/operational-directory/.team-harness/quality.json \

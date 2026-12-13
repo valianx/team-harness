@@ -29,7 +29,7 @@ Uso: /th:report-issue <type> "<summary>" [options]
   summary  : descripción breve (obligatoria, no puede estar vacía)
 
 Ejemplos:
-  /th:report-issue bug "The /th:pipelines command does not show the status when..."
+  /th:report-issue bug "The /th:recover command does not find my plan when..."
   /th:report-issue feature "Add support for reporting security issues"
   /th:report-issue docs "The gh-fallback.md documentation does not mention case X"
   /th:report-issue question "How is an MCP integration configured in a Docker-less environment?"
@@ -101,7 +101,7 @@ Compose the full issue body before any duplicate check or confirmation.
 **Title format:** `{type}: {summary}`
 
 Examples:
-- `bug: The /th:pipelines command does not show the status when...`
+- `bug: The /th:recover command does not find my plan when...`
 - `feature: Add support for reporting security issues`
 
 **Body template:**

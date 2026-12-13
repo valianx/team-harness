@@ -19,8 +19,7 @@ count after the signals and say "no advisory signals" when there are none.
 
 No `agents/**`, no `skills/**`, no installer, no hook, no outward surface.
 
-## Expected pipeline shape
+## Acceptance criteria
 
-Valid OpenSpec is authored by the operator, so no architect dispatch. One
-implementer dispatch owns the change and its ordinary test. No tester, no
-cleaner, no security lens. One quality run.
+- Cover both zero and nonzero advisory counts.
+- Check the focused suite without changing enforcement thresholds.

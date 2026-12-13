@@ -57,10 +57,8 @@ validation. Binding results are `ready`, `invalid` or `pending`; a remote bindin
 Space, container and effort IDs, URL, source associations, date and slug separate
 from `operational_directory`. These pure helpers neither discover credentials nor
 perform native operations. File bindings adapt the existing read-only
-[workspace identity helper](../pipeline/scripts/workspace-identity.mjs) without
-changing v1 identities or formulas. Supply verified inputs and reuse persisted
-identities unchanged. Direct/spec work can reuse file path calculation without
-writing pipeline state.
+[workspace identity helper](scripts/workspace-identity.mjs). Supply verified
+inputs and reuse persisted identities and path formulas.
 For projectless work, use `<working-directory>/workspaces/<date>_<task>` locally
 or `<logs-path>/<logs-subfolder>/<project-name>/<date>_<task>` in Obsidian; derive
 the project name from established work context. Remote projectless work uses its
@@ -71,8 +69,7 @@ evidence and require verified alias/association evidence for a changed identity.
 Evidence-only sources do not become owners or redefine the effort.
 
 For a saved handoff, [resume-session](../resume-session/SKILL.md) uses the same
-binding and its file lookup or logical Page reference. Neither lookup nor pipeline
-discovery finds arbitrary unbound efforts. Missing native tools, access loss,
+binding and its file lookup or logical Page reference. Missing native tools, access loss,
 offline state or moved/deleted/renamed Pages preserve the locator and pending
 operation. Independent authorized work may continue when it needs no unavailable
 context. Do not create a replacement Page or local context home.
@@ -91,7 +88,7 @@ reconciliation decisions.
 
 Machine state, JSON, builds, render sources, immutable review captures and other
 operational files keep their required formats in declared file storage. Code,
-canonical OpenSpec, maintained tests and deliverables keep their own locations.
+maintained requirements, tests and deliverables keep their own locations.
 Link useful evidence from the effort. A bare local path is not a portable remote
 attachment; an unsupported upload remains pending.
 
@@ -107,13 +104,13 @@ use [save-session](../save-session/SKILL.md). No parallel index, fixed folder tr
 new identity file or event log is required for ordinary work.
 
 Refresh context when decisions or progress materially change and at handoff or
-completion, not after every tool call. Link to canonical OpenSpec in its owning
-repository rather than duplicating requirements or tasks in workspace notes.
+completion. Link repository-owned requirements instead of repeating them in the
+workspace plan.
 In every repository using TH, keep working plans, reports, execution evidence,
 logs and scratch scripts out of commits and PRs. Use the selected workspace or
 temporary storage and the repository's ignore conventions; local provider installs
 can use Git's local excludes. Include a file only when it has a necessary durable
-role, such as product code, maintained tests/tooling, canonical OpenSpec or project
+role, such as product code, maintained tests/tooling or project
 documentation. Judge that role from its purpose, not its extension or generator.
 Preserve unrelated tracked files; this guidance does not authorize deleting or
 untracking them. PR preparation uses [create-pr](../create-pr/SKILL.md) to inspect
@@ -124,9 +121,7 @@ Helpers that own isolated operational runs, such as PR-review capture/worktrees,
 retain those locations and cleanup contracts. Link useful results from the effort's
 workspace rather than moving or duplicating their protected artifacts.
 
-Selecting a workspace does not activate a pipeline, approve work, require another
-agent or contact Context Harness/Memory MCP. Native permissions govern access.
-On an actual refusal, explain the unavailable operation and continue independent work;
-do not widen permissions, silently relocate or create a competing fallback copy.
+Native permissions govern access. On an actual refusal, retain the selected
+locator, report the unavailable operation and continue independent work.
 Preserve existing notes and unrelated work. Cleanup or migration follows the
 user's requested scope, not directory age or successful task completion.

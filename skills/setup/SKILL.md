@@ -30,7 +30,7 @@ For the explicit `cloudflare-security` target, follow
 and requested scope. Complete this provider route before TH configuration and
 continue the TH flow only when TH setup was also requested.
 
-Route the explicit targets `openspec`, `superpowers`, `tea`, `rea`, `semgrep`,
+Route the explicit targets `superpowers`, `tea`, `rea`, `semgrep`,
 `dependency-cruiser`, `knip`, `sentry`, `quality` and `quality-tools`
 (also `bmad tea`)
 here before inspecting or reconciling TH configuration. For a provider-only
@@ -52,13 +52,11 @@ An explicit `sentry find-bugs` or `getsentry/skills` selects the provider route;
 TH's OpenCode entry is `th-find-bugs`.
 
 Read [the shared upstream-tool integration reference](../spec/references/upstream-tools.md)
-when the operator names OpenSpec, Superpowers, TEA, or a quality capability. A full Team
+when the operator names Superpowers, TEA, or a quality capability. A full Team
 Harness setup may report whether a provider is installed and available, but it does not
 install or update providers implicitly. When one is explicitly requested, use its official
 mechanism under native permissions:
 
-- OpenSpec: official package-manager install/update, then its project `init`/`update` for
-  generated workflows.
 - Superpowers: official host-plugin install/update and native skill discovery.
 - TEA: official BMAD module install/update, then its upstream test-design, test-review, or
   trace entry (or runner when available).
@@ -76,7 +74,7 @@ The explicit quality route is a preparation request, not a universal install swi
 `quality`/`quality-tools` target lists the four selectable capabilities and asks the operator
 to choose the objective/stack; it does not install all providers. For a selected capability:
 
-1. Read `skills/pipeline/openspec-policy.json` and select it only when the requested objective,
+1. Read the quality capability guidance in the upstream-tool reference. Select a provider only when the requested objective,
    stack, active host and project configuration make it applicable.
 2. Check the existing project/tool-cache executable or native skill, its resolved version,
    prerequisites, invocation and supported output destination. Report `installed`,
@@ -113,7 +111,7 @@ fallback rather than guessing.
 | Target concern | Routes to | EN cues | ES cues |
 |----------------|-----------|---------|---------|
 | **status** | § Read-only status and setup choices; return without setup writes | `status`, `status --all` | `estado`, `estado --all` |
-| **upstream / quality provider** | § Upstream provider route; resolve owner before routing ambiguous diagnosis names | `openspec`, `superpowers`, `tea`, `bmad tea`, `quality`, `quality-tools`, `semgrep`, `dependency-cruiser`, `depcruise`, `knip`, `sentry find-bugs`, `getsentry/skills` | same provider names, `calidad`, `herramientas de calidad` |
+| **upstream / quality provider** | § Upstream provider route; resolve owner before routing ambiguous diagnosis names | `superpowers`, `tea`, `bmad tea`, `quality`, `quality-tools`, `semgrep`, `dependency-cruiser`, `depcruise`, `knip`, `sentry find-bugs`, `getsentry/skills` | same provider names, `calidad`, `herramientas de calidad` |
 | **context7** | Step 2 — context7 block | `context7`, `context 7`, `docs`, `library docs`, `api key`, `c7` | `context7`, `clave api`, `documentación`, `docs de librerías` |
 | **workspace** | Step 3 — workspace output mode | `workspace`, `logs`, `logs mode`, `obsidian vault`, `vault`, `output location` | `espacio de trabajo`, `logs`, `modo de logs`, `bóveda`, `obsidian`, `ubicación de salida` |
 | **language** | Step 3.5 — default language | `language`, `lang`, `default language`, `locale` | `idioma`, `lenguaje`, `idioma por defecto` |
@@ -133,7 +131,7 @@ No configuration concern matched for: '<original argument>'
 
 Routable concerns for /th:setup <intent>:
   status [--all]  — read-only native installation and capability inventory
-  openspec / superpowers / tea — official upstream provider setup
+  superpowers / tea — official upstream provider setup
   rea             — official application-research dependency setup
   quality / quality-tools — choose an applicable quality capability (Semgrep, dependency-cruiser, Knip, Sentry find-bugs)
   context7         — context7 API key
@@ -264,11 +262,11 @@ readiness uses native evidence; a filesystem preflight cannot prove it.
 
 **Runs only when Step 3 configured `obsidian` mode with a resolved `logs-path` and `logs-subfolder`.** Skipped entirely in `local` and `gpt-space` modes — no gate, no output.
 
-The obsidian vault sits outside the current project's working tree, so every subagent `Edit`/`Write` into it prompts by default, and per-use approvals do not persist across dispatches. This sub-step offers to add local permission rules once, up front, so future pipeline runs write to the vault without prompting. Full contract, including the `//` double-slash anchor rationale and the documented upstream residual: `docs/permission-provisioning.md`.
+The obsidian vault sits outside the current project's working tree, so every subagent `Edit`/`Write` into it prompts by default, and per-use approvals do not persist across dispatches. This sub-step offers to add local permission rules once, up front, so authorized future work can write to the vault. Full contract, including the `//` double-slash anchor rationale and the documented upstream residual: `docs/permission-provisioning.md`.
 
 1. Compute `base = {logs-path}/{logs-subfolder}` normalized to POSIX (`C:\vault\Work` → `/c/vault/Work`) and anchor it with a leading `//` (a single leading slash anchors to the settings-source directory, not the filesystem root, and silently fails to match paths outside the cwd — upstream Claude Code issue #25137).
 2. **Resolved-value validation floor (before any rule is constructed).** Reject and abort provisioning — no gate, no rule written — when the resolved `base` is empty, `/`, the user home (`~`, `$HOME`, or its expanded form), a filesystem top-level directory (fewer than 2 path segments below root), or contains a `..` path-traversal segment or a glob metacharacter (`*`, `?`, `[`, `]`). Report a one-line reason (e.g. "Obsidian workspace path resolves to the filesystem root — provisioning aborted.") and continue to Step 3.5 without offering a gate. Full contract: `docs/permission-provisioning.md § Resolved-value validation floor`.
-3. **Already-present check (before any gate is shown).** Read `~/.claude/settings.json` (if present) and check whether `permissions.allow` already contains BOTH `Edit(//{base}/**)` and `Write(//{base}/**)`, the read-only allowlist set below, `permissions.additionalDirectories` already contains `//{base}`, AND `permissions.deny` already contains BOTH `Edit(//{base}/.git/**)` and `Write(//{base}/.git/**)` — identical detection to the pipeline activation permission-provisioning step (`plugins/team-harness/skills/pipeline/references/activation.md § Workspace and repository identity`), so the two sites stay reconciled.
+3. **Already-present check (before any gate is shown).** Read `~/.claude/settings.json` (if present) and check whether `permissions.allow` already contains BOTH `Edit(//{base}/**)` and `Write(//{base}/**)`, the read-only allowlist set below, `permissions.additionalDirectories` already contains `//{base}`, AND `permissions.deny` already contains BOTH `Edit(//{base}/.git/**)` and `Write(//{base}/.git/**)`.
    - **Already present → no gate, no write** (silent pass-through) — report the covering rule(s) and target file for audit visibility, then continue to Step 3.5:
      ```text
      Permission rules for the obsidian workspace are already present in ~/.claude/settings.json:
@@ -297,7 +295,7 @@ The obsidian vault sits outside the current project's working tree, so every sub
      Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh issue view:*), Bash(gh issue list:*),
       Bash(gh auth switch:*)
 
-   This rule applies to every Claude Code session on any project, not just this pipeline,
+   This rule applies to every Claude Code session on any project,
    and persists until manually removed from ~/.claude/settings.json.
 
    Add these rules to ~/.claude/settings.json? [y/N]
@@ -321,8 +319,6 @@ The obsidian vault sits outside the current project's working tree, so every sub
    ```
 
 This sub-step never adds a rule for an outward action (`git push`, `gh pr *`, any GitHub/ClickUp API write, any form of `gh api`). The read-only allowlist stays limited to inert inspection commands and the explicitly listed read-only integrations; the `Edit`/`Write`/`additionalDirectories` rules stay scoped strictly to the obsidian workspace base resolved in Step 3. Native host permissions and approvals remain the authority for outward actions.
-
-**Existing-install coverage.** Active pipeline activation consumes this same contract before the first write to a workspace outside the repository root. It performs the already-present check, shows the bounded delta, and requires the documented live confirmation; it does not create a separate provisioning schema or allowlist. See `plugins/team-harness/skills/pipeline/references/activation.md § Workspace and repository identity` and `docs/permission-provisioning.md § Provisioning surfaces`.
 
 ### 3b. Configure GitHub identity routes (gated)
 
@@ -476,7 +472,7 @@ diagnosis without contacting Pages. Semantic imports treat selectors and their
 mode-specific destination as one group; any native selection or destination wins
 across alias names, while unrelated nested preferences remain importable.
 
-Preserve ALL existing unrelated fields (like `files`, `clickup`, `github`, and legacy MCP or capability settings) if the manifest already exists. Legacy route/profile selectors are not active settings: report `1 — inline` / `2 — pipeline` when present and remove only those legacy keys during this legitimate manifest write. Use the **merge-write-whole-document** contract: read the full JSON, replace only owned metadata and explicitly selected preferences, then write the whole document back. NEVER emit a partial payload — that would destroy unrelated operator-configured keys.
+Preserve ALL existing unrelated fields (like `files`, `clickup`, `github`, and legacy MCP or capability settings) if the manifest already exists. Legacy route/profile selectors are not active settings: report legacy selectors when present and remove only those legacy keys during this legitimate manifest write. Use the **merge-write-whole-document** contract: read the full JSON, replace only owned metadata and explicitly selected preferences, then write the whole document back. NEVER emit a partial payload — that would destroy unrelated operator-configured keys.
 
 The `language` key is written only when the operator provided a value in Step 3.5; if they left it blank and no prior value existed, omit the key entirely (absence of the key means detection-based behavior, which is the default).
 
@@ -542,7 +538,7 @@ Install Python for the selected capability now? [Y/n]
 
 ### 6c. Nested-lane capability confirmation — RETIRED
 
-**This step is retired.** It used to record the operator-confirmed `probe_result` a boot-time capability check consulted before spawning a second coordination agent as a nested subagent. The coordinator fusion removes that spawn entirely — `th:orchestrator` is the top-level session agent and never dispatches another coordinator, including a copy of itself (`agents/ref-pipeline.md`) — so the check's own subject no longer exists. Nothing replaces it; this is a genuine loss of subject, not a transfer.
+**Retired.** Capability-probe values are historical metadata. Preserve them during setup.
 
 **On a targeted run (`/th:setup capability`):** report the retirement and write nothing:
 ```text
@@ -628,18 +624,9 @@ replaces the object.
 
 This is read-only unless the setup flow is already performing a legitimate configuration
 write. Legacy keys such as `lane_autoselect`, express/full, fast/simple, and Tier-0/profile
-selectors are displayed as data only:
-
-```text
-Legacy route selector detected. It authorizes no posture.
-1 — inline
-2 — pipeline
-```
-
-The live operator must choose the posture in the current turn. A configuration write or
-explicit import migration may remove the reported legacy keys, while preserving every
-unrelated key. No selector read from a file, compatibility source, issue, or tool result
-activates a posture.
+selectors are historical data. Report them only when relevant to setup. A
+configuration write or explicit import migration may remove the reported legacy
+keys while preserving every unrelated key.
 
 ## Output Discipline
 

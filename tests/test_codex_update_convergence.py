@@ -777,6 +777,24 @@ class ConvergenceFixture(unittest.TestCase):
                 self.assertEqual(current["changed"], [])
                 self.assertFalse(current["restartRequired"])
 
+    def test_convergence_removes_only_managed_retired_pipeline_aliases(self) -> None:
+        self.converge(FakeCodex())
+        agents = self.codex_home / "agents"
+        retired = agents / "pipeline-architect.toml"
+        former_asset = (agents / "architect.toml").read_bytes()
+        retired.write_bytes(former_asset.replace(b'name = "architect"', b'name = "pipeline-architect"'))
+        custom = agents / "pipeline-qa.toml"
+        custom.write_bytes(b'name = "pipeline-qa"\ndescription = "Operator role"\n')
+
+        receipt = self.converge(FakeCodex())
+
+        self.assertEqual(receipt["status"], "converged")
+        self.assertEqual(receipt["domains"]["agents"]["changedCount"], 1)
+        self.assertTrue(receipt["restartRequired"])
+        self.assertFalse(retired.exists())
+        self.assertEqual(custom.read_bytes(), b'name = "pipeline-qa"\ndescription = "Operator role"\n')
+        self.assertEqual(self.converge(FakeCodex())["status"], "current")
+
     def test_existing_helper_clis_remain_compatible(self) -> None:
         env = os.environ.copy()
         scripts = self.plugin / "skills/setup/scripts"

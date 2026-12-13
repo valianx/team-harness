@@ -23,6 +23,13 @@ ROLES = (
     "security",
     "inline-reviewer",
     "delivery",
+    "reviewer",
+    "pr-review-qa",
+    "pr-review-security",
+    "pr-review-verifier",
+    "reviewer-consolidator",
+)
+RETIRED_ROLES = (
     "pipeline-architect",
     "pipeline-implementer",
     "pipeline-tester",
@@ -30,11 +37,6 @@ ROLES = (
     "pipeline-qa",
     "pipeline-security",
     "pipeline-delivery",
-    "reviewer",
-    "pr-review-qa",
-    "pr-review-security",
-    "pr-review-verifier",
-    "reviewer-consolidator",
 )
 MANAGED_MARKER = "# Code generated from runtime/schema/codex-agents.json; DO NOT EDIT."
 DEFAULT_SUBAGENT_MODEL = "gpt-6.2-sol"
@@ -352,6 +354,8 @@ def inventory(scope: str) -> tuple[Path, list[dict[str, str]]]:
     root = codex_root(scope)
     source = source_dir()
     agents = root / "agents"
+    if agents.resolve(strict=False) != agents or (agents.exists() and not agents.is_dir()):
+        raise ValueError(f"unsafe Codex agent directory: {agents}")
     rows = []
     for role in ROLES:
         src = source / f"{role}.toml"
@@ -360,6 +364,19 @@ def inventory(scope: str) -> tuple[Path, list[dict[str, str]]]:
         dest = agents / f"{role}.toml"
         rows.append({"role": role, "path": str(dest), "status": classify(src, dest)})
     return agents, rows
+
+
+def retired_managed_roles(agents: Path) -> list[str]:
+    roles = []
+    for role in RETIRED_ROLES:
+        target = agents / f"{role}.toml"
+        if target.is_symlink() or not target.is_file():
+            continue
+        with target.open("rb") as stream:
+            marker = stream.readline(len(MANAGED_MARKER) + 2).rstrip(b"\r\n")
+        if marker == MANAGED_MARKER.encode():
+            roles.append(role)
+    return roles
 
 
 def write_atomic(source: Path, target: Path) -> None:
@@ -393,6 +410,7 @@ def inspect_result(scope: str) -> dict[str, object]:
         "scope": scope,
         "directory": str(agents),
         "agents": rows,
+        "retired": retired_managed_roles(agents),
         "runtimeConfig": runtime_config,
     }
 
@@ -415,6 +433,9 @@ def sync_result(scope: str) -> dict[str, object]:
             write_atomic(source / f"{row['role']}.toml", Path(row["path"]))
             changed.append(row["role"])
     runtime_config_changed, runtime_config = sync_runtime_config(runtime_config_path(scope))
+    removed = retired_managed_roles(agents)
+    for role in removed:
+        (agents / f"{role}.toml").unlink()
     _, after = inventory(scope)
     modes = {
         row["role"]: oct(stat.S_IMODE(Path(row["path"]).stat().st_mode))
@@ -424,11 +445,12 @@ def sync_result(scope: str) -> dict[str, object]:
         "scope": scope,
         "directory": str(agents),
         "changed": changed,
+        "removed": removed,
         "agents": after,
         "modes": modes,
         "runtimeConfig": runtime_config,
         "runtimeConfigChanged": runtime_config_changed,
-        "restartRequired": bool(changed or runtime_config_changed),
+        "restartRequired": bool(changed or removed or runtime_config_changed),
     }
 
 

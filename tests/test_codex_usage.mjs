@@ -27,11 +27,11 @@ import {
   checkpointFromUsage,
   collectCodexUsage,
   compareCheckpoints,
-} from "../plugins/team-harness/skills/pipeline/scripts/codex-usage.mjs";
+} from "../tools/benchmarks/codex-usage.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fixtures = path.join(here, "fixtures", "codex-rollouts");
-const script = path.join(here, "..", "plugins", "team-harness", "skills", "pipeline", "scripts", "codex-usage.mjs");
+const script = path.join(here, "..", "tools", "benchmarks", "codex-usage.mjs");
 const failures = [];
 
 function components(input, cached, cacheWrite, output, reasoning, total) {

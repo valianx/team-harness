@@ -9,9 +9,7 @@ execution results belong in an external or ignored workspace.
 | --- | --- | --- |
 | Which behaviors must a simplification preserve? | [Behavior baseline](behavior-baseline.md) | Current and historical paths, review identity, model tables and client boundaries. |
 | Does plan-review guidance detect and repair defects? | [Plan-review A/B runner](../../tools/benchmarks/plan_review/README.md) | Fresh textual plan reviews with synthetic defect/control cases, blind adjudication, native tokens and wall time. |
-| Does a pipeline simplification preserve helper mechanics? | `tests/test_pipeline_simplification_benchmark.mjs` | Deterministic operation counts; no live latency, quality or token claim. |
-| Can two Codex plugin snapshots be measured comparably? | `tests/benchmark_codex_pipeline_efficiency.mjs` | Installation/source provenance only; a successful receipt does not execute or pass a pipeline. |
-| What should a live pipeline comparison observe? | [Pipeline fixtures and protocol](pipeline-baseline.md) | Equivalent real tasks; record coverage, corrections, dispatch/tool usage, terminal outcomes and observable resources. |
+| How does direct work compare with planned work? | [Cases and protocol](pipeline-baseline.md) | Measure quality, latency and resources with identical tasks and budgets. |
 | What evidence exists for adaptive PR reviews? | [Historical PR-review evidence](native-pr-review.md) | Recorded implementation and pilot limits; broader comparative quality/cost measurement remains open under #662. |
 
 For a live comparison, declare cases, repetitions, order, budgets and the same

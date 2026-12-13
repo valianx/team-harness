@@ -611,7 +611,7 @@ When invoked by the orchestrator via Task tool, your **FINAL message** must be a
 ```
 agent: translator
 status: success | failed | blocked
-failure_kind: {kind}   # mandatory when status is failed or blocked; omit on success. Taxonomy: agents/ref-pipeline.md § Failures
+failure_kind: {observed cause}   # required for failures and blockers
 output: workspaces/{feature-name}/00-translation.md
 summary: {1-2 sentences: N strings translated across N files, i18n library used, glossary with N terms}
 issues: {any strings that couldn't be translated or build failures, or "none"}

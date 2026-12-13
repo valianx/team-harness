@@ -7,7 +7,7 @@ description: "Update Team Harness for Codex and converge the complete operationa
 
 Update the marketplace snapshot, select the installed version, and delegate all
 post-install inspection, repair, and verification to one versioned convergence
-helper. Do not activate a pipeline, create workspace state, or spawn agents.
+helper. Keep this operation scoped to native update, selected dependencies and activation evidence.
 Accept `--force` only to reinstall an equal-version development snapshot; it
 never authorizes a downgrade.
 
@@ -24,7 +24,7 @@ For the explicit `cloudflare-security` target, follow
 and requested scope. Complete this provider route before TH maintenance and
 continue the TH flow only when TH update was also requested.
 
-Route the explicit targets `openspec`, `superpowers`, `tea`, `rea`, `semgrep`,
+Route the explicit targets `superpowers`, `tea`, `rea`, `semgrep`,
 `dependency-cruiser`, `knip`, `sentry`, `quality` and `quality-tools`
 (also `bmad tea`)
 here before the TH update procedure. For a provider-only request, complete that
@@ -46,7 +46,7 @@ An explicit `sentry find-bugs` or `getsentry/skills` selects the provider route;
 TH's OpenCode entry is `th-find-bugs`.
 
 Read [the shared upstream-tool integration reference](../spec/references/upstream-tools.md)
-when the operator explicitly requests an OpenSpec, Superpowers, TEA, or quality-provider
+when the operator explicitly requests a Superpowers, TEA, or quality-provider
 update. Unselected providers remain untouched; selected dependencies follow the maintenance pass above.
 For an explicit request, use the provider's official package, plugin, Skills CLI, or BMAD module
 lifecycle under native permissions; preserve its files and configuration. Report installed,
@@ -188,7 +188,7 @@ only when stale, inspects MCP registrations without replacing them, verifies cha
 postconditions, and emits exactly one closed JSON receipt. It must use fixed
 native argv, bounded output and timeouts, preserve opaque/operator-owned
 configuration and custom agent defaults, reject unmanaged conflicts and unsafe
-files, and never read another runtime's config or touch pipeline helper bundles.
+files, and never read another runtime's config or alter another runtime.
 
 If Windows cannot create the optional snapshot alias because the symlink
 privilege is unavailable, the helper preserves the old path, verifies the

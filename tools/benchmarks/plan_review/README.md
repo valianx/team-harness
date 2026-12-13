@@ -6,7 +6,7 @@ for preparation, reporting and tests. Live execution also needs the selected
 native CLI and its existing authentication. The runner installs nothing and
 does not read or copy credentials or change provider settings.
 
-`spec` and `pipeline` are prompt context labels. This measures one structured
+`spec` is the default. The `pipeline` label is retained for historical comparisons. This measures one structured
 textual plan review, including its proposed correction, coverage and preservation
 checks. It does not execute either workflow, implement the proposed plan, measure
 coordinator repairs or observe the total consumption of a development session.
@@ -22,7 +22,7 @@ rejected before writing evidence. The examples below use an ignored workspace.
 python3 tools/benchmarks/plan_review/benchmark.py prepare \
   --repo . --baseline-ref '<baseline-commit>' --candidate-ref '<candidate-commit>' \
   --out workspaces/plan-review-ab/study \
-  --runtimes codex --flows spec,pipeline --cases all \
+  --runtimes codex --flows spec --cases all \
   --repetitions 2 --seed 42 --workers 1 --timeout 180 \
   --codex-model '<model-id>' --codex-effort '<effort>'
 

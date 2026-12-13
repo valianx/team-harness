@@ -94,7 +94,7 @@ Return the angle, topic, scope, evidence entries and a concise factual summary. 
 ```
 agent: code-researcher
 status: success | failed
-failure_kind: {kind}   # mandatory when status is failed or blocked; omit on success. Taxonomy: agents/ref-pipeline.md § Failures
+failure_kind: {observed cause}   # required for failures and blockers
 summary: {1 sentence: angle + findings count}
 findings: {N}
 issues: {none | reason for failure}

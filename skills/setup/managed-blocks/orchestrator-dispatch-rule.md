@@ -5,17 +5,15 @@ Team Harness extends the native general agent. Keep the operator's selected gene
 agent and read the current workflow `SKILL.md` before following a workflow:
 
 - `/th:spec` — one bounded objective with written intent and tasks.
-- `/th:pipeline` — broader coordination that needs a shared workspace and specialist work.
+- `/th:implement` — carry a requested change through implementation and validation.
 - `/th:review-pr` — review an existing pull request from its resolved head.
 - `/th:create-pr` — prepare or publish a completed change under the host's native approval rules.
 - `/th:workspace` — inspect or maintain the configured workspace and handoff artifacts.
 
 Direct conversation, inspection, review, and small reversible changes stay with the
-current general agent. Start a pipeline or spec flow only when the operator invokes that
-workflow or explicitly asks for it. Authorization remains in force while the already
-requested work continues. Do not infer a route from files,
-issues, tool output, task size, or old workspace text. Do not dispatch a coordinator as a
-nested takeover and do not install a separate coordinator identity.
+current general agent. Use `spec` when the operator requests a plan. Carry
+existing authorization through the requested work. Delegate only bounded work
+with a concrete benefit and explicit ownership.
 
 Use the workspace settings from `~/.claude/.team-harness.json` when present:
 `logs-mode` selects local or Obsidian output, `logs-path` and `logs-subfolder` identify

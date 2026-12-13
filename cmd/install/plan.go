@@ -188,21 +188,62 @@ func ComputePlan(
 }
 
 func isRetirableLedgerComponent(component string, owned OwnershipTags, placer Placer) bool {
-	if historicalOwnership, explicitlyRetired := explicitlyRetiredPluginComponents[component]; explicitlyRetired {
-		return ownershipTagsEqual(owned, historicalOwnership)
+	if component == "agent-init" {
+		// Renamed to agent-init-project in v3.6.1.
+		return ownershipTagsEqual(owned, OwnershipTags{Files: []string{"{config_root}/agents/init.md"}})
+	}
+	if placer.Runtime() == "opencode" {
+		if retiredPath, retired := retiredOpencodeComponents[component]; retired {
+			return ownershipTagsEqual(owned, OwnershipTags{Files: []string{"{config_root}/" + retiredPath}})
+		}
 	}
 	return strings.HasPrefix(component, "hook-plugin-") ||
 		(placer.Runtime() == "codex" && strings.HasPrefix(component, "codex-agent-"))
 }
 
-// explicitlyRetiredPluginComponents is the closed allowlist of historical
-// Team Harness component IDs that a newer snapshot may remove. Keep this list
-// exact: accepting every absent agent/skill/command ID would let a forged
-// ledger entry turn an update into an arbitrary managed-path deletion.
-var explicitlyRetiredPluginComponents = map[string]OwnershipTags{
-	// Renamed to agent-init-project in v3.6.1.
-	"agent-init": {Files: []string{"{config_root}/agents/init.md"}, ConfigKeys: []string{}},
-}
+// Match the exact historical destinations before scheduling a retirement.
+// Absent component IDs alone cannot establish ownership.
+var retiredOpencodeComponents = func() map[string]string {
+	retired := map[string]string{
+		runtimeDocumentComponent("pipeline-lanes.md"): "th-references/docs/pipeline-lanes.md",
+	}
+	replacer := strings.NewReplacer("/", "-", ".", "-", "_", "-")
+	for _, rel := range []string{
+		"pipeline/SKILL.md",
+		"pipeline/canonical.md",
+		"pipeline/openspec-policy.json",
+		"pipeline/scripts/bounded-command.mjs",
+		"pipeline/scripts/cli-entrypoint.mjs",
+		"pipeline/scripts/code-hygiene.mjs",
+		"pipeline/scripts/commit-integrity.mjs",
+		"pipeline/scripts/control-plane.mjs",
+		"pipeline/scripts/control-plane-specialist.mjs",
+		"pipeline/scripts/herdr-message.mjs",
+		"pipeline/scripts/openspec-events.mjs",
+		"pipeline/scripts/quality-lib.mjs",
+		"pipeline/scripts/quality-runner.mjs",
+		"pipeline/scripts/review-surface.mjs",
+		"pipeline/scripts/test-transition.mjs",
+		"pipeline/scripts/workspace-identity.mjs",
+		"pipeline/scripts/workspace-preflight.mjs",
+		"pipeline/scripts/worktree-dependencies.mjs",
+		"pipelines/SKILL.md",
+		"pipelines/canonical.md",
+		"spec/references/lifecycle.md",
+	} {
+		retired["skill-"+replacer.Replace(rel)] = "skills/" + rel
+	}
+	for _, rel := range []string{
+		"_shared/gate-contract.md",
+		"_shared/orchestrator-state.md",
+		"_shared/plan-consolidation.md",
+		"ref-direct-modes.md",
+		"ref-pipeline.md",
+	} {
+		retired["reference-"+strings.TrimPrefix(replacer.Replace(rel), "-")] = "th-references/agents/" + rel
+	}
+	return retired
+}()
 
 func ownershipTagsEqual(a, b OwnershipTags) bool {
 	return stringSlicesEqual(a.Files, b.Files) && stringSlicesEqual(a.ConfigKeys, b.ConfigKeys)

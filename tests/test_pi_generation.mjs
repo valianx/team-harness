@@ -51,8 +51,8 @@ try {
   const researcherPrompt = files.get(path.join(rootDir, researcher.prompt));
   assert.match(researcherPrompt, /WebFetch, WebSearch/);
   assert.equal(files.size, expectedWorkers.length + 1, "references stay inert instead of acquiring worker prompts");
-  assert.equal(await readFile(path.join(rootDir, "agents/ref-pipeline.md"), "utf8"),
-    await readFile(path.join(repository, "agents/ref-pipeline.md"), "utf8"));
+  assert.equal(await readFile(path.join(rootDir, "agents/ref-architect-design.md"), "utf8"),
+    await readFile(path.join(repository, "agents/ref-architect-design.md"), "utf8"));
   await assert.rejects(readFile(catalogPath), { code: "ENOENT" }, "rendering is read-only");
   await assert.rejects(generate({ rootDir, check: true }), /generated Pi artifacts are stale/);
   await assert.rejects(readFile(catalogPath), { code: "ENOENT" }, "check mode does not create absent outputs");

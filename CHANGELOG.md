@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-13
+
+### Changed
+
+- Use `implement` for direct changes or `spec` for one Markdown plan, with independent review available on demand.
+
+### Removed
+
+- Retired the Pipeline workflow and its dedicated agent aliases.
+- Team Harness no longer requires OpenSpec or manages its lifecycle.
+
 ## [3.60.6] - 2026-12-13
 
 ### Changed
