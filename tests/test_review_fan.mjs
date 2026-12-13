@@ -6,7 +6,7 @@ import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { belowFloor, classifyFloor, findingFiles, findingLocationIssues, gateDecision, partitionFindings, reviewSummary, runReviewFan } from "../skills/verify/scripts/review-fan.mjs";
 
@@ -141,9 +141,25 @@ await check("returns immutable coordinates for symbolic two-dot endpoints", asyn
   assert.deepEqual(result.package.coordinates, { base, head, commit_or_range: `${base}..${head}`, source: "derived" });
 }));
 
+await check("never runs consumer scripts to decide which files to skip", async () => withRepository(async (root) => {
+  const marker = 'import { writeFileSync } from "node:fs"; writeFileSync("checker-ran", "yes");';
+  await commit(root, {
+    "skills/verify/scripts/review-surface.mjs": marker,
+    "tools/codex-runtime/sync-skills.mjs": marker,
+    "agents/a.md": "source\n",
+    "plugins/team-harness/agents/a.md": "source\n",
+  }, "consumer files");
+  const result = await runReviewFan({ subcommand: "package", repoRoot: root, range: "HEAD~1..HEAD", lens: "qa" });
+  assert.equal(result.verdict, "pass");
+  assert.deepEqual(result.package.scope.paths, result.package.scope.range_paths);
+  assert.equal(result.package.fully_verified, false);
+  await assert.rejects(readFile(path.join(root, "checker-ran")), { code: "ENOENT" });
+}));
+
 await check("keeps checker proofs and risk reads anchored when symbolic refs advance", async () => withRepository(async (root) => {
   const boundaryFiles = {};
-  for (const relative of ["skills/verify/scripts/review-surface.mjs", "skills/validate/scripts/cli-entrypoint.mjs"]) {
+  const entry = "skills/verify/scripts/review-fan.mjs";
+  for (const relative of [entry, "skills/verify/scripts/review-surface.mjs", "skills/validate/scripts/cli-entrypoint.mjs"]) {
     boundaryFiles[relative] = await readFile(new URL(`../${relative}`, import.meta.url), "utf8");
   }
   boundaryFiles["tools/codex-runtime/sync-skills.mjs"] = `
@@ -171,7 +187,8 @@ for (const endpoint of ["base", "head"]) {
   for (const [name, target] of [["review-base", base], ["review-head", head], ["advance-base", head], ["advance-head", later]]) {
     await git(root, ["update-ref", `refs/heads/${name}`, target]);
   }
-  const result = await runReviewFan({ subcommand: "package", repoRoot: root, range: "review-base..review-head", lens: "qa" });
+  const installation = await import(pathToFileURL(path.join(root, entry)));
+  const result = await installation.runReviewFan({ subcommand: "package", repoRoot: root, range: "review-base..review-head", lens: "qa" });
   assert.equal(result.verdict, "pass");
   const advancedHead = (await run("git", ["-C", root, "rev-parse", "review-head"])).stdout.trim();
   assert.equal(advancedHead, later, "the fixture did not advance the symbolic endpoint");

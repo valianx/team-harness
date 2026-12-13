@@ -1416,6 +1416,15 @@ class ReviewContextTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.ContextError, "assessment status"):
             MODULE.apply_verification(inline, {"findings": [{"path": "a", "line": 1, "side": "RIGHT", "status": "maybe"}]}, "all")
 
+    def test_shared_anchor_without_assessment_preserves_both_claims_for_comment(self):
+        inline, _ = self.verification_fixture()
+        claims = [inline[0], dict(inline[0], body="**Blocking: other claim**")]
+        result = MODULE.apply_verification(claims, None, "blocking-only")
+        self.assertEqual(result["inline"], claims)
+        self.assertEqual(result["selected"], 2)
+        self.assertEqual(result["confirmed"], 0)
+        self.assertEqual(result["forced_event"], "COMMENT")
+
     def test_apply_verification_rejects_duplicate_anchors_and_preserves_unknown_bodies(self):
         inline, assessment = self.verification_fixture()
         assessment["findings"].append(dict(assessment["findings"][0], status="refuted", evidence="second opinion"))

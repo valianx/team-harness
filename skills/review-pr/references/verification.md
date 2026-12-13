@@ -54,7 +54,8 @@ python3 "$REVIEW_CONTEXT_HELPER" apply-verification \
 
 The helper counts confirmed claims over selected claims. It preserves findings.
 Resolve any mismatch from the retained evidence once. If coverage is still
-missing, use `--assessment-name none` and force `COMMENT`. Never fabricate
+missing, use `--assessment-name none` and force `COMMENT`. Keep distinct claims
+at a shared anchor in the input and ledger without assigning ambiguous statuses. Never fabricate
 a confirmation. Record why each finding survived, changed or was dropped.
 A true observation alone may still be unrelated or non-actionable.
 

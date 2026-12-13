@@ -3,7 +3,6 @@
 
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import path from "node:path";
 import process from "node:process";
 import { promisify } from "node:util";
 import { isDirectExecution } from "../../validate/scripts/cli-entrypoint.mjs";
@@ -159,16 +158,11 @@ async function readChangedSurface(root, range) {
  * A path a green checker proves byte-identical to its canonical source carries no information the
  * source does not, so reviewing it twice buys nothing. Withheld eligibility keeps everything.
  */
-async function readVerifiedExclusions(root, range) {
-  const script = path.join(root, "skills", "verify", "scripts", "review-surface.mjs");
+async function readVerifiedExclusions(root, range, head) {
   try {
-    const { stdout } = await run("node", [script, "--repo-root", root, "--range", range], {
-      cwd: root,
-      maxBuffer: MAX_DIFF_BYTES,
-      windowsHide: true,
-    });
-    const result = JSON.parse(stdout);
-    if (result?.verdict !== "pass") return { paths: new Set(), surface: null };
+    const { computeReviewSurface } = await import("./review-surface.mjs");
+    const result = await computeReviewSurface({ repoRoot: root, range });
+    if (result.verdict !== "pass" || result.reviewed_head !== head) return { paths: new Set(), surface: null };
     return {
       paths: new Set(result.excluded.map((entry) => entry.path)),
       surface: {
@@ -374,7 +368,7 @@ async function buildPackage(input) {
   const criteria = await bindWrittenIntent(root, coordinates.head, input.criteriaPath);
   const range = `${coordinates.base}..${coordinates.head}`;
   const allChanged = await readChangedSurface(root, range);
-  const verified = await readVerifiedExclusions(root, range);
+  const verified = await readVerifiedExclusions(root, range, coordinates.head);
   const changedSurface = allChanged.filter((entry) => !verified.paths.has(entry.path));
   const riskSignals = classifyRiskSignals(
     allChanged,

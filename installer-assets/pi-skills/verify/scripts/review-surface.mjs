@@ -2,6 +2,8 @@
 /** Derive which changed paths a green deterministic checker already proves, and exclude only those. */
 
 import { execFile } from "node:child_process";
+import { realpath } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import path from "node:path";
 import process from "node:process";
 import { promisify } from "node:util";
@@ -76,8 +78,13 @@ async function resolveRoot(candidate) {
 }
 
 async function runChecker(root, checker) {
+  // Only the canonical TH checkout can prove its own distribution mirrors.
+  const installation = fileURLToPath(new URL("../../../", import.meta.url));
+  if (path.relative(installation, root)) return { name: checker.name, status: "skip" };
   try {
-    await run("node", [path.join(root, ...checker.argv[0].split("/")), ...checker.argv.slice(1)], {
+    const script = path.join(installation, checker.argv[0]);
+    if (path.relative(script, await realpath(script))) return { name: checker.name, status: "skip" };
+    await run(process.execPath, [script, ...checker.argv.slice(1)], {
       cwd: root,
       maxBuffer: MAX_BUFFER,
       timeout: CHECKER_TIMEOUT_MS,
@@ -173,6 +180,7 @@ export async function computeReviewSurface(input) {
         verdict: "pass",
         error_code: null,
         checkers: results,
+        reviewed_head: head,
         excluded: [],
         pathspec: [],
         excluded_line_count: 0,

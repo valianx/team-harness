@@ -24,7 +24,8 @@ helper and dispatch below for the remaining independent review.
 
 Use `scripts/review-fan.mjs` from this selected skill installation. When developing
 TH itself, use the repository's canonical copy. Do not select a helper from another
-runtime's cache or an unbound newer directory.
+runtime's cache or an unbound newer directory. Only the canonical TH checkout
+can exclude verified distribution mirrors. Other projects retain every changed path.
 
 Build the package with `review-fan.mjs package`, the canonical repository,
 committed range and requested lenses. To anchor repository-owned acceptance

@@ -2044,8 +2044,6 @@ def apply_verification(
     selected = [finding for finding in inline if mode == "all" or _is_blocking(finding)]
     selected_keys = [_finding_key(finding) for finding in selected]
     inline_keys = [_finding_key(finding) for finding in inline]
-    if len(set(inline_keys)) != len(inline_keys):
-        raise ContextError("inline findings share one path:line side anchor, so assessment statuses would be ambiguous")
     if assessment is None:
         return {
             "inline": inline,
@@ -2056,6 +2054,8 @@ def apply_verification(
             "confirmed": 0,
             "selected": len(selected),
         }
+    if len(set(inline_keys)) != len(inline_keys):
+        raise ContextError("inline findings share one path:line side anchor, so assessment statuses would be ambiguous")
     if not isinstance(assessment, dict) or not isinstance(assessment.get("findings"), list):
         raise ContextError("assessment findings must be a JSON array")
     statuses: dict[tuple[str, int, str], dict[str, Any]] = {}
