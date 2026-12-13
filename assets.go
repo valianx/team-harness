@@ -20,14 +20,13 @@ import (
 //     operator-owned `.codex/config.toml` is intentionally excluded.
 //   - The embedded layout mirrors the repo layout: `agents/architect.md`
 //     in the repo becomes `agents/architect.md` inside embeddedAssets.
-//   - installer-assets/ holds generated runtime payloads. Changes require
-//     the same shared version update as other installed runtime inputs.
+//   - Pi loads its package directly. Only OpenCode uses installer-assets here.
 
 // Runtime support documents are selected for installation by the shared
 // runtime/schema/runtime-docs.json registry; other contributor docs are inert.
 //
-//go:embed all:agents skills hooks installer-assets all:.codex/agents runtime/schema/runtime-docs.json docs/*.md
-//go:embed installer-assets/opencode-resources.json
+//go:embed all:agents skills hooks all:.codex/agents runtime/schema/runtime-docs.json docs/*.md
+//go:embed installer-assets/opencode-commands installer-assets/opencode-skills installer-assets/opencode-resources.json
 var embeddedAssets embed.FS
 
 var installerAssets = withSharedOpenCodeResources(embeddedAssets)

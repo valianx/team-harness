@@ -41,7 +41,8 @@ shipped in the Codex beta. Seven additional `pipeline-*` identities reuse the
 logical role adapters and explicitly pin the same Sol 6.2 model and reasoning
 effort as their standard counterparts. Astra is reserved for Main's chat.
 These files are committed so a trusted checkout works
-without a build step. Do not edit generated files directly.
+without a build step. The marketplace plugin also needs its own roster for
+setup and updates on machines without a checkout. Do not edit generated files directly.
 
 The generated project config uses `gpt-6.2-sol` at `max` as its generic
 subagent fallback without overriding Main's selected model, adds `CLAUDE.md` as

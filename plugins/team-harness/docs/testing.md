@@ -127,7 +127,7 @@ behavior remains covered by its executable suites.
 
 | Suite | Covers |
 |---|---|
-| `go test ./cmd/install/` | Installer preservation, root-isolated ownership, nonobject preflight, mode transforms, imports and platform behavior |
+| `go test . ./cmd/install/` | Embedded package boundaries, resource aliases, installer preservation, root-isolated ownership, nonobject preflight, mode transforms, imports and platform behavior |
 | OpenCode native-guide installer tests | Guide registration, managed-path deduplication, and preservation of user instructions and agent selection. |
 | `test_th_update_block_sync.sh` | The `/th:update` managed-block sync matrix |
 | `test_update_opencode_sh.sh` | Cheap confirmation pre-check and literal forwarding of scope, directory, provider and empty-tier requests |

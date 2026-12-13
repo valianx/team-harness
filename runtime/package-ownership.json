@@ -18,7 +18,9 @@
       ".codex/agents",
       "agents",
       "hooks",
-      "installer-assets",
+      "installer-assets/opencode-commands",
+      "installer-assets/opencode-resources.json",
+      "installer-assets/opencode-skills",
       "skills"
     ],
     "opencode": [
@@ -26,6 +28,12 @@
       "installer-assets/opencode-commands",
       "installer-assets/opencode-hooks",
       "installer-assets/opencode-skills"
+    ],
+    "pi": [
+      "installer-assets/pi-agents",
+      "installer-assets/pi-skills",
+      "package.json",
+      "runtime/pi"
     ]
   },
   "external_project_patterns": [

@@ -30,7 +30,11 @@ All SEC-01..08 guards referenced in the original design are enforced in the prod
 
 `opencodeRuntimeTransform` in `cmd/install/transform.go` applies native agent
 frontmatter. `tools/codex-runtime/sync-skills.mjs` generates skill adapters and
-projects canonical resources for the installer.
+projects canonical resources for the installer. The manual setup adapter
+uses the same resource index as generated skills. Each alias preserves the
+installed path while reading the canonical file under `skills/`. The Go
+installer embeds only OpenCode commands, skills and the index from
+`installer-assets/`. Pi reads its own package directly.
 
 ## Item 2 — Two-layer install manifest + managed-ownership state
 

@@ -16,7 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CANONICAL = ROOT / "skills/setup/scripts/manage_github_identities.py"
 COPIES = (
     ROOT / "plugins/team-harness/skills/setup/scripts/manage_github_identities.py",
-    ROOT / "installer-assets/opencode-skills/setup/scripts/manage_github_identities.py",
+    ROOT / json.loads((ROOT / "installer-assets/opencode-resources.json").read_text(encoding="utf-8"))[
+        "setup/scripts/manage_github_identities.py"
+    ],
 )
 
 
