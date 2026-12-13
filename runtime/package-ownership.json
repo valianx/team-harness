@@ -28,6 +28,12 @@
       "installer-assets/opencode-commands",
       "installer-assets/opencode-hooks",
       "installer-assets/opencode-skills"
+    ],
+    "pi": [
+      "installer-assets/pi-agents",
+      "installer-assets/pi-skills",
+      "package.json",
+      "runtime/pi"
     ]
   },
   "external_project_patterns": [

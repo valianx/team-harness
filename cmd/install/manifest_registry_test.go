@@ -751,6 +751,28 @@ func TestOpencodeApply_Idempotent(t *testing.T) {
 		t.Fatalf("first ApplyPlan: %v", err)
 	}
 
+	for _, resource := range []string{
+		"references/worker-models.md",
+		"scripts/manage_github_identities.py",
+		"scripts/setup_requirements.json",
+		"scripts/setup_status.py",
+		"scripts/worker-model-profiles.json",
+		"scripts/worker-models.mjs",
+	} {
+		name := "skills/setup/" + resource
+		want, err := fs.ReadFile(embeddedFS, name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := os.ReadFile(filepath.Join(configRoot, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(got, want) {
+			t.Errorf("installed %s differs from its canonical source", name)
+		}
+	}
+
 	// Second apply — must produce zero creates and zero updates.
 	diff2, err := ComputePlan(modules, components, selected, placer, embeddedFS, opencodeRuntimeTransform)
 	if err != nil {

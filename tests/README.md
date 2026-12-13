@@ -31,7 +31,7 @@ bash tests/run-behavioral.sh
 bash tests/test_policy_block.sh
 python3 tests/test_security_scan.py
 uv run --with PyYAML python tests/test_agent_frontmatter.py
-go test ./cmd/install/ -count=1
+go test . ./cmd/install/ -count=1
 ```
 
 `run-all.sh` is pure bash + python3 (stdlib, plus PyYAML for the frontmatter suite) with optional node/go legs. `TH_REQUIRE_RUNTIMES=1` — set in CI — turns a missing-runtime SKIP into a FAIL, so a green CI run means verified rather than unchecked.

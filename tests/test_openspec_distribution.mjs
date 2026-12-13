@@ -23,7 +23,11 @@ async function walk(directory, base = directory) {
 }
 
 assert.equal(ownership.schema_version, 1);
-assert.deepEqual(Object.keys(ownership.packages).sort(), ["claude", "codex", "go-installer", "opencode"]);
+assert.deepEqual(Object.keys(ownership.packages).sort(), ["claude", "codex", "go-installer", "opencode", "pi"]);
+for (const name of ["installer-assets/pi-agents", "installer-assets/pi-skills"]) {
+  assert.ok(ownership.packages.pi.includes(name), `missing Pi package root: ${name}`);
+  assert.ok(!ownership.packages["go-installer"].includes(name));
+}
 assert.equal(marketplace.plugins.length, 1);
 assert.deepEqual(marketplace.plugins[0].source, { source: "github", repo: "valianx/team-harness" });
 

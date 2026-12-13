@@ -249,7 +249,7 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Verify installer paths on native Windows
-        run: go test ./cmd/install/ -v -count=1 -timeout=120s
+        run: go test . ./cmd/install/ -v -count=1 -timeout=120s
       - name: Verify native hook registration and Windows filesystem
         run: node tests/test_hook_registration.mjs
       - run: node tests/test_openspec_launcher.mjs
@@ -386,14 +386,14 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: go test ./cmd/install
+      - name: Test embedded assets and installer
         env:
           # ${{ runner.temp }} is /home/runner/work/_temp — user-owned on GitHub-hosted
           # ubuntu runners.  The default /tmp is root-owned (UID 0), which causes the
           # SEC-01 ancestor-ownership walk in datahome_unix.go to refuse t.TempDir()
           # paths because /tmp is not owned by the runner user (UID 1001).
           TMPDIR: ${{ runner.temp }}
-        run: go test ./cmd/install/ -count=1
+        run: go test . ./cmd/install/ -count=1
 
       - name: Cross-compile all release targets (catch platform-specific build breaks)
         # `go test` above runs only on linux/amd64, so a type that differs by GOOS

@@ -473,7 +473,8 @@ if ! command -v go >/dev/null 2>&1; then
     echo "go-installer-opencode-windows: SKIP (go not found — install Go to run this suite)"
 else
     REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-    if go test "$REPO_ROOT/cmd/install/..." -count=1 -run "TestBuildImportCandidate|TestHasControlChar|TestIsValidISOLang|TestCCConfigFallback|TestApplyImportCandidate|TestAnsiSupported|TestInstallOpencodePS1" 2>&1; then
+    if go test "$REPO_ROOT" -count=1 &&
+       go test "$REPO_ROOT/cmd/install/..." -count=1 -run "TestBuildImportCandidate|TestHasControlChar|TestIsValidISOLang|TestCCConfigFallback|TestApplyImportCandidate|TestAnsiSupported|TestInstallOpencodePS1" 2>&1; then
         echo "go-installer-opencode-windows: PASS"
     else
         echo "go-installer-opencode-windows: FAIL"
