@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,7 @@ const ownership = JSON.parse(await readFile(path.join(root, "runtime/package-own
 const marketplace = JSON.parse(await readFile(path.join(root, ".claude-plugin/marketplace.json"), "utf8"));
 
 async function walk(directory, base = directory) {
+  if (directory === base && (await lstat(directory)).isFile()) return [""];
   const result = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const absolute = path.join(directory, entry.name);
@@ -188,9 +189,11 @@ const embed = await readFile(path.join(root, "assets.go"), "utf8");
 const embeddedRoots = embed.split(/\r?\n/)
   .filter(line => line.startsWith("//go:embed "))
   .flatMap(line => line.slice("//go:embed ".length).trim().split(/\s+/));
-for (const required of ["all:agents", "skills", "hooks", "installer-assets", "all:.codex/agents"]) {
+for (const required of ["all:agents", "skills", "hooks", "all:.codex/agents"]) {
   assert.ok(embeddedRoots.includes(required), `missing Go package root: ${required}`);
 }
+assert.deepEqual(embeddedRoots.filter(name => name.startsWith("installer-assets")).sort(),
+  ownership.packages["go-installer"].filter(name => name.startsWith("installer-assets")).sort());
 for (const external of [".agents", ".claude", ".cursor", ".opencode", "openspec"]) {
   assert.equal(embeddedRoots.includes(`all:${external}`) || embeddedRoots.includes(external), false,
     `Go package must not embed ${external}`);

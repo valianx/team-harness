@@ -12,7 +12,6 @@ const rootDir = await mkdtemp(join(tmpdir(), "th-sync-skills-platform-"));
 const source = join(rootDir, "skills/setup/scripts/manage_github_identities.py");
 const targets = [
   join(rootDir, "plugins/team-harness/skills/setup/scripts/manage_github_identities.py"),
-  join(rootDir, "installer-assets/opencode-skills/setup/scripts/manage_github_identities.py"),
 ];
 const content = "#!/usr/bin/env python3\nprint('fixture')\n";
 const referenceSource = join(rootDir, "skills/setup/references/worker-models.md");
@@ -90,13 +89,13 @@ try {
 
   if (process.platform !== "win32") {
     for (const mode of [0o644, 0o655]) {
-      await chmod(targets[1], mode);
+      await chmod(targets[0], mode);
       await assert.rejects(
         syncSharedSetupAssets({ check: true, rootDir }),
         /shared setup assets are stale/,
         "POSIX executable-bit drift must remain visible",
       );
-      assert.equal((await lstat(targets[1])).mode & 0o777, mode, "check mode must not repair permissions");
+      assert.equal((await lstat(targets[0])).mode & 0o777, mode, "check mode must not repair permissions");
     }
   }
 
@@ -278,6 +277,12 @@ try {
   const sharedResources = join(fixtureRoot, "installer-assets/opencode-resources.json");
   const resourceAlias = "cross-repo/references/fixture.bin";
   const initialIndex = await readFile(sharedResources, "utf8");
+  const aliases = JSON.parse(initialIndex);
+  for (const key of ["setup/references/worker-models.md", "setup/scripts/manage_github_identities.py",
+    ...setupResources.map(asset => `setup/scripts/${asset.name}`)]) {
+    assert.equal(aliases[key], `skills/${key}`);
+    await assert.rejects(lstat(join(fixtureRoot, "installer-assets/opencode-skills", key)), { code: "ENOENT" });
+  }
   assert.equal(JSON.parse(initialIndex)[resourceAlias], "skills/cross-repo/references/fixture.bin");
   await assert.rejects(readFile(projectedResource), { code: "ENOENT" });
   const firstProjection = await readFile(projectedCanonical);

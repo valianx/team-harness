@@ -18,7 +18,9 @@
       ".codex/agents",
       "agents",
       "hooks",
-      "installer-assets",
+      "installer-assets/opencode-commands",
+      "installer-assets/opencode-resources.json",
+      "installer-assets/opencode-skills",
       "skills"
     ],
     "opencode": [

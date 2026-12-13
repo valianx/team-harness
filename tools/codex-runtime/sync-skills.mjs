@@ -412,6 +412,11 @@ async function syncProjection({ check, rootDir, names, runtime, targetRoot, over
   }
 
   if (runtime === "opencode") {
+    // The manual setup adapter shares the same resource overlay as generated skills.
+    for (const [name, , directory = "scripts"] of sharedSetupAssets) {
+      const key = `setup/${directory}/${name}`;
+      aliases[key] = `skills/${key}`;
+    }
     const index = join(rootDir, "installer-assets/opencode-resources.json");
     await assertSafeDestinationPath(rootDir, index, "file");
     const expected = `${JSON.stringify(aliases, Object.keys(aliases).sort(), 2)}\n`;
@@ -432,15 +437,17 @@ async function syncProjection({ check, rootDir, names, runtime, targetRoot, over
   return names.filter(name => !overrides.has(name));
 }
 
+const sharedSetupAssets = [
+  ["manage_github_identities.py", true],
+  ["setup_status.py", true],
+  ["setup_requirements.json", false],
+  ["worker-models.mjs", false],
+  ["worker-model-profiles.json", false],
+  ["worker-models.md", false, "references"],
+];
+
 export async function syncSharedSetupAssets({ check, rootDir }) {
-  for (const [name, executable, directory = "scripts"] of [
-    ["manage_github_identities.py", true],
-    ["setup_status.py", true],
-    ["setup_requirements.json", false],
-    ["worker-models.mjs", false],
-    ["worker-model-profiles.json", false],
-    ["worker-models.md", false, "references"],
-  ]) {
+  for (const [name, executable, directory = "scripts"] of sharedSetupAssets) {
     await syncSetupAsset({ check, rootDir, name, executable, directory });
   }
 }
@@ -453,41 +460,33 @@ async function syncSetupAsset({ check, rootDir, name, executable, directory }) {
   if (executable && process.platform !== "win32" && (sourceStat.mode & 0o100) === 0) {
     throw new Error(`shared setup asset source is not executable: ${relative(rootDir, source)}`);
   }
-  const targets = [
-    join(rootDir, "plugins/team-harness/skills/setup", directory, name),
-    join(rootDir, "installer-assets/opencode-skills/setup", directory, name),
-  ];
-  let stale = false;
-  for (const target of targets) {
-    let current;
-    let currentMode;
-    try {
-      const [bytesAtTarget, targetStat] = await Promise.all([
-        readFile(target),
-        lstat(target),
-      ]);
-      current = bytesAtTarget;
-      currentMode = targetStat.mode & 0o777;
-    } catch (error) {
-      if (error?.code !== "ENOENT") throw error;
-    }
-    const bytesMatch = current?.equals(bytes) ?? false;
-    const modeMatches = process.platform === "win32" || ((currentMode & 0o100) !== 0) === executable;
-    if (bytesMatch && modeMatches) continue;
-    stale = true;
-    if (check) {
-      const drift = [!bytesMatch && "content", !modeMatches && "mode"]
-        .filter(Boolean)
-        .join("+");
-      process.stderr.write(`stale shared setup asset (${drift}): ${relative(rootDir, target)}\n`);
-      continue;
-    }
-    await mkdir(dirname(target), { recursive: true });
-    const mode = executable ? 0o755 : 0o644;
-    if (!bytesMatch) await writeFile(target, bytes, { mode });
-    await chmod(target, mode);
+  const target = join(rootDir, "plugins/team-harness/skills/setup", directory, name);
+  let current;
+  let currentMode;
+  try {
+    const [bytesAtTarget, targetStat] = await Promise.all([
+      readFile(target),
+      lstat(target),
+    ]);
+    current = bytesAtTarget;
+    currentMode = targetStat.mode & 0o777;
+  } catch (error) {
+    if (error?.code !== "ENOENT") throw error;
   }
-  if (check && stale) throw new Error("shared setup assets are stale");
+  const bytesMatch = current?.equals(bytes) ?? false;
+  const modeMatches = process.platform === "win32" || ((currentMode & 0o100) !== 0) === executable;
+  if (bytesMatch && modeMatches) return;
+  if (check) {
+    const drift = [!bytesMatch && "content", !modeMatches && "mode"]
+      .filter(Boolean)
+      .join("+");
+    process.stderr.write(`stale shared setup asset (${drift}): ${relative(rootDir, target)}\n`);
+    throw new Error("shared setup assets are stale");
+  }
+  await mkdir(dirname(target), { recursive: true });
+  const mode = executable ? 0o755 : 0o644;
+  if (!bytesMatch) await writeFile(target, bytes, { mode });
+  await chmod(target, mode);
 }
 
 function isProjectedSourcePath(relativePath, files, allowlist) {
