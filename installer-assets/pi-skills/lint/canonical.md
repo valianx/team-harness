@@ -144,21 +144,9 @@ name: lint
 
 ## Check 8 — Hook runtime health
 
-Verify that each wired hook script is healthy and that the runtime environment supports the full gate coverage.
-
-1. **python3 probe:** run `command -v python3`. If absent:
-   - Report `[WARN] policy gate running degraded — install python3 for the full secret/entropy scan; the bash fallback still enforces the high-confidence floor`
-2. **Wired-script-resolves-on-disk:** for each hook script referenced in `.claude-plugin/hooks.json` (and/or `~/.claude/settings.json` when readable), verify the script path resolves on disk via the documented chain:
-   - `~/.claude/plugins/cache/team-harness-marketplace/th/<highest-version>/hooks/<script>` (plugin installs)
-   - `~/.claude/hooks/<script>` (Go-installer installs)
-   - `./hooks/<script>` (team-harness clone)
-   For each script that does not resolve via any chain path:
-   - Report `[FAIL] <hook-script> wired but not found on disk — gate is dead`
-
-Result:
-- **PASS** if python3 is available and all wired hook scripts resolve on disk
-- **WARN** if python3 is absent (degraded mode — bash fallback enforces the high-confidence floor; entropy scan unavailable)
-- **FAIL** if any wired hook script does not resolve on disk (gate is dead)
+Check that registered hook commands resolve to installed launchers and bundles.
+Report missing targets and unavailable runtimes with the affected functionality.
+The native host manages permissions.
 
 ---
 name: lint
@@ -287,52 +275,11 @@ Result:
 ---
 name: lint
 
-## Check 12 — Authoring standard structure
+## Check 12 — Authoring guidance
 
-Enforce the structural half of `docs/agent-authoring.md` deterministically.
-File classes and budgets:
-
-| Class | Files | Word budget | Hard cap |
-|---|---|---|---|
-| specialist | `agents/*.md` (excluding `README.md`, `ref-*.md`, `orchestrator.md`) | 2,000 | 500 lines |
-| shared contract | `agents/_shared/*.md` | 1,500 | 500 lines |
-| reference | `agents/ref-*.md`, `agents/*/` reference folders | — | TOC required over 100 lines |
-
-For each file in scope:
-
-1. **Budgets:** count words (`wc -w`) and lines (`wc -l`). Over 80% of the
-   word budget → WARN naming the file, its count, and the budget. Over the
-   hard line cap → FAIL. A reference file has no word budget; over 100 lines
-   it must contain a table-of-contents block (a list of its own `##`
-   headings) near the top — absence → FAIL.
-2. **Description format:** frontmatter `description` present, one line,
-   third-person, ≤ 240 characters → otherwise FAIL.
-3. **Tools allowlist:** frontmatter `tools:` present and explicit on every
-   specialist agent → absence FAIL. (`ref-*.md` and `README.md` carry no
-   frontmatter and are exempt.)
-4. **Reference depth:** collect `agents/ref-*.md` and `references/` paths
-   cited in each reference file's body; a reference citing another reference
-   that the reader must open to act (depth two) → WARN naming both files.
-5. **Dangling section anchors:** for every cite of the form
-   `` `file § "Heading"` `` or `file § Heading`, resolve the file and grep
-   its headings for the quoted heading text. A cite whose file or heading
-   does not exist → FAIL naming the citing file and the anchor.
-6. **Retired phrases:** a contract names the helper that performs a
-   deterministic classification and the vocabulary it returns; it never
-   restates the helper's flag list, decision procedure, or attempt ordinals.
-   Search `agents/**/*.md` and every `skills/**/SKILL.md` for this closed
-   list — `classify-agent-failure`, `--contract-signal`, `--attempt {1|2}`,
-   `retry-contract` — and FAIL naming the file and the phrase. Other returned
-   vocabulary is never on the list; a contract must be able to name it. This file states the list and is
-   therefore not scanned against it; any other file is exempt only through
-   the shrink-only map in `tests/test_retired_phrases.py`, whose entry names
-   the change that removes it. An exempt file with no remaining phrase also
-   FAILs, so the exemption cannot outlive its reason.
-Result:
-- **PASS** if every file fits budgets and formats and every anchor resolves.
-- **WARN** for 80%-budget crossings and depth-two references.
-- **FAIL** for a hard-cap breach, missing description/tools, missing TOC, a
-  dangling anchor, or a retired phrase outside the exemption map.
+Check that referenced files and sections resolve. Report broken references.
+Offer a shorter explanation when repetition makes a task harder to follow.
+Length, headings and historical wording alone never fail a check.
 
 ---
 name: lint
@@ -422,8 +369,7 @@ Agents checked: {N} | {N matched} | {mismatches or "all canonical"}
 
 --- Check 8: Hook runtime health ---
 Status: {PASS|WARN|FAIL}
-python3:  {available | WARN: absent — policy gate running degraded}
-wired-scripts: {N resolved on disk | FAIL: <script> wired but not found on disk — gate is dead}
+wired-scripts: {resolved scripts and missing targets}
 
 --- Check 9: Skill overlap (dedup) ---
 Status: {PASS|WARN}
@@ -446,9 +392,8 @@ Status: {PASS|WARN}
 
 --- Check 12: Authoring standard structure ---
 Status: {PASS|WARN|FAIL}
-Budgets: {N within} / {N checked} | {for each breach: "  [WARN|FAIL] <file>: NNNN words / NNN lines (budget WWWW / cap CCC)"}
 Anchors: {N resolved} / {N cited} | {for each dangling: "  [FAIL] <file>: unresolved anchor <file § heading>"}
-{if PASS: "All files fit the authoring standard (docs/agent-authoring.md)"}
+{if PASS: "References resolve"}
 
 ====================================
   Result: {X} / 12 checks passed

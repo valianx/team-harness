@@ -4,14 +4,8 @@ Every role in this repository ships as two artifacts: a **semantic contract**
 (`agents/*.md`) that fully states the role's rules, and per runtime a
 **compact adapter** (for example `runtime/codex/instructions/*.md`) that
 projects those rules into the host's dispatch format. This standard governs
-both. It exists because instruction files past the budget measurably degrade
-compliance, and because the full body of an agent file is paid in tokens on
-every dispatch of that agent.
-
-`/th:lint` enforces the structural half of this standard deterministically
-(Check 12); the semantic↔adapter parity check in the projection suite
-(`tests/test_codex_runtime.py`) enforces propagation. `agent-builder` applies
-this standard to every file it creates or edits.
+both. Keep instructions concise enough to use during the task.
+Use lint to locate broken references and review the guidance in context.
 
 ## Canonical skeleton
 
@@ -35,36 +29,9 @@ not an implicit grant.
 
 ## Size budgets
 
-| File class | Word budget | Hard cap |
-|---|---|---|
-| Specialist agent (`agents/*.md`) | ≤ 2,000 words | 500 lines |
-| Shared contract (`agents/_shared/*.md`) | ≤ 1,500 words | 500 lines |
-| Reference file (`agents/ref-*.md`, skill `references/*`) | split by execution path | TOC required over 100 lines |
-
-Lint warns at 80% of a word budget and fails at the hard cap. References stay
-**one level deep**: an agent may point to a reference; a reference may not
-point to another reference that the reader must open to act. A reference over
-100 lines opens with a table of contents so a section can be loaded by
-heading without reading the file in full. When one file serves several
-execution paths, split it by path instead of growing it.
-
-A budget constrains fixed prose, never required items: when a file exceeds a
-target because of genuinely required enumerations (a closed field schema, a
-literal template), keep the items and state `size_reason: required-items` in
-the PR body rather than deleting content to fit.
-
-**The ceiling ratchet.** `tests/fixtures/authoring-baseline.json` records a
-`ceiling` in words for every `agents/ref-*.md` file and every
-`agents/_shared/*.md` file over its class budget, and for
-`agents/orchestrator.md`, whose ceiling is recorded explicitly. Each entry
-carries an optional `target` and an optional `reason`. `tests/test_authoring_budgets.py` fails when a file
-exceeds its ceiling and fails when a recorded ceiling sits more than 2% above
-the file's current count, so shrinking a file forces its ceiling down and the
-number can never move back up. A pull request may lower a ceiling; it may never
-raise one: the suite also reads the fixture at the base ref (`origin/main`, or
-`TH_BASELINE_BASE_REF`) and fails on a raised ceiling or on an entry removed
-while its file still exists. The `target` is the distance the suite prints, not a gate, and the
-`reason` is reported to the reviewer and never lets a ceiling pass.
+Use length as an editing hint. Keep necessary examples and move optional detail
+to a reference when it helps readers. A change in word count needs no exception
+or baseline update.
 
 ## Authoring rules
 
@@ -114,10 +81,8 @@ merging.
 ## PR checklist
 
 - [ ] File follows the canonical skeleton in order.
-- [ ] Within word budget and hard line cap (or `size_reason: required-items`
-      stated in the PR body).
 - [ ] Frontmatter complete, including an explicit `tools` allowlist.
-- [ ] References one level deep; TOC present when over 100 lines.
+- [ ] Readers can find the relevant references.
 - [ ] No dangling section anchors (every `file § "Heading"` cite resolves).
 - [ ] Runtime adapters updated for every changed rule; parity table updated
       when anchors moved.

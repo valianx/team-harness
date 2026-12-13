@@ -2,6 +2,9 @@
 
 Maintainers can use this plan to move all four clients to one principal agent while preserving independent review and verifiable delivery.
 
+For the subsequent change from private snapshots to remote commit review, see
+[review-pr](../../skills/review-pr/SKILL.md).
+
 ## Target behavior
 
 Start with the objective, constraints and observable acceptance checks. For a small fix, implement directly. For a design decision or a long task, use one Markdown plan in the existing workspace. Keep decisions, remaining work and links to evidence there. A fresh session should recover the next action without replaying logs.

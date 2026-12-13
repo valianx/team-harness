@@ -184,7 +184,10 @@ The native general agent selects the current skill. `init` helps frame the task;
 `spec` retains written intent and tasks. `implement` can start directly.
 Use `verify` for independent review of a local commit. For an existing PR,
 `review-pr` runs the [review checklist](skills/review-pr/references/checks.md)
-in this chat. The same agent checks its findings against the captured code.
+in this chat. Fetch the remote PR head and check findings against that commit.
+No review workspace or setup is needed. Save a Markdown draft on request.
+To resume older work, point the skill at the saved draft. Version 4.1 removes
+the internal snapshot CLI and leaves existing review folders untouched.
 Use `--multi` to add architectural coverage or `--reviewers security` for
 security checks. These options select checks without spawning agents.
 Inspect the proposed review before publishing. A PR reference identifies
@@ -192,8 +195,8 @@ the target. The requested action selects review, comment application,
 publication or merge.
 
 Use `review-pr --regressions` to investigate concrete suspected defects with the
-same bounded assertion against the captured base and PR head. The existing
-verifier checks whether the observed difference is an unintended regression;
+same bounded assertion against the base and PR head. The current
+agent checks whether the observed difference is an unintended regression;
 the report distinguishes preexisting failures and unavailable evidence.
 See the [probe protocol](skills/review-pr/references/regression-probes.md) for
 execution prerequisites and coverage limits. Main attempts operational repairs

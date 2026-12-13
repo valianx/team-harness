@@ -12,7 +12,9 @@ const packages = [
 ];
 const resources = [
   "review-pr/references/checks.md",
-  "review-pr/scripts/review_context.py",
+  "review-pr/references/publication.md",
+  "review-pr/references/regression-probes.md",
+  "review-pr/references/external-evidence.md",
   "spec/assets/plan.md",
   "tmux/scripts/herdr-message.mjs",
   "validate/scripts/bounded-command.mjs",

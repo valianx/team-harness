@@ -79,9 +79,8 @@ fix. Both PASS means no reproduction; both FAIL means no demonstrated fix.
 Infrastructure errors, unrelated failures or unrelated timeouts are inconclusive.
 A timeout is target evidence only when the probe specifically reproduces that hang.
 
-The PR `regression-evidence.mjs` helper classifies base PASS / head FAIL as a possible
-introduced regression; head PASS alone does not demonstrate a fix. Do not fabricate
-its required PR context or owner token to use it as a standalone fix verifier.
+Compare the same assertion on both commits when investigating a regression.
+A failure introduced by the head needs a demonstrated effect on a caller.
 
 ## Repair
 

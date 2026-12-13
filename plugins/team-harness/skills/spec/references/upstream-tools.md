@@ -117,7 +117,7 @@ and verify the actual executable/skill and output configuration on the active ho
 | Semgrep CE `1.177.0` (observed 2026-09-21; Python `>=3.10`) | Concrete bug candidates in `find-bugs` and applicable captured PR source | [Semgrep](https://github.com/semgrep/semgrep); PyPI/Brew/uv/pipx routes below; local CE by default | `semgrep` executable resolved in the selected environment | Explicit rule/config and captured scope; raw JSON or SARIF under `research/quality-tools/semgrep/`, with version, invocation, skipped files and errors |
 | dependency-cruiser `18.4.0` (observed 2026-09-21; Node `^22 \|\| ^24 \|\| >=26`) | Dependency relationships and architecture questions in applicable JS/TS audits | [sverweij/dependency-cruiser](https://github.com/sverweij/dependency-cruiser); npm project or approved tool-cache route | `dependency-cruiser`/`depcruise` project executable | JSON/text/HTML report under `research/quality-tools/dependency-cruiser/`, with entry points, aliases/resolution and omissions |
 | Knip `6.37.0` (observed 2026-09-21; Node `^20.19.0 \|\| >=22.12.0`) | Unused files, exports and dependencies in applicable JS/TS audits | [webpro-nl/knip](https://github.com/webpro-nl/knip); npm project or approved tool-cache route, including peer TypeScript dependencies when needed | `knip` project executable | JSON/text report under `research/quality-tools/knip/`, with entry points, framework config, external-consumer checks and errors |
-| Sentry `find-bugs` (upstream `main`, resolved commit recorded per run) | Explicit request or scoped contextual bug investigation over a captured PR | [getsentry/skills](https://github.com/getsentry/skills); install/update through the official [Vercel Skills CLI](https://github.com/vercel-labs/skills), observed CLI baseline `1.7.0`, Node `>=22.20.0` | Native `find-bugs` skill selected for the active agent; no TH copy or rewritten checklist | Markdown assessment in the existing PR review artifact destination, linked from the finding ledger and verifier evidence, bound to captured base/head and scope |
+| Sentry `find-bugs` (upstream `main`, resolved commit recorded per run) | Explicit request or scoped contextual bug investigation over a captured PR | [getsentry/skills](https://github.com/getsentry/skills); install/update through the official [Vercel Skills CLI](https://github.com/vercel-labs/skills), observed CLI baseline `1.7.0`, Node `>=22.20.0` | Native `find-bugs` skill selected for the active agent; no TH copy or rewritten checklist | Findings in the current review with the compared revisions and scope |
 
 arc42 and ATAM remain non-installable references. They guide architecture questions and scenario
 coverage; they are not provider entries or command-line dependencies. dependency-cruiser and Knip
@@ -130,7 +130,7 @@ authority.
 
 For diagnostic audit/find-bugs, use a project-managed executable first when the selected project
 already owns the tool. For ordinary `review-pr`, resolve an official host/tool-cache executable
-outside the reviewed project and snapshot; never execute a project-provided binary, dependency
+outside the reviewed project. Never execute a project-provided binary, dependency
 or executable configuration. Follow [captured PR evidence](../../review-pr/references/external-evidence.md)
 for that route. A tool-only
 installation may use the official package manager into the approved task/tool cache, outside the

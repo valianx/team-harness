@@ -65,7 +65,7 @@ text. Keep mode names and invocations exact.
 | `research-app` | Study existing applications with REA and derive project ideas from their evidence. | Claude Code + opencode + Codex |
 | `research-code` | Investigate a codebase with parallel, file-grounded evidence. | Claude Code + opencode + Codex |
 | `resume-session` | Read and summarize a saved session handoff without modifying state. | Claude Code + opencode + Codex |
-| `review-pr` | Review a PR against a fixed snapshot and return advisory findings. | Claude Code + opencode + Codex |
+| `review-pr` | Review the remote PR head in this chat and report findings. | Claude Code + opencode + Codex |
 | `save-session` | Save a concise handoff in the effort's workspace. | Claude Code + opencode + Codex |
 | `security` | Audit a target against OWASP, CWE, and ASVS. | Claude Code + opencode + Codex |
 | `setup` | Configure Team Harness integrations and operator preferences. | Claude Code + opencode + Codex |

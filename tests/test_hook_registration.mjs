@@ -28,7 +28,8 @@ const commands = Object.values(claudeManifest.hooks)
   .flat()
   .flatMap(entry => entry.hooks ?? [])
   .map(entry => entry.command);
-for (const name of forbidden) {
+for (const name of [...forbidden, "codex-launcher"]) {
+  await assert.rejects(access(join(root, "hooks/ts/dist", name + ".cjs")), { code: "ENOENT" });
   assert.equal(commands.some(command => command.includes(name)), false, `retired hook remains registered: ${name}`);
 }
 for (const name of retained) {

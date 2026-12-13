@@ -1,4 +1,6 @@
-# Native PR-review implementation evidence
+# Historical native PR-review implementation evidence
+
+For current behavior see [review-pr](../../skills/review-pr/SKILL.md).
 
 Change: `simplify-native-pr-review`, issues [#661](https://github.com/valianx/team-harness/issues/661)
 and the bounded PR-review pilot from [#662](https://github.com/valianx/team-harness/issues/662).
