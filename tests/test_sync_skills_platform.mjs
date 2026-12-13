@@ -183,6 +183,35 @@ try {
       `native ${name} metadata must carry a settings value for the installer's executable binding`);
   }
   const packagedRoot = join(fixtureRoot, "plugins/team-harness");
+  const example = "architecture-proposal";
+  const exampleSource = join(fixtureRoot, "skills", example, "SKILL.md");
+  const original = await readFile(exampleSource, "utf8");
+  for (const [input, message] of [
+    ["no header", `invalid frontmatter: skills/${example}/SKILL.md`],
+    ["---\nname: other\n---\n", `skill name mismatch: ${example} != other`],
+    [`---\nname: ${example}\n---\n`, `missing description: skills/${example}/SKILL.md`],
+  ]) {
+    await writeFile(exampleSource, input);
+    await assert.rejects(syncSkills({ rootDir: fixtureRoot }), { message });
+  }
+  const header = `---\nname: ${example}\ndescription: "Example"\ndisable-model-invocation: true\n---\nBody\n`;
+  await writeFile(exampleSource, "\uFEFF" + header.replaceAll("\n", "\r\n"));
+  await syncSkills({ rootDir: fixtureRoot });
+  const exampleDir = join(packagedRoot, "skills", example);
+  assert.equal(await readFile(join(exampleDir, "canonical.md"), "utf8"), "Body\n");
+  assert.match(await readFile(join(piRoot, example, "SKILL.md"), "utf8"), /\ndisable-model-invocation: true\n/);
+  await writeFile(exampleSource, header);
+  await syncSkills({ rootDir: fixtureRoot, check: true });
+
+  const adapter = join(exampleDir, "SKILL.md");
+  await writeFile(exampleSource, original);
+  await writeFile(adapter, "User-owned skill\n");
+  await assert.rejects(syncSkills({ rootDir: fixtureRoot }), /refusing to replace unmanaged codex skill/);
+  assert.equal(await readFile(adapter, "utf8"), "User-owned skill\n");
+  await rm(exampleDir, { recursive: true });
+  await syncSkills({ rootDir: fixtureRoot });
+  assert.deepEqual(await readFile(adapter), await readFile(join(repository, "plugins/team-harness/skills", example, "SKILL.md")));
+
   const packagedScanner = join(packagedRoot, "skills/audit-security/scripts/security_scan.py");
   const resolveScanner = (scanner, args = []) => JSON.parse(execFileSync(
     process.platform === "win32" ? "python" : "python3",
