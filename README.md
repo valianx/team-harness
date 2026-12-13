@@ -78,7 +78,7 @@ See the [migration plan](docs/decisions/direct-development.md).
 
 ## Install
 
-**Upgrading to 5.0** — Update your client’s Team Harness package and reload it or start a new chat. Run the same skills in the current chat. Specialist guidance lives in [Markdown references](./references/README.md). Choose models and reasoning effort in the client. If an older installation left customized agent definitions, review them before removing them.
+**Upgrading to 4.2** — Update your client’s Team Harness package and reload it or start a new chat. Run the same skills in the current chat. Specialist guidance lives in [Markdown references](./references/README.md). Choose models and reasoning effort in the client. If an older installation left customized agent definitions, review them before removing them.
 
 ### Claude Code
 

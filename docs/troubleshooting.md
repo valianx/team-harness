@@ -5,7 +5,7 @@
 Run Team Harness `reload` in the existing thread after install or upgrade. It
 refreshes supported plugin components and distinguishes unavailable activation
 evidence from a demonstrated need to reconnect. Confirm the marketplace and
-plugin with `codex plugin marketplace list` and `codex plugin list`. Team Harness 5 uses the active chat for all workflows.
+plugin with `codex plugin marketplace list` and `codex plugin list`. Team Harness 4.2 uses the active chat for all workflows.
 
 ## Codex permissions or skills do not behave as expected
 

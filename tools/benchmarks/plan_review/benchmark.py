@@ -159,7 +159,7 @@ def snapshot(repo, ref):
     tree = git("rev-parse", commit + "^{tree}")
     guide = "references/plan-reviewer.md"
     if not git("ls-tree", "--name-only", commit, "--", guide):
-        guide = "agents/plan-reviewer.md"  # Historical baselines before v5.
+        guide = "agents/plan-reviewer.md"  # Historical baselines before v4.2.
     files = {path: git("show", f"{commit}:{path}") for path in (guide, *SOURCE_PATHS)}
     return {"repository": str(Path(repo).resolve()), "commit": commit, "tree": tree,
             "source_sha256": digest(files), "file_sha256": {p: hashlib.sha256(t.encode()).hexdigest() for p, t in files.items()}, "files": files}

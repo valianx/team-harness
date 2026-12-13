@@ -5,7 +5,7 @@
 
 - [decision] Since 4.0, use [direct development](decisions/direct-development.md) with one optional Markdown plan. Older workflow decisions below are historical.
 
-- [decision] Since 5.0, skills and shared references supply Team Harness guidance. The host owns model selection, reasoning, permissions and optional delegation. Older tier and role assignments describe previous releases.
+- [decision] Since 4.2, skills and shared references supply Team Harness guidance. The host owns model selection, reasoning, permissions and optional delegation. Older tier and role assignments describe previous releases.
 
 - [decision] Reviews use supported native read-only routes without extra permission attestation; disclose missing coverage and honor explicit review-completion conditions.
 
@@ -309,7 +309,7 @@ superseded unless a bullet explicitly records the current two-posture contract.
 - [decision] Full-audit coordinates one integral analysis report; cross-repo remains the focused contract/invariant method on shared runtime projections. → `skills/full-audit/SKILL.md`
 - [decision] Eval retrospective assesses an existing effort's evidence and omissions without rerunning it; scenario and baseline modes remain separate. → `skills/eval/SKILL.md`
 - [constraint] Setup diagnostics distinguish native package files, configuration and observed activation; optional capabilities never become universal installation prerequisites.
-- [decision] Historical through 4.x. OpenCode and Pi offered worker profiles with role, workload and inheritance precedence. From 5.0 the selected client owns these choices.
+- [decision] Historical through 4.1. OpenCode and Pi offered worker profiles with role, workload and inheritance precedence. From 4.2 the selected client owns these choices.
 - [constraint] Every release bootstrap verifies the exact asset checksum before execution; native lifecycle help preserves installation state, and updater shortcuts must respect the selected configuration root.
 - [decision] Consumer test dashboards reuse ui-design and existing runners; batches carry API requests or test references, while trusted project configuration owns execution.
 - [decision] Architecture diagrams accept sources through the native agent; internal models separate source fidelity from measured layout and standalone viewer validation.

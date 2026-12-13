@@ -194,10 +194,10 @@ test("maintenance preserves old worker preferences without accepting new assignm
       opaque: { keep: true },
     };
     await writeFile(path, JSON.stringify(original));
-    await ensureSettings(root, { version: "5.0.0" });
+    await ensureSettings(root, { version: "4.2.0" });
     const upgraded = await readSettings(root);
     for (const key of Object.keys(original)) assert.deepEqual(upgraded[key], original[key]);
-    assert.equal(upgraded.installed_version, "5.0.0");
+    assert.equal(upgraded.installed_version, "4.2.0");
     const before = await readFile(path, "utf8");
     await assert.rejects(setSettings(root, { assignments: ['language="es"', 'worker-models={}'] }), /unsupported/i);
     assert.equal(await readFile(path, "utf8"), before);

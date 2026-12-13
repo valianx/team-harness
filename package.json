@@ -1,6 +1,6 @@
 {
   "name": "@valianx/team-harness-pi",
-  "version": "5.0.0",
+  "version": "4.2.0",
   "private": true,
   "description": "Team Harness skills and workspace continuity for Pi.",
   "license": "MIT",

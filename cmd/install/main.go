@@ -20,7 +20,7 @@ import (
 // Note: the value is the BARE semver (no leading "v"). The "v" is added by
 // the printf in main(). The release workflow strips the leading "v" from
 // the git tag (e.g. v2.0.1 → 2.0.1) before injecting — see release.yml.
-var version = "5.0.0"
+var version = "4.2.0"
 
 // claudeDir is ~/.claude
 var claudeDir string
