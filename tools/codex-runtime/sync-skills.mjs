@@ -12,6 +12,7 @@ import {
 import { dirname, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { projectedSkillName, projectSkillLinks } from "../skill-sync/names.mjs";
 import { parseCanonicalSkill } from "../skill-sync/source.mjs";
 
 const defaultRoot = resolve(fileURLToPath(new URL("../..", import.meta.url)));
@@ -144,18 +145,6 @@ function yamlString(value) {
 
 function humanize(name) {
   return name.split("-").map(part => part[0].toUpperCase() + part.slice(1)).join(" ");
-}
-
-function projectedSkillName(name, runtime) {
-  // OpenCode has a flat skill namespace; leave the upstream Sentry name intact.
-  return runtime === "opencode" && name === "find-bugs" ? "th-find-bugs" : name;
-}
-
-function projectSkillLinks(markdown, runtime) {
-  if (runtime !== "opencode") return markdown;
-  // Keep relative TH method links in the same namespace as their native skill.
-  return markdown.replace(/(\]\(<?(?:\.\.\/)+)find-bugs(?=\/)/g,
-    (_match, prefix) => `${prefix}${projectedSkillName("find-bugs", runtime)}`);
 }
 
 function renderAdapter(name, canonical, runtime) {
