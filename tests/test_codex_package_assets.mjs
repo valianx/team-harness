@@ -29,13 +29,13 @@ async function assertCheckReportsEach(relativePaths) {
 }
 
 try {
-  for (const directory of [".claude-plugin", "agents/_shared", "docs", "hooks", "runtime/schema"]) {
+  for (const directory of [".claude-plugin", "references/_shared", "docs", "hooks", "runtime/schema"]) {
     await mkdir(join(rootDir, directory), { recursive: true });
   }
   await writeFile(join(rootDir, ".claude-plugin/plugin.json"), "Claude manifest fixture\n");
   await writeFile(join(rootDir, "hooks/run-ts-hook.sh"), "Claude hook fixture\n");
-  await writeFile(join(rootDir, "agents/retired-agent.md"), "retired agent fixture\n");
-  await writeFile(join(rootDir, "agents/_shared/context.md"), "shared agent context\n");
+  await writeFile(join(rootDir, "references/retired-agent.md"), "retired agent fixture\n");
+  await writeFile(join(rootDir, "references/_shared/context.md"), "shared agent context\n");
   await writeFile(join(rootDir, "docs/agent-authoring.md"), "retired doc fixture\n");
   await writeFile(join(rootDir, "runtime/schema/runtime-docs.json"), JSON.stringify({
     schema_version: 1, documents: ["agent-authoring.md"],
@@ -43,7 +43,7 @@ try {
 
   await syncCodexPackageAssets({ rootDir, check: false });
   const packageRoot = join(rootDir, "plugins/team-harness");
-  for (const relativePath of ["agents/retired-agent.md", "agents/_shared/context.md", "docs/agent-authoring.md"]) {
+  for (const relativePath of ["references/retired-agent.md", "references/_shared/context.md", "docs/agent-authoring.md"]) {
     assert.equal(await readFile(join(packageRoot, relativePath), "utf8"),
       await readFile(join(rootDir, relativePath), "utf8"));
   }
@@ -52,11 +52,11 @@ try {
   }
   await syncCodexPackageAssets({ rootDir, check: true });
 
-  await rm(join(rootDir, "agents/retired-agent.md"));
+  await rm(join(rootDir, "references/retired-agent.md"));
   await rm(join(rootDir, "docs/agent-authoring.md"));
   const unownedDoc = join(packageRoot, "docs/operator.md");
   await writeFile(unownedDoc, "preserve operator doc file\n");
-  const retiredAssets = ["agents/retired-agent.md", "docs/agent-authoring.md"];
+  const retiredAssets = ["references/retired-agent.md", "docs/agent-authoring.md"];
   await assertCheckReportsEach(retiredAssets);
   for (const relativePath of retiredAssets) {
     assert.equal(await access(join(packageRoot, relativePath)).then(() => true, () => false), true,
@@ -81,8 +81,8 @@ try {
     assert.equal(await readFile(unownedLinkSentinel, "utf8"), "preserve external sentinel\n");
   }
 
-  const staleAgentSource = join(rootDir, "agents/retired-agent.md");
-  const staleAgentTarget = join(packageRoot, "agents/retired-agent.md");
+  const staleAgentSource = join(rootDir, "references/retired-agent.md");
+  const staleAgentTarget = join(packageRoot, "references/retired-agent.md");
   const staleAgentExternal = join(rootDir, "external-agent");
   const staleAgentSentinel = join(staleAgentExternal, "sentinel.txt");
   await writeFile(staleAgentSource, "owned stale agent\n");
@@ -92,28 +92,28 @@ try {
   await mkdir(staleAgentExternal, { recursive: true });
   await writeFile(staleAgentSentinel, "preserve stale-agent target\n");
   await symlink(staleAgentExternal, staleAgentTarget, process.platform === "win32" ? "junction" : "dir");
-  await assertCheckReportsEach(["agents/retired-agent.md"]);
+  await assertCheckReportsEach(["references/retired-agent.md"]);
   assert.equal((await lstat(staleAgentTarget)).isSymbolicLink(), true);
   await syncCodexPackageAssets({ rootDir, check: false });
   await assert.rejects(lstat(staleAgentTarget), { code: "ENOENT" });
   assert.equal(await readFile(staleAgentSentinel, "utf8"), "preserve stale-agent target\n");
 
-  const sharedSource = join(rootDir, "agents/_shared/context.md");
-  const sharedTarget = join(packageRoot, "agents/_shared/context.md");
+  const sharedSource = join(rootDir, "references/_shared/context.md");
+  const sharedTarget = join(packageRoot, "references/_shared/context.md");
   await writeFile(sharedSource, "changed shared agent context\n");
-  await assertCheckReportsEach(["agents/_shared/context.md"]);
+  await assertCheckReportsEach(["references/_shared/context.md"]);
   await syncCodexPackageAssets({ rootDir, check: false });
   assert.equal(await readFile(sharedTarget, "utf8"), "changed shared agent context\n");
   if (process.platform !== "win32") {
     await chmod(sharedSource, 0o755);
-    await assertCheckReportsEach(["agents/_shared/context.md"]);
+    await assertCheckReportsEach(["references/_shared/context.md"]);
     await syncCodexPackageAssets({ rootDir, check: false });
     assert.equal((await lstat(sharedTarget)).mode & 0o777, 0o755);
   }
   await syncCodexPackageAssets({ rootDir, check: true });
 
   const nestedUnrelated = join(rootDir, "nested-unrelated");
-  const nestedTarget = join(packageRoot, "agents/_shared");
+  const nestedTarget = join(packageRoot, "references/_shared");
   const nestedSentinel = join(nestedUnrelated, "context.md");
   await mkdir(nestedUnrelated);
   await writeFile(nestedSentinel, "preserve nested sentinel\n");
@@ -128,7 +128,7 @@ try {
 
   const unrelated = join(rootDir, "unrelated");
   const sentinel = join(unrelated, "sentinel.txt");
-  const agentTarget = join(packageRoot, "agents");
+  const agentTarget = join(packageRoot, "references");
   await mkdir(unrelated);
   await writeFile(sentinel, "preserve root sentinel\n");
   await rm(agentTarget, { recursive: true });

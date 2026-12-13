@@ -13,11 +13,9 @@ control is exposed, report that pending native action and its supported user
 entrypoint; do not launch a second Pi process as evidence of refreshing this
 session. Respect an explicit no-restart constraint.
 
-Native reload replaces the extension runtime. Do not reuse stale extension
-contexts after awaiting it. Let the TH extension restore only verified owned
-worker/session associations; uncertain work remains interrupted and is never
-automatically replayed. Do not delete sessions or reset coordination records to
-manufacture a clean activation result.
+Native reload replaces the extension runtime. Re-read the current backend and
+retained workspace context after refresh. Existing session history remains
+available for inspection.
 
 Verify the active backend's TH extension/tool discovery, `th-*` skills and the
 instructions/resources needed for the current request. Read settings from the
@@ -27,8 +25,7 @@ does not prove an available method. Configured Space IDs remain the same when
 native Space operations are unavailable, with that precise gap retained.
 
 Keep refreshed files, discovered resources and verified live behavior distinct.
-Harmless discovery/status evidence does not prove a model-backed worker run or
-an OS sandbox. Preserve successful evidence for unchanged components on the
+Discovery and status checks verify which resources the active backend can see. Preserve successful evidence for unchanged components on the
 same backend. Explicit reload or diagnostic requests report unverified components
 and propose a narrower reconnect only for an observed stale component or a
 documented native limitation after available refresh controls have been used.

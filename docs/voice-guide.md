@@ -79,11 +79,11 @@ Every committed artefact is in English: `README.md`, all files under `docs/`, `a
 **Documented exception** (the surviving surface that renders in the operator's
 resolved language, not a hardcoded language):
 
-- **`agents/orchestrator.md` live chat.** The coordinator replies in the operator's resolved language, determined by the 4-level precedence chain above — never a hardcoded language. For the current operator this resolves to Spanish; that is one operator's instance, not the rule.
+- **`references/orchestrator.md` live chat.** The coordinator replies in the operator's resolved language, determined by the 4-level precedence chain above — never a hardcoded language. For the current operator this resolves to Spanish; that is one operator's instance, not the rule.
 
-No other committed artefact carries a language exception. `agents/security.md` and `agents/adversary.md` report bodies — and their `reviews/04-security.md`, `reviews/04-adversary.md` outputs — are English; see § Operator-Supplied Content Boundary below.
+No other committed artefact carries a language exception. `references/security.md` and `references/adversary.md` report bodies — and their `reviews/04-security.md`, `reviews/04-adversary.md` outputs — are English; see § Operator-Supplied Content Boundary below.
 
-**`agents/translator.md` example glossary tables** are domain illustrations, not operator copy. Out of scope for this guide.
+**`references/translator.md` example glossary tables** are domain illustrations, not operator copy. Out of scope for this guide.
 
 **Live chat is NOT a committed artefact.** The English-only rule does NOT apply to chat replies — the operator may chat in any language and Claude replies in the operator's language.
 

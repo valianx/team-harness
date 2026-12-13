@@ -1,13 +1,1 @@
-# Code generated from runtime/schema/codex-agents.json; DO NOT EDIT.
 project_doc_fallback_filenames = ["CLAUDE.md"]
-
-[features]
-multi_agent = true
-multi_agent_v2 = true
-
-[agents]
-enabled = true
-default_subagent_model = "gpt-6.2-sol"
-default_subagent_reasoning_effort = "max"
-max_concurrent_threads_per_session = 4
-interrupt_message = true

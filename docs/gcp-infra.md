@@ -111,7 +111,7 @@ The current coordinator obtains independent security and QA reviews. They may
 run in parallel when their reads are independent; the coordinator consolidates
 their returns in `02-gcp-review.md` rather than sharing a writable report:
 
-1. **`th:security`** — audits `02-apply.sh` for: injected secrets, ambient-project reliance, variable-interpolated verbs (contract violation), missing `--project` flags, dangerous patterns (`--recursive`/`--all` without explicit scope), over-privileged IAM bindings, and any deviation from CRITICAL RULES in `agents/gcp-infra.md`.
+1. **`th:security`** — audits `02-apply.sh` for: injected secrets, ambient-project reliance, variable-interpolated verbs (contract violation), missing `--project` flags, dangerous patterns (`--recursive`/`--all` without explicit scope), over-privileged IAM bindings, and any deviation from CRITICAL RULES in `references/gcp-infra.md`.
 
 2. **`th:qa`** — audits `02-apply.sh` and `02-runbook.md` for: idempotency violations, missing error-handling (missing `set -euo pipefail`, unguarded destructive commands), gap between plan blast-radius statement and actual script, steps in `02-runbook.md` that reference resources not in the script or vice-versa, and whether rollback steps are actionable.
 

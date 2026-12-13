@@ -1,75 +1,23 @@
 package main
 
 import (
+	"errors"
 	"io/fs"
 	"strings"
 	"testing"
 )
 
-// TestEmbeddedAssets_ArchitectMD asserts that agents/architect.md is present,
-// non-empty, and starts with a YAML frontmatter opening ("---\n" or "---\r\n").
-// This is the key-file presence check from AC-6.
-func TestEmbeddedAssets_ArchitectMD(t *testing.T) {
+func TestEmbeddedAssets_ShipsGuidesWithoutAgentManifests(t *testing.T) {
 	embedded := EmbeddedAssets()
-
-	data, err := fs.ReadFile(embedded, "agents/architect.md")
-	if err != nil {
-		t.Fatalf("agents/architect.md not found in embedded FS: %v", err)
-	}
-	if len(data) == 0 {
-		t.Fatal("agents/architect.md is empty in embedded FS")
-	}
-	// Must start with a YAML frontmatter opening fence.
-	hasLF := strings.HasPrefix(string(data), "---\n")
-	hasCRLF := strings.HasPrefix(string(data), "---\r\n")
-	if !hasLF && !hasCRLF {
-		t.Errorf("agents/architect.md does not start with '---\\n' or '---\\r\\n'; first 20 bytes: %q", data[:min20(len(data))])
-	}
-}
-
-// TestEmbeddedAssets_SharedSnippets asserts that the agents/_shared/ subdirectory
-// is present in the embedded FS and contains the gh-fallback.md snippet. This
-// validates that the "all:" prefix on the //go:embed directive correctly includes
-// the underscore-prefixed directory.
-func TestEmbeddedAssets_SharedSnippets(t *testing.T) {
-	embedded := EmbeddedAssets()
-
-	data, err := fs.ReadFile(embedded, "agents/_shared/gh-fallback.md")
-	if err != nil {
-		t.Fatalf("agents/_shared/gh-fallback.md not found in embedded FS: %v", err)
-	}
-	if len(data) == 0 {
-		t.Fatal("agents/_shared/gh-fallback.md is empty in embedded FS")
-	}
-	// Spot-check that it contains the detection probe (canonical content marker).
-	if !strings.Contains(string(data), "command -v gh") {
-		t.Error("agents/_shared/gh-fallback.md is missing the detection probe ('command -v gh')")
-	}
-}
-
-// TestEmbeddedAssets_AllExpectedAgents asserts every agent in the canonical
-// roster is present in the embedded FS. This catches the case where a new agent is
-// added to the repo but the embed directive is still pointing at the old directory.
-func TestEmbeddedAssets_AllExpectedAgents(t *testing.T) {
-	roster := []string{
-		"adversary", "agent-builder", "architect", "cleaner", "code-researcher",
-		"d2-diagrammer", "delivery", "diagrammer", "documenter", "gcp-cost-analyzer",
-		"gcp-infra", "implementer", "init-project", "inline-reviewer",
-		"likec4-diagrammer", "mentor",
-		"orchestrator", "plan-reviewer", "qa", "research-consolidator",
-		"researcher", "security", "tester",
-		"translator", "ux-reviewer",
-	}
-	embedded := EmbeddedAssets()
-	for _, name := range roster {
-		path := "agents/" + name + ".md"
+	for _, path := range []string{"references/architect.md", "references/_shared/native-workflow-guide.md"} {
 		data, err := fs.ReadFile(embedded, path)
-		if err != nil {
-			t.Errorf("agent %q not found in embedded FS: %v", name, err)
-			continue
+		if err != nil || len(data) == 0 {
+			t.Fatalf("cannot load guide %s: %v", path, err)
 		}
-		if len(data) == 0 {
-			t.Errorf("agent %q is empty in embedded FS", name)
+	}
+	for _, path := range []string{"agents", ".codex/agents"} {
+		if _, err := fs.Stat(embedded, path); !errors.Is(err, fs.ErrNotExist) {
+			t.Fatalf("installer embeds an agent directory %s: %v", path, err)
 		}
 	}
 }
@@ -131,12 +79,4 @@ func TestEmbeddedAssets_HooksConfigJSONRetired(t *testing.T) {
 	if _, err := fs.ReadFile(embedded, "hooks/config.json"); err == nil {
 		t.Fatal("hooks/config.json still present in embedded FS — the Go installer's CC path was retired and this file should have been deleted")
 	}
-}
-
-// min20 returns the minimum of n and 20, for safe slice bounds on short data.
-func min20(n int) int {
-	if n < 20 {
-		return n
-	}
-	return 20
 }

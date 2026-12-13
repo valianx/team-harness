@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 func TestCodexPlacerWritesUnderConfigRoot(t *testing.T) {
@@ -25,38 +26,10 @@ func TestCodexPlacerWritesUnderConfigRoot(t *testing.T) {
 	}
 }
 
-func TestCodexManifestsAreValidatedAndComplete(t *testing.T) {
+func TestCodexInstallerDoesNotProvisionAgents(t *testing.T) {
 	modules, components, err := loadDefaultManifests("codex")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(modules) != 1 {
-		t.Fatalf("modules=%d", len(modules))
-	}
-	wantComponents := []string{
-		"codex-agent-architect",
-		"codex-agent-implementer",
-		"codex-agent-tester",
-		"codex-agent-cleaner",
-		"codex-agent-qa",
-		"codex-agent-security",
-		"codex-agent-inline-reviewer",
-		"codex-agent-delivery",
-	}
-	if len(components) != len(wantComponents) {
-		t.Fatalf("components=%d want %d", len(components), len(wantComponents))
-	}
-	seen := make(map[string]bool, len(components))
-	for _, component := range components {
-		seen[component.Component] = true
-		if component.Component == "codex-config" || strings.HasSuffix(component.Emits.Files[0], "/config.toml") {
-			t.Fatalf("installer must not own config.toml: %#v", component)
-		}
-	}
-	for _, component := range wantComponents {
-		if !seen[component] {
-			t.Errorf("missing component %q", component)
-		}
+	if err != nil || len(modules) != 0 || len(components) != 0 {
+		t.Fatalf("Codex marketplace owns plugin installation: modules=%v, components=%v, err=%v", modules, components, err)
 	}
 }
 
@@ -144,80 +117,56 @@ func TestCodexRootDetectorRecognizesOnlyRoots(t *testing.T) {
 func TestCodexLifecyclePreservesConfigAndForeignAgents(t *testing.T) {
 	root := t.TempDir()
 	skipCodexLedgerWhenAncestorOwnershipUnavailable(t, root)
+	placer := newCodexPlacerAt(root)
 	config := []byte("# operator comment\nmodel = \"operator-model\"\n[agents]\nmax_threads = 9\n")
-	if err := os.WriteFile(filepath.Join(root, "config.toml"), config, 0o640); err != nil {
+	configPath := filepath.Join(root, "config.toml")
+	if err := os.WriteFile(configPath, config, 0o640); err != nil {
 		t.Fatal(err)
 	}
-	originalInfo, err := os.Stat(filepath.Join(root, "config.toml"))
+	originalInfo, err := os.Stat(configPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	foreignPath := filepath.Join(root, "agents", "foreign.toml")
-	if err := os.MkdirAll(filepath.Dir(foreignPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(foreignPath, []byte("name = \"foreign\"\n"), 0o600); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "agents"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
-	p := newCodexPlacerAt(root)
-	originalRuntime := runtimeFlag
-	runtimeFlag = "codex"
-	configureLedger(p)
-	t.Cleanup(func() {
-		runtimeFlag = originalRuntime
-		activeLedgerRoot = ""
-		activeLedgerConfigRoot = ""
-		activeLedgerFilename = ledgerFilename
-	})
-	modules, components, err := loadDefaultManifests("codex")
-	if err != nil {
-		t.Fatal(err)
-	}
-	diff, err := ComputePlan(modules, components, allComponentIDs(components), p, EmbeddedAssets(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(filepath.Join(root, "team-harness")); !os.IsNotExist(err) {
-		t.Fatalf("dry-run created Codex ledger root: %v", err)
-	}
-	if err := ApplyPlan(diff, p); err != nil {
-		t.Fatal(err)
-	}
-
-	second, err := ComputePlan(modules, components, allComponentIDs(components), p, EmbeddedAssets(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(second.ToCreate)+len(second.ToUpdate)+len(second.ToRecord)+len(second.ToRemove) != 0 {
-		t.Fatalf("second apply not idempotent: %+v", second)
-	}
-
-	report, err := Uninstall(allComponentIDs(components), p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if report.LedgerIntegrityWarning != "" || len(report.IncompleteComponents) != 0 {
-		t.Fatalf("uninstall report=%+v", report)
-	}
-	gotConfig, err := os.ReadFile(filepath.Join(root, "config.toml"))
-	if err != nil || !bytes.Equal(gotConfig, config) {
-		t.Fatalf("config changed: err=%v got=%q", err, gotConfig)
-	}
-	info, err := os.Stat(filepath.Join(root, "config.toml"))
-	if err != nil {
-		t.Fatalf("stat config: %v", err)
-	}
-	if info.Mode().Perm() != originalInfo.Mode().Perm() {
-		t.Fatalf("config permissions changed: before=%v after=%v", originalInfo.Mode().Perm(), info.Mode().Perm())
-	}
-	if _, err := os.Stat(foreignPath); err != nil {
-		t.Fatalf("foreign agent removed: %v", err)
-	}
-	for _, component := range components {
-		if _, err := os.Stat(resolveTemplatedPath(component.Emits.Files[0], p)); !os.IsNotExist(err) {
-			t.Fatalf("managed agent remains after uninstall: %s err=%v", component.Component, err)
+	foreignPath := filepath.Join(root, "agents", "architect.toml")
+	retiredPath := filepath.Join(root, "agents", "tester.toml")
+	for _, path := range []string{foreignPath, retiredPath} {
+		if err := os.WriteFile(path, []byte("existing agent\n"), 0o600); err != nil {
+			t.Fatal(err)
 		}
+	}
+	configureLedger(placer)
+	t.Cleanup(func() { setActiveLedgerContext(ledgerFilename, "") })
+	if err := appendLedger([]LedgerEntry{{
+		Op: "install", Component: "codex-agent-tester",
+		Owns: OwnershipTags{Files: []string{"{config_root}/agents/tester.toml"}},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, expectedRemovals := range []int{1, 0} {
+		diff, err := ComputePlan(nil, nil, nil, placer, EmbeddedAssets(), nil)
+		if err != nil || len(diff.LedgerErrors) != 0 || len(diff.ToRemove) != expectedRemovals || len(diff.ToCreate)+len(diff.ToUpdate) != 0 {
+			t.Fatalf("unexpected retirement diff: %+v, %v", diff, err)
+		}
+		if err := ApplyPlan(diff, placer); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(retiredPath); !os.IsNotExist(err) {
+		t.Fatalf("legacy managed agent remains: %v", err)
+	}
+	if got, err := os.ReadFile(foreignPath); err != nil || string(got) != "existing agent\n" {
+		t.Fatalf("unowned same-name agent changed: %q, %v", got, err)
+	}
+	if got, err := os.ReadFile(configPath); err != nil || !bytes.Equal(got, config) {
+		t.Fatalf("operator config changed: %q, %v", got, err)
+	}
+	if info, err := os.Stat(configPath); err != nil || info.Mode().Perm() != originalInfo.Mode().Perm() {
+		t.Fatalf("operator config permissions changed: %v", err)
 	}
 }
 
@@ -233,10 +182,10 @@ func TestCodexRefusesUnownedSameNameAgent(t *testing.T) {
 		activeLedgerConfigRoot = ""
 		activeLedgerFilename = ledgerFilename
 	})
-	modules, components, err := loadDefaultManifests("codex")
-	if err != nil {
-		t.Fatal(err)
-	}
+	components := []ComponentManifest{{
+		Component: "codex-agent-architect", Source: "fixture", Kind: "agent",
+		Emits: OwnershipTags{Files: []string{"{config_root}/agents/architect.toml"}},
+	}}
 	conflict := resolveTemplatedPath(components[0].Emits.Files[0], p)
 	if err := os.MkdirAll(filepath.Dir(conflict), 0o755); err != nil {
 		t.Fatal(err)
@@ -244,7 +193,7 @@ func TestCodexRefusesUnownedSameNameAgent(t *testing.T) {
 	if err := os.WriteFile(conflict, []byte("operator owned\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	_, err = ComputePlan(modules, components, allComponentIDs(components), p, EmbeddedAssets(), nil)
+	_, err := ComputePlan(nil, components, allComponentIDs(components), p, fstest.MapFS{"fixture": {Data: []byte("managed")}}, nil)
 	if err == nil || !strings.Contains(err.Error(), "refusing to overwrite unowned Codex agent") {
 		t.Fatalf("err=%v", err)
 	}
@@ -305,42 +254,19 @@ func TestCodexUninstallRejectsCrossRuntimeLedger(t *testing.T) {
 	}
 }
 
-func TestCodexPlanRemovesRetiredOwnedAgent(t *testing.T) {
-	root := t.TempDir()
-	skipCodexLedgerWhenAncestorOwnershipUnavailable(t, root)
-	p := newCodexPlacerAt(root)
-	originalRuntime := runtimeFlag
-	runtimeFlag = "codex"
-	configureLedger(p)
-	t.Cleanup(func() {
-		runtimeFlag = originalRuntime
-		activeLedgerRoot = ""
-		activeLedgerConfigRoot = ""
-		activeLedgerFilename = ledgerFilename
-	})
-	retiredPath := filepath.Join(root, "agents", "retired.toml")
-	if err := os.MkdirAll(filepath.Dir(retiredPath), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(retiredPath, []byte("name = \"retired\"\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
+func TestCodexPlanRejectsUnrecognizedLegacyAgent(t *testing.T) {
+	placer := newCodexPlacerAt(t.TempDir())
+	skipCodexLedgerWhenAncestorOwnershipUnavailable(t, placer.ConfigRoot())
+	configureLedger(placer)
+	t.Cleanup(func() { setActiveLedgerContext(ledgerFilename, "") })
 	if err := appendLedger([]LedgerEntry{{
-		Op:        "install",
-		Component: "codex-agent-retired",
-		Owns:      OwnershipTags{Files: []string{"{config_root}/agents/retired.toml"}},
+		Op: "install", Component: "codex-agent-user-defined",
+		Owns: OwnershipTags{Files: []string{"{config_root}/agents/user-defined.toml"}},
 	}}); err != nil {
 		t.Fatal(err)
 	}
-	modules, components, err := loadDefaultManifests("codex")
-	if err != nil {
-		t.Fatal(err)
-	}
-	diff, err := ComputePlan(modules, components, allComponentIDs(components), p, EmbeddedAssets(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(diff.LedgerErrors) != 0 || len(diff.ToRemove) != 1 || diff.ToRemove[0].Component != "codex-agent-retired" {
-		t.Fatalf("retired agent removal not planned: %+v", diff)
+	diff, err := ComputePlan(nil, nil, nil, placer, EmbeddedAssets(), nil)
+	if err != nil || len(diff.LedgerErrors) != 1 || len(diff.ToRemove) != 0 {
+		t.Fatalf("unrecognized agent could be removed: %+v, %v", diff, err)
 	}
 }

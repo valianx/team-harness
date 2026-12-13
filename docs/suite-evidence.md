@@ -53,7 +53,7 @@ enforced by consumer-side discipline (§ 4), not by any write-side control on th
 
 ## 3. Producer → consumer pairs (named)
 
-1. Producer `tester` (Phase 3, `agents/tester.md § Mode: verify-run`) → consumer `orchestrator`
+1. Producer `tester` (Phase 3, `references/tester.md § Mode: verify-run`) → consumer `orchestrator`
    (`agents/ref-pipeline.md § Phase 2.8 — Freeze`).
 2. Producer `orchestrator` (`agents/ref-pipeline.md § Phase 2.8 — Freeze`) → consumers
    `delivery` (publication evidence) and the coordinator's deterministic mechanics

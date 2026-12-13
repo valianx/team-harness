@@ -138,9 +138,8 @@ func isolatedUpdateHome(t *testing.T) string {
 
 // TestRunCodexUpdate_ReportsRealStateWithoutRestartAdvice exercises both the
 // changed and no-op updater paths against an isolated Codex root. The first
-// run writes the managed agents; the second run sees the same files and must
-// report that they are already current. Neither successful result should tell
-// the operator to restart or reconnect a session.
+// run removes an owned legacy agent. The second reports no legacy files. Neither result should tell the operator
+// to restart or reconnect a session.
 func TestRunCodexUpdate_ReportsRealStateWithoutRestartAdvice(t *testing.T) {
 	previousRuntime, previousNonInteractive := runtimeFlag, nonInteractiveFlag
 	previousLedgerFilename := activeLedgerFilename
@@ -156,6 +155,15 @@ func TestRunCodexUpdate_ReportsRealStateWithoutRestartAdvice(t *testing.T) {
 	placer := newCodexPlacerAt(filepath.Join(isolatedUpdateHome(t), "codex"))
 	configureLedger(placer)
 	skipCodexLedgerWhenAncestorOwnershipUnavailable(t, placer.ConfigRoot())
+	if err := appendLedger([]LedgerEntry{{
+		Op: "install", Component: "codex-agent-tester",
+		Owns: OwnershipTags{Files: []string{"{config_root}/agents/tester.toml"}},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := placer.Place([]byte("legacy test agent\n"), "{config_root}/agents/tester.toml", "agent"); err != nil {
+		t.Fatal(err)
+	}
 
 	firstOutput := captureUpdateStdout(t, func() {
 		if err := runCodexUpdate(placer); err != nil {
@@ -166,7 +174,7 @@ func TestRunCodexUpdate_ReportsRealStateWithoutRestartAdvice(t *testing.T) {
 			t.Fatalf("first Codex update: %v (diagnostic ledger errors=%v; config root=%q; ledger root=%q)", err, diff.LedgerErrors, placer.ConfigRoot(), activeLedgerRoot)
 		}
 	})
-	if !strings.Contains(firstOutput, "Codex agent files updated.") {
+	if !strings.Contains(firstOutput, "Legacy installer-owned Codex agents removed.") {
 		t.Fatalf("changed Codex update did not report the applied result: %q", firstOutput)
 	}
 	assertUpdateOutputHasNoSessionAdvice(t, "changed Codex update", firstOutput)
@@ -176,7 +184,7 @@ func TestRunCodexUpdate_ReportsRealStateWithoutRestartAdvice(t *testing.T) {
 			t.Fatalf("no-op Codex update: %v", err)
 		}
 	})
-	if !strings.Contains(secondOutput, "Codex agent files already current.") {
+	if !strings.Contains(secondOutput, "No legacy installer-owned Codex agents found.") {
 		t.Fatalf("no-op Codex update did not report the real state: %q", secondOutput)
 	}
 	assertUpdateOutputHasNoSessionAdvice(t, "no-op Codex update", secondOutput)
@@ -951,120 +959,6 @@ func assertOpencodeWorkflowGuide(t *testing.T, path string) {
 	}
 	if !configured {
 		t.Error("native TH workflow guide is not registered")
-	}
-}
-
-// ---------------------------------------------------------------------------
-// Tests: persistResolvedTierProvider / applyUpdateDiff tier-provider persistence
-// ---------------------------------------------------------------------------
-
-// TestApplyUpdateDiff_PersistsResolvedTierProvider_Issue442 is the regression
-// guard for the PR #442 review finding: an "update --opencode-tier
-// <newprovider>" run must persist the NEW resolved provider into
-// .team-harness.json's opencode.cost_tier_provider key, not leave the stale
-// old provider in place. Without the fix, a later flag-less `update` would
-// resolve the stale persisted value (via resolveActiveTierProvider's
-// persisted-config fallback) and silently regenerate agent files back to the
-// old provider.
-//
-// A synthetic second curated provider is registered for this test only — the
-// shipped curated map has only "anthropic" today, but the persistence bug is
-// about the provider SWITCH, not about any specific provider's content.
-func TestApplyUpdateDiff_PersistsResolvedTierProvider_Issue442(t *testing.T) {
-	origFamily := providerTierFamily
-	defer func() { providerTierFamily = origFamily }()
-	providerTierFamily = map[string]map[string]string{
-		"anthropic":    origFamily["anthropic"],
-		"other-vendor": {"default": "other-model"},
-	}
-
-	prevRuntime, prevFlag, prevFlagSet := runtimeFlag, opencodeTierFlag, opencodeTierFlagSet
-	defer func() { runtimeFlag, opencodeTierFlag, opencodeTierFlagSet = prevRuntime, prevFlag, prevFlagSet }()
-	runtimeFlag = "opencode"
-	opencodeTierFlag = "other-vendor"
-	opencodeTierFlagSet = true
-
-	dir := t.TempDir()
-	placer := newOpencodePlacerAt(dir)
-	cfgPath := opencodeSettingsConfigPath(dir)
-
-	seed := map[string]interface{}{
-		"installed_version":           "1.0.0",
-		"format_version":              "1",
-		"logs-mode":                   "local",
-		"opencode.cost_tier_provider": "anthropic",
-	}
-	seedBytes, _ := json.Marshal(seed)
-	if err := os.WriteFile(cfgPath, seedBytes, 0o644); err != nil {
-		t.Fatalf("seed write: %v", err)
-	}
-
-	applyUpdateDiff(PlanDiff{}, cfgPath, placer)
-
-	raw, err := os.ReadFile(cfgPath)
-	if err != nil {
-		t.Fatalf("read after: %v", err)
-	}
-	var result map[string]interface{}
-	if err := json.Unmarshal(raw, &result); err != nil {
-		t.Fatalf("unmarshal: %v", err)
-	}
-
-	if result["opencode.cost_tier_provider"] != "other-vendor" {
-		t.Errorf("opencode.cost_tier_provider = %v, want %q (new provider must be persisted, not the stale old one)", result["opencode.cost_tier_provider"], "other-vendor")
-	}
-
-	// The silent-revert regression: a LATER flag-less update must resolve the
-	// NEW persisted provider, not the stale one.
-	opencodeTierFlag = ""
-	opencodeTierFlagSet = false
-	got, err := resolveActiveTierProvider(placer)
-	if err != nil {
-		t.Fatalf("resolveActiveTierProvider: %v", err)
-	}
-	if got != "other-vendor" {
-		t.Errorf("a later flag-less update resolved %q, want %q (silent-revert regression)", got, "other-vendor")
-	}
-}
-
-// TestApplyUpdateDiff_TierProviderClearedWhenFlagEmpty verifies that an
-// explicit "--opencode-tier=" (clear back to baseline) during update persists
-// the cleared state — the opencode.cost_tier_provider key is removed, not left
-// at its prior persisted value.
-func TestApplyUpdateDiff_TierProviderClearedWhenFlagEmpty(t *testing.T) {
-	prevRuntime, prevFlag, prevFlagSet := runtimeFlag, opencodeTierFlag, opencodeTierFlagSet
-	defer func() { runtimeFlag, opencodeTierFlag, opencodeTierFlagSet = prevRuntime, prevFlag, prevFlagSet }()
-	runtimeFlag = "opencode"
-	parseDispatchFlags([]string{"--opencode-tier="})
-
-	dir := t.TempDir()
-	placer := newOpencodePlacerAt(dir)
-	cfgPath := opencodeSettingsConfigPath(dir)
-
-	seed := map[string]interface{}{
-		"installed_version":           "1.0.0",
-		"format_version":              "1",
-		"logs-mode":                   "local",
-		"opencode.cost_tier_provider": "anthropic",
-	}
-	seedBytes, _ := json.Marshal(seed)
-	if err := os.WriteFile(cfgPath, seedBytes, 0o644); err != nil {
-		t.Fatalf("seed write: %v", err)
-	}
-
-	applyUpdateDiff(PlanDiff{}, cfgPath, placer)
-
-	raw, err := os.ReadFile(cfgPath)
-	if err != nil {
-		t.Fatalf("read after: %v", err)
-	}
-	var result map[string]interface{}
-	if err := json.Unmarshal(raw, &result); err != nil {
-		t.Fatalf("unmarshal: %v", err)
-	}
-
-	if _, ok := result["opencode.cost_tier_provider"]; ok {
-		t.Errorf("opencode.cost_tier_provider = %v, want absent (explicit empty flag must clear the persisted provider)", result["opencode.cost_tier_provider"])
 	}
 }
 

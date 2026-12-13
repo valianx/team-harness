@@ -37,7 +37,7 @@ export const CHECKERS = [
  * so it stays in review even though a checker regenerates it.
  */
 const MIRRORS = [
-  [/^plugins\/team-harness\/(agents\/.+)$/, (m) => m[1], "sync-skills"],
+  [/^plugins\/team-harness\/(references\/.+)$/, (m) => m[1], "sync-skills"],
   [/^plugins\/team-harness\/(hooks\/.+)$/, (m) => m[1], "sync-skills"],
   [/^plugins\/team-harness\/(docs\/.+)$/, (m) => m[1], "sync-skills"],
   [/^plugins\/team-harness\/(\.claude-plugin\/.+)$/, (m) => m[1], "sync-skills"],

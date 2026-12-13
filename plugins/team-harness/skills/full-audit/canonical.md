@@ -23,11 +23,9 @@ for analysis-only UI/UX with maintained upstream methods; and
 testing, data/performance and actual-provider advice using their existing methods.
 `audit-security` is the TH-assets self-scan, not a general product-security audit.
 
-Dispatch bounded distinct questions to useful native specialists with explicit
-ownership, current evidence, resolved native method paths and the common report
-destination. Apply independent
-judgment to the relevant risks; no fixed role count or whole-audit pass per
-repository is required. Use available native slots, or inspect sequentially.
+Apply the relevant methods in the current chat. Use native read-only reviewers
+for individual questions when independent judgment helps. Supply current
+evidence, the selected method and the common report destination.
 Preserve successful evidence and report missing returns or timeouts. Reuse valid
 checks and renew only questions whose relevant inputs changed.
 

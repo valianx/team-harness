@@ -8,25 +8,6 @@ import (
 	"strings"
 )
 
-// isInvocableAgent returns true when name is an invocable agent .md file,
-// applying the canonical exclusion rule from assets_test.go:30-34:
-//   - skip _shared/ (cross-cutting snippets)
-//   - skip testing-refs/ (reference library loaded on demand)
-//   - skip README.md
-//   - skip ref-*.md (non-invocable reference documents)
-//
-// This predicate is extracted as a shared helper so the registry and the
-// assets test both use the identical rule (no drift between count and placement).
-func isInvocableAgent(name string, isDir bool) bool {
-	if isDir {
-		return false
-	}
-	if !strings.HasSuffix(name, ".md") {
-		return false
-	}
-	return name != "README.md" && !strings.HasPrefix(name, "ref-")
-}
-
 // opencodeCopyableSkillExt is the fail-closed allowlist for skill asset
 // extensions (layer c — SEC-DR-2 hardening). Only these extensions are copied
 // into .opencode/skills/; any other extension (binaries, .exe, .pyd, .wasm,
@@ -180,25 +161,9 @@ func buildCommandComponents(embeddedFS fs.FS) ([]ComponentManifest, error) {
 	return components, nil
 }
 
-// buildOpencodeManifests builds the real module+component set for the opencode
-// runtime. The component set consists of:
-//   - Agent components: all invocable agents (excluding ref-*.md / README /
-//     _shared / testing-refs) transformed to .opencode/agents/<name>.md
-//   - Skill components: all copyable files from the explicit OpenCode
-//     projection copied verbatim to .opencode/skills/<name>/...
-//   - Command components: skills/opencode-commands/*.md emitted as opencode
-//     commands to .opencode/commands/<name>.md
-//
-// OpenCode uses its native permission and approval model. Team Harness does not
-// install a parallel hook layer for this runtime.
+// buildOpencodeManifests lists the native commands, skills and inert references.
 func buildOpencodeManifests() ([]ModuleManifest, []ComponentManifest, error) {
 	embeddedFS := EmbeddedAssets()
-
-	// Collect agent components.
-	agentComponents, err := buildAgentComponents(embeddedFS)
-	if err != nil {
-		return nil, nil, fmt.Errorf("build agent components: %w", err)
-	}
 
 	// Collect skill components (closes the skills-copy drift).
 	skillComponents, err := buildSkillComponents(embeddedFS)
@@ -223,8 +188,7 @@ func buildOpencodeManifests() ([]ModuleManifest, []ComponentManifest, error) {
 	}
 
 	allComponents := make([]ComponentManifest, 0,
-		len(agentComponents)+len(skillComponents)+len(commandComponents)+len(referenceComponents)+len(documentComponents))
-	allComponents = append(allComponents, agentComponents...)
+		len(skillComponents)+len(commandComponents)+len(referenceComponents)+len(documentComponents))
 	allComponents = append(allComponents, skillComponents...)
 	allComponents = append(allComponents, commandComponents...)
 	allComponents = append(allComponents, referenceComponents...)
@@ -240,7 +204,7 @@ func buildOpencodeManifests() ([]ModuleManifest, []ComponentManifest, error) {
 	module := ModuleManifest{
 		SchemaVersion:  1,
 		Module:         "opencode-harness",
-		Description:    "Team Harness agents, skills and commands for the opencode runtime",
+		Description:    "Team Harness skills and commands for OpenCode",
 		DefaultInstall: "always",
 		Components:     componentIDs,
 	}
@@ -248,56 +212,6 @@ func buildOpencodeManifests() ([]ModuleManifest, []ComponentManifest, error) {
 	return []ModuleManifest{module}, allComponents, nil
 }
 
-// buildAgentComponents returns one ComponentManifest per invocable agent.
-// The source is agents/<name>.md; the destination is
-// {config_root}/agents/<name>.md.
-// After the generic transform, the mode-by-role layer is applied at plan time
-// via a wrapper transform (see modeByRoleTransform).
-func buildAgentComponents(embeddedFS fs.FS) ([]ComponentManifest, error) {
-	var components []ComponentManifest
-
-	entries, err := fs.ReadDir(embeddedFS, "agents")
-	if err != nil {
-		return nil, fmt.Errorf("read agents dir: %w", err)
-	}
-
-	for _, e := range entries {
-		// Skip subdirectories by their name (e.g. _shared, testing-refs).
-		if e.IsDir() {
-			continue
-		}
-		if !isInvocableAgent(e.Name(), false) {
-			continue
-		}
-
-		name := strings.TrimSuffix(e.Name(), ".md")
-		compID := "agent-" + name
-
-		components = append(components, ComponentManifest{
-			SchemaVersion:  1,
-			Component:      compID,
-			Module:         "opencode-harness",
-			Kind:           TransformKindAgent,
-			Source:         "agents/" + e.Name(),
-			Cost:           "low",
-			Stability:      "stable",
-			DefaultInstall: true,
-			Emits: OwnershipTags{
-				Files:      []string{"{config_root}/agents/" + e.Name()},
-				ConfigKeys: []string{},
-			},
-		})
-	}
-
-	return components, nil
-}
-
-// isCopyableReferencePath is the fail-closed copy predicate for agent
-// reference documents (the complement of the invocable set): top-level
-// ref-*.md plus every .md under the agents/ subdirectories (_shared/,
-// testing-refs/, review-lenses/, gcp-infra-refs/). Underscore-prefixed
-// segments are legitimate here (_shared/, _index.md); only dot-segments and
-// non-.md extensions are rejected. The rel argument is relative to "agents/".
 func isCopyableReferencePath(rel string) bool {
 	segments := strings.Split(rel, "/")
 	for _, seg := range segments {
@@ -305,39 +219,22 @@ func isCopyableReferencePath(rel string) bool {
 			return false
 		}
 	}
-	if !strings.HasSuffix(rel, ".md") {
-		return false
-	}
-	if len(segments) == 1 {
-		// Top level: only the non-invocable ref-*.md documents; invocable
-		// agents are emitted by buildAgentComponents and README.md stays
-		// a contributor document.
-		return strings.HasPrefix(rel, "ref-")
-	}
-	return path.Base(rel) != "README.md"
+	return strings.HasSuffix(rel, ".md") && path.Base(rel) != "README.md"
 }
 
-// buildReferenceComponents returns one ComponentManifest per agent reference
-// document. Agents read design references and shared contracts from their
-// installed copy during standalone operation.
-//
-// They are emitted OUTSIDE {config_root}/agents/: opencode auto-registers
-// every .md in its agents directory as a dispatchable agent by filename.
-// The th-references/ prefix keeps documents inert while preserving their paths.
-//
-// Source: agents/<rel>
-// Emit:   {config_root}/th-references/agents/<rel>
+// Keep the established installed reference path so native guide registrations
+// survive upgrades. OpenCode only registers agents below its agents directory.
 func buildReferenceComponents(embeddedFS fs.FS) ([]ComponentManifest, error) {
 	var components []ComponentManifest
 
-	err := fs.WalkDir(embeddedFS, "agents", func(p string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(embeddedFS, "references", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() {
 			return nil
 		}
-		rel := strings.TrimPrefix(p, "agents/")
+		rel := strings.TrimPrefix(p, "references/")
 		if !isCopyableReferencePath(rel) {
 			return nil
 		}
@@ -368,65 +265,12 @@ func buildReferenceComponents(embeddedFS fs.FS) ([]ComponentManifest, error) {
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("walk agent references: %w", err)
+		return nil, fmt.Errorf("walk workflow references: %w", err)
 	}
 
 	return components, nil
 }
 
-// opencodeRuntimeTransform is the transform passed to ComputePlan for the
-// opencode runtime. It applies the generic CC→opencode transform AND the
-// mode-by-role installer layer (S-5):
-//   - orchestrator → mode: primary (derived from sourcePath)
-//   - all other agents → mode: subagent (blanket from generic transform)
-//
-// sourcePath is the embedded FS path (e.g. "agents/orchestrator.md"), passed
-// by ComputePlan so this function can identify the coordinator without a
-// pre-built lookup table.
-//
-// This is NOT the fixture-bound transformToOpencode function. The fixture binds
-// only the generic mapping to stay in lockstep with migrate.mjs. The role
-// override is asserted by a separate test (TestTransform_ModeByRole_Orchestrator,
-// AC-12).
-func opencodeRuntimeTransform(src []byte, kind, sourcePath string) ([]byte, error) {
-	// Apply the generic CC→opencode transform first.
-	transformed, err := transformToOpencode(src, kind)
-	if err != nil {
-		return nil, err
-	}
-
-	// Apply mode-by-role only for agent components.
-	if kind != TransformKindAgent {
-		return transformed, nil
-	}
-
-	// Derive agent name from the source path (e.g. "agents/orchestrator.md").
-	parts := strings.Split(sourcePath, "/")
-	filename := parts[len(parts)-1]
-	agentName := strings.TrimSuffix(filename, ".md")
-
-	return applyModeByRole(transformed, agentName, src)
-}
-
-// opencodeRuntimeTransformTiered is opencodeRuntimeTransform's opt-in
-// counterpart (#424): it bakes a concrete model: line for provider (derived
-// from each agent's CC source tier) instead of dropping model: entirely, then
-// applies the same mode-by-role layer. Selected by selectTransform only when
-// the operator has opted into per-provider cost tiering; the model-less
-// default path (opencodeRuntimeTransform) is unaffected.
-func opencodeRuntimeTransformTiered(src []byte, kind, sourcePath, provider string) ([]byte, error) {
-	transformed, err := transformToOpencodeTiered(src, kind, provider)
-	if err != nil {
-		return nil, err
-	}
-
-	if kind != TransformKindAgent {
-		return transformed, nil
-	}
-
-	parts := strings.Split(sourcePath, "/")
-	filename := parts[len(parts)-1]
-	agentName := strings.TrimSuffix(filename, ".md")
-
-	return applyModeByRole(transformed, agentName, src)
+func opencodeRuntimeTransform(src []byte, kind, _ string) ([]byte, error) {
+	return transformToOpencode(src, kind)
 }

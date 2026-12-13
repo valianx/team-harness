@@ -3,9 +3,9 @@ name: gcp-infra
 description: Inspect, plan and carry out authorized GCP infrastructure changes with validated scripts and independent review.
 ---
 
-Use the current coordinator to handle the request: $ARGUMENTS. Delegate bounded
-infrastructure analysis or script preparation to `gcp-infra` when useful; keep
-operator decisions and consolidation here. Do not create another orchestrator.
+Handle the request in this chat using the [infrastructure guide](../../references/gcp-infra.md).
+For independent analysis or review, give a native reviewer a bounded question
+and the same plan. Keep operator decisions here.
 
 ## Inspect or prepare a change
 
@@ -16,7 +16,7 @@ request, inspect and report without generating an apply script.
 
 For a change request, prepare the plan, `02-apply.sh` and `02-runbook.md` under
 the configured workspace, including Obsidian when selected. Follow the domain
-method in `agents/gcp-infra.md` and `docs/gcp-infra.md`: describe the baseline,
+method in the infrastructure guide and `docs/gcp-infra.md`: describe the baseline,
 validate the script, identify affected resources and destructive consequences,
 state real preview availability and rollback limits. Generated is not executed.
 `--apply` expresses intent to carry out the change; the flag alone is not
@@ -24,11 +24,11 @@ authorization for an unspecified effect.
 
 ## Review and authorization
 
-Have independent security and QA reviewers inspect the prepared change before
-execution. Security examines secrets, project scope and IAM; QA checks the
-plan/script/runbook agreement, error handling and rollback. Use native bounded
-reviewers and consolidate their evidence in `02-gcp-review.md`. Main evaluates
-their recommendations, fixes actual blockers and preserves coverage limits.
+Check secrets, project scope, IAM, agreement between the plan and script,
+error handling, and rollback before execution. Preserve the findings in
+`02-gcp-review.md`. Before apply, obtain independent security and QA evidence on the exact plan and
+script through native read-only review or an independent reviewer. Report gaps
+when separate review is unavailable. Fix confirmed blockers within scope.
 
 Present the concrete plan and review outcome. Establish clear operator
 authorization covering the project, resources, operations and any disclosed

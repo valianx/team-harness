@@ -31,7 +31,7 @@ set of findings, verification evidence and coverage limits.
   silent failures. Check ambiguous or nullable domain types. Flag changed
   comments that misstate behavior. Trace the impact of removed guards,
   validation, error handling and tests. Load the matching file from the
-  selected installation's `agents/review-lenses/` when more detail is needed.
+  selected installation's `references/review-lenses/` when more detail is needed.
   On OpenCode use its packaged `th-references/agents/review-lenses/`.
 
 Raise findings for defects introduced by the PR or an existing caller or

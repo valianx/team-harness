@@ -11,9 +11,9 @@
       "displayName": "Team Harness",
       "source": {"source": "github", "repo": "valianx/team-harness"},
       "description": "Shared skills and development workflows for the native agents of Claude Code, Codex, and OpenCode",
-      "version": "4.1.0",
+      "version": "4.2.0",
       "category": "development",
-      "tags": ["orchestration", "agents", "workflow", "diagrams", "gcp"],
+      "tags": ["skills", "guides", "workflow", "diagrams", "gcp"],
       "author": {
         "name": "Mario Gutierrez"
       },

@@ -48,8 +48,8 @@ console.log("=== Review surface ===");
 
 await check("maps every projection family to its canonical source", () => {
   const cases = [
-    ["plugins/team-harness/agents/qa.md", "agents/qa.md"],
-    ["plugins/team-harness/agents/_shared/ac-evidence.md", "agents/_shared/ac-evidence.md"],
+    ["plugins/team-harness/references/qa.md", "references/qa.md"],
+    ["plugins/team-harness/references/_shared/ac-evidence.md", "references/_shared/ac-evidence.md"],
     ["plugins/team-harness/hooks/run-ts-hook.sh", "hooks/run-ts-hook.sh"],
     ["plugins/team-harness/docs/conventions.md", "docs/conventions.md"],
     ["plugins/team-harness/.claude-plugin/plugin.json", ".claude-plugin/plugin.json"],
@@ -63,9 +63,9 @@ await check("maps a derived artifact to no source, so it stays in review", () =>
   for (const derived of [
     "plugins/team-harness/skills/verify/SKILL.md",
     "plugins/team-harness/skills/verify/canonical.md",
-    ".codex/agents/qa.toml",
+    ".codex/references/qa.toml",
     "runtime/codex/instructions/qa.md",
-    "agents/qa.md",
+    "references/qa.md",
     "docs/observability.md",
   ]) {
     assert.equal(canonicalSourceFor(derived), null, derived);
@@ -73,8 +73,8 @@ await check("maps a derived artifact to no source, so it stays in review", () =>
 });
 
 await check("withholds every exclusion when a covering checker cannot run", async () => withRepository(async (root) => {
-  await write(root, "agents/a.md", "canonical\n");
-  await write(root, "plugins/team-harness/agents/a.md", "canonical\n");
+  await write(root, "references/a.md", "canonical\n");
+  await write(root, "plugins/team-harness/references/a.md", "canonical\n");
   await git(root, ["add", "-A"]);
   await git(root, ["commit", "-q", "-m", "mirror"]);
   const result = await computeReviewSurface({ repoRoot: root, range: "HEAD~1..HEAD" });
@@ -86,7 +86,7 @@ await check("withholds every exclusion when a covering checker cannot run", asyn
 }));
 
 await check("names the checker that withheld eligibility", async () => withRepository(async (root) => {
-  await write(root, "agents/a.md", "x\n");
+  await write(root, "references/a.md", "x\n");
   await git(root, ["add", "-A"]);
   await git(root, ["commit", "-q", "-m", "change"]);
   const result = await computeReviewSurface({ repoRoot: root, range: "HEAD~1..HEAD" });
@@ -118,14 +118,14 @@ await check("excludes only byte-identical mirrors on the real repository", async
 
 await check("proves mirror equality at the reviewed head, not at whatever is checked out", async () => withRepository(async (root) => {
   // The projection is identical to its source at the first commit and drifts at the second.
-  await write(root, "agents/a.md", "canonical v1\n");
-  await write(root, "plugins/team-harness/agents/a.md", "canonical v1\n");
+  await write(root, "references/a.md", "canonical v1\n");
+  await write(root, "plugins/team-harness/references/a.md", "canonical v1\n");
   await git(root, ["add", "-A"]);
   await git(root, ["commit", "-q", "-m", "identical"]);
   const identical = (await run("git", ["-C", root, "rev-parse", "HEAD"])).stdout.trim();
 
-  await write(root, "agents/a.md", "canonical v2\n");
-  await write(root, "plugins/team-harness/agents/a.md", "STALE MIRROR\n");
+  await write(root, "references/a.md", "canonical v2\n");
+  await write(root, "plugins/team-harness/references/a.md", "STALE MIRROR\n");
   await git(root, ["add", "-A"]);
   await git(root, ["commit", "-q", "-m", "drifted"]);
   const drifted = (await run("git", ["-C", root, "rev-parse", "HEAD"])).stdout.trim();
@@ -133,7 +133,7 @@ await check("proves mirror equality at the reviewed head, not at whatever is che
   // Check out the identical commit, then ask about the drifted one. Reading the working tree
   // would report the mirror as byte-identical; reading the reviewed head must not.
   await git(root, ["checkout", "-q", identical]);
-  const paths = ["plugins/team-harness/agents/a.md"];
+  const paths = ["plugins/team-harness/references/a.md"];
   assert.deepEqual(
     (await provenMirrors(root, drifted, paths)).map((entry) => entry.path),
     [],
@@ -157,7 +157,7 @@ await check("emits literal exclude pathspecs so a metacharacter cannot widen the
 
 await check("attributes each exclusion to the checker that proves it", () => {
   assert.equal(mirrorFor("plugins/team-harness/hooks/ts/dist/session-start.cjs").checker, "sync-skills");
-  assert.equal(mirrorFor("plugins/team-harness/agents/qa.md").checker, "sync-skills");
+  assert.equal(mirrorFor("plugins/team-harness/references/qa.md").checker, "sync-skills");
   assert.equal(mirrorFor("runtime/codex/instructions/qa.md"), null);
 });
 

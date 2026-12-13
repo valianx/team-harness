@@ -216,21 +216,16 @@ func opencodeSettingsConfigPath(configRoot string) string {
 //
 // The trimmed installer no longer writes language, english_learning, clickup, or
 // obsidian_tasks — those keys are excluded from the allowlist (AC-7).
-//
-// "opencode.cost_tier_provider" (#424) is the namespaced, opt-in per-provider
-// cost-tiering selection: absent ⇒ model-less baseline; present ⇒ the
-// provider whose curated tier map the transform bakes into agent files.
 var allowlistedOpencodeKeys = map[string]bool{
-	"workspace-mode":              true,
-	"logs-mode":                   true,
-	"opencode.cost_tier_provider": true,
+	"workspace-mode": true,
+	"logs-mode":      true,
 }
 
 // cfgDerivedKeysWritten enumerates the literal keys writeOpencodeTeamHarnessConfig
 // writes from cfg-derived values. Kept in lockstep with allowlistedOpencodeKeys
 // and checked by assertCfgDerivedKeysMatchAllowlist so the allowlist stays the
 // actual source of truth rather than documentation that can silently drift.
-var cfgDerivedKeysWritten = []string{"workspace-mode", "logs-mode", "opencode.cost_tier_provider"}
+var cfgDerivedKeysWritten = []string{"workspace-mode", "logs-mode"}
 
 // assertCfgDerivedKeysMatchAllowlist panics when cfgDerivedKeysWritten and
 // allowlistedOpencodeKeys diverge — a developer added or removed a
@@ -333,16 +328,6 @@ func writeOpencodeTeamHarnessConfig(path string, cfg opencodeSetupValues, placer
 	}
 	reportWorkspacePreference(raw)
 
-	// New worker profiles own selection while present; retain inactive legacy
-	// preferences so opting into profiles does not silently migrate them.
-	if _, workerProfilesPresent := raw["worker-models"]; !workerProfilesPresent {
-		if cfg.CostTierProvider != "" {
-			raw["opencode.cost_tier_provider"] = mustMarshalJSON(cfg.CostTierProvider)
-		} else {
-			delete(raw, "opencode.cost_tier_provider")
-		}
-	}
-
 	// Set installer-managed keys — always from the installer, never from the
 	// existing file (SEC-OC-R4).
 	raw["format_version"] = mustMarshalJSON("1")
@@ -422,55 +407,6 @@ func refreshManagedConfigKeys(path string, placer *opencodePlacer) error {
 	}
 
 	// Serialize and write through the hardened placer path (SEC-OC-R2).
-	out, err := json.MarshalIndent(raw, "", "  ")
-	if err != nil {
-		return fmt.Errorf("marshal .team-harness.json: %w", err)
-	}
-	out = append(out, '\n')
-
-	if err := hardenedAtomicWriteSecret(out, path, placer.ConfigRoot()); err != nil {
-		return fmt.Errorf("write .team-harness.json: %w", err)
-	}
-	return nil
-}
-
-// persistResolvedTierProvider writes the resolved per-provider cost-tiering
-// selection (#424) into the opencode.cost_tier_provider key of
-// .team-harness.json at path, preserving every other key byte-for-byte.
-//
-// This exists so `update --opencode-tier <newprovider>` persists the provider
-// it just baked into the regenerated agent files. Without it, a later `update`
-// run with no flag would resolve the STALE persisted provider (via
-// resolveActiveTierProvider's fallback) and silently regenerate files back to
-// the old provider.
-//
-// Deliberately separate from refreshManagedConfigKeys: that function's
-// contract (format_version/installed_version/updated_at only — SEC-OC-R4 /
-// AC-5) is unchanged for its other callers/keys; this function only ever
-// touches the one tiering key. provider == "" clears any persisted value
-// (matches the model-less baseline contract in writeOpencodeTeamHarnessConfig).
-func persistResolvedTierProvider(path, provider string, placer *opencodePlacer) error {
-	existing, readErr := readLeafNoFollow(path)
-	if readErr != nil && !os.IsNotExist(readErr) {
-		return fmt.Errorf("read .team-harness.json: %w", readErr)
-	}
-	raw := map[string]json.RawMessage{}
-	if readErr == nil {
-		raw, readErr = parseTeamHarnessConfig(existing)
-		if readErr != nil {
-			return readErr
-		}
-	}
-	if _, workerProfilesPresent := raw["worker-models"]; workerProfilesPresent {
-		return nil
-	}
-
-	if provider != "" {
-		raw["opencode.cost_tier_provider"] = mustMarshalJSON(provider)
-	} else {
-		delete(raw, "opencode.cost_tier_provider")
-	}
-
 	out, err := json.MarshalIndent(raw, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal .team-harness.json: %w", err)

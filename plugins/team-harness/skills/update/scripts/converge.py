@@ -21,10 +21,9 @@ from types import ModuleType
 from typing import BinaryIO, Callable
 
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 PLUGIN_NAME = "team-harness"
-REQUIRED_FEATURES = ("multi_agent", "multi_agent_v2")
-DOMAIN_NAMES = ("bridge", "config", "features", "agents", "mcp")
+DOMAIN_NAMES = ("bridge", "config", "legacyAgents", "mcp")
 OVERALL_STATUSES = {"current", "converged", "partial-convergence"}
 RECOVERY_INVOCATION = "$team-harness:update"
 MAX_NATIVE_OUTPUT = 256 * 1024
@@ -46,8 +45,8 @@ WORKSPACE_DIAGNOSTICS = frozenset({
 })
 HELPER_DIGESTS = {
     "skills/update/scripts/bridge_snapshot.py": "52da3ca0233c3d9f145a46a9f0b6648aa65f01bd867cd4d7b0870053b8f2f99d",
-    "skills/setup/scripts/manage_config.py": "7ac3a57dc7d7700c698f7760ea3163e3e57bde23dbfa99308b0a1d67869f212b",
-    "skills/setup/scripts/manage_agents.py": "cd163d3359c6ff94f722bfd6638040640b718527612a23c1b9a9c51073c6cd8b",
+    "skills/setup/scripts/manage_config.py": "367bf8ed49cfac4bfa8d758c8228d4648a547fee3e19e2e08074485b66100707",
+    "skills/setup/scripts/retire_agents.py": "41906a1729f0edec680674c9982b6745ed5a6cd9692f4729d74111ca0594209a",
 }
 
 
@@ -269,7 +268,7 @@ def load_helpers(plugin: Path) -> dict[str, ModuleType]:
     return {
         "bridge": load_module("th_update_bridge", update / "bridge_snapshot.py"),
         "config": load_module("th_update_config", setup / "manage_config.py"),
-        "agents": load_module("th_update_agents", setup / "manage_agents.py"),
+        "legacyAgents": load_module("th_update_retire_agents", setup / "retire_agents.py"),
     }
 
 
@@ -340,36 +339,6 @@ def validate_manifest(plugin: Path, expected_version: str) -> dict[str, str]:
     if not isinstance(version, str) or SEMVER_RE.fullmatch(version) is None:
         raise ConvergenceError("MANIFEST_VERSION_INVALID")
     return {"path": str(plugin), "version": version}
-
-
-def parse_features(output: str) -> dict[str, bool]:
-    features: dict[str, bool] = {}
-    for line in output.splitlines():
-        fields = line.split()
-        if len(fields) >= 2 and fields[0] in REQUIRED_FEATURES and fields[-1] in {"true", "false"}:
-            features[fields[0]] = fields[-1] == "true"
-    if any(name not in features for name in REQUIRED_FEATURES):
-        raise ConvergenceError("REQUIRED_FEATURE_MISSING")
-    return features
-
-
-def converge_features(native_runner: NativeRunner, codex_bin: str, *, apply: bool = True) -> dict[str, object]:
-    before = parse_features(native_runner([codex_bin, "features", "list"]))
-    missing = [name for name in REQUIRED_FEATURES if not before[name]]
-    if missing and not apply:
-        raise ConvergenceError("ESCALATION_SCOPE_EXCEEDED")
-    for name in missing:
-        native_runner([codex_bin, "features", "enable", name])
-    if missing:
-        after = parse_features(native_runner([codex_bin, "features", "list"]))
-        if any(not after[name] for name in REQUIRED_FEATURES):
-            raise ConvergenceError("FEATURE_RECONCILIATION_INCOMPLETE")
-    return {
-        "status": "changed" if missing else "current",
-        "changed": missing,
-        "required": list(REQUIRED_FEATURES),
-        "restartRequired": bool(missing),
-    }
 
 
 def valid_mcp_transport(value: object) -> bool:
@@ -453,9 +422,6 @@ def empty_receipt(old_plugin: Path, old_version: str, new_plugin: Path, new_vers
         "domains": {name: {"status": "not-run", "restartRequired": False} for name in DOMAIN_NAMES},
         "changedDomains": [],
         "restartRequired": False,
-        # Keep the nullable field so callers that consumed schema v2 can safely
-        # inspect a v3 receipt, but runtime-policy decisions are no longer a
-        # convergence concern and this field is always null.
         "pendingDecision": None,
         "failedDomain": "preflight",
         "recoveryInvocation": RECOVERY_INVOCATION,
@@ -483,15 +449,13 @@ def validate_receipt(receipt: object) -> dict[str, object]:
     domain_keys = {
         "bridge": {"status", "bridgeStatus", "restartRequired"},
         "config": {"status", "added", "removedLegacySelectors", "workspaceDiagnostics", "restartRequired"},
-        "features": {"status", "changed", "required", "restartRequired"},
-        "agents": {"status", "scope", "changedCount", "customDefaultsPreserved", "restartRequired"},
+        "legacyAgents": {"status", "removedCount", "preservedCount", "restartRequired"},
         "mcp": {"status", "registeredCount", "missingExpected", "restartRequired"},
     }
     domain_statuses = {
         "bridge": {"not-run", "current", "changed", "preserved", "failed"},
         "config": {"not-run", "current", "changed", "failed"},
-        "features": {"not-run", "current", "changed", "failed"},
-        "agents": {"not-run", "current", "changed", "failed"},
+        "legacyAgents": {"not-run", "current", "changed", "preserved", "failed"},
         "mcp": {"not-run", "current", "preserved", "failed"},
     }
     for name, result in domains.items():
@@ -520,10 +484,6 @@ def validate_receipt(receipt: object) -> dict[str, object]:
         or len(diagnostics) != len(set(diagnostics))
     ):
         raise ConvergenceError("RECEIPT_SCHEMA_INVALID")
-    for name in ("changed", "required"):
-        value = domains["features"].get(name, [])
-        if not isinstance(value, list) or len(value) > MAX_LIST_ITEMS or any(item not in REQUIRED_FEATURES for item in value):
-            raise ConvergenceError("RECEIPT_SCHEMA_INVALID")
     missing_expected = domains["mcp"].get("missingExpected", [])
     if not isinstance(missing_expected, list) or len(missing_expected) > MAX_LIST_ITEMS or any(SAFE_NAME_RE.fullmatch(str(item)) is None for item in missing_expected):
         raise ConvergenceError("RECEIPT_SCHEMA_INVALID")
@@ -533,15 +493,10 @@ def validate_receipt(receipt: object) -> dict[str, object]:
         "skipped-symlink-privilege", "skipped-read-only",
     }:
         raise ConvergenceError("RECEIPT_SCHEMA_INVALID")
-    if domains["agents"].get("scope") is not None and domains["agents"]["scope"] not in {"project", "global"}:
-        raise ConvergenceError("RECEIPT_SCHEMA_INVALID")
-    for name, key in (("agents", "changedCount"), ("mcp", "registeredCount")):
+    for name, key in (("legacyAgents", "removedCount"), ("legacyAgents", "preservedCount"), ("mcp", "registeredCount")):
         value = domains[name].get(key)
         if value is not None and (not isinstance(value, int) or isinstance(value, bool) or value < 0 or value > 4096):
             raise ConvergenceError("RECEIPT_SCHEMA_INVALID")
-    custom_preserved = domains["agents"].get("customDefaultsPreserved")
-    if custom_preserved is not None and not isinstance(custom_preserved, bool):
-        raise ConvergenceError("RECEIPT_SCHEMA_INVALID")
     changed = receipt["changedDomains"]
     if (
         not isinstance(changed, list)
@@ -660,44 +615,14 @@ def run_convergence(
     if not apply_domain("config", config_operation):
         return receipt
 
-    if not apply_domain("features", lambda: converge_features(runner, codex_bin, apply=may_mutate("features"))):
+    if not apply_domain(
+        "legacyAgents",
+        lambda: helpers["legacyAgents"].retire_agents(
+            codex_home_path(), apply=may_mutate("legacyAgents")
+        ),
+    ):
         return receipt
 
-    def agents_operation() -> dict[str, object]:
-        config = helpers["config"].read_json(helpers["config"].config_path())
-        scope = helpers["config"].get_nested(config, "agent-scope")
-        if scope not in {"project", "global"}:
-            raise ConvergenceError("AGENT_SCOPE_INVALID")
-        before = helpers["agents"].inspect_result(scope)
-        conflicts = [row["role"] for row in before["agents"] if row["status"] == "conflict"]
-        if conflicts:
-            raise ConvergenceError("UNMANAGED_AGENT_CONFLICT")
-        needs_sync = any(row["status"] != "current" for row in before["agents"])
-        needs_sync = needs_sync or bool(before["retired"])
-        runtime_config = before["runtimeConfig"]
-        needs_sync = needs_sync or runtime_config["status"] not in {"current", "custom-preserved"}
-        needs_sync = needs_sync or runtime_config["projectDocFallbackStatus"] != "current"
-        if not needs_sync:
-            return {
-                "status": "current",
-                "scope": scope,
-                "changedCount": 0,
-                "customDefaultsPreserved": runtime_config["status"] == "custom-preserved",
-                "restartRequired": False,
-            }
-        if not may_mutate("agents"):
-            raise ConvergenceError("ESCALATION_SCOPE_EXCEEDED")
-        synced = helpers["agents"].sync_result(scope)
-        return {
-            "status": "changed",
-            "scope": scope,
-            "changedCount": len(synced["changed"]) + len(synced["removed"]),
-            "customDefaultsPreserved": synced["runtimeConfig"]["status"] == "custom-preserved",
-            "restartRequired": bool(synced["restartRequired"]),
-        }
-
-    if not apply_domain("agents", agents_operation):
-        return receipt
     expected_mcp = tuple(dict.fromkeys(args.expected_mcp))
     if any(SAFE_NAME_RE.fullmatch(name) is None for name in expected_mcp) or len(expected_mcp) > MAX_LIST_ITEMS:
         receipt["domains"]["mcp"] = domain_error(ConvergenceError("EXPECTED_MCP_INVALID"))

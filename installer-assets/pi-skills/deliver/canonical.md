@@ -19,7 +19,7 @@ reuse authority for unchanged work and ask only for a missing decision.
 Inspect the candidate, existing validation and unresolved findings. Resolve a
 specific effort through the workspace skill; ask only if the target is ambiguous.
 Use [create-pr](../create-pr/SKILL.md) for PR preparation and publication.
-A delivery specialist may draft
-release material; Main performs authorized outward actions with native tools.
+Use the [delivery guide](../../references/delivery.md) when drafting release
+material. Carry out authorized outward actions through the native client.
 Report the PR URL and observed CI/merge state. Continue waiting or merging only
 when that belongs to the user's request. No separate TH ship token is required.

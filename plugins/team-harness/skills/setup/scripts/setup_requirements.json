@@ -36,10 +36,6 @@
       "optional": true,
       "requirements": [{ "tool": "python", "minimum": "3.8.0" }]
     },
-    "codex_agents": {
-      "optional": true,
-      "requirements": [{ "tool": "python", "minimum": "3.11.0" }]
-    },
     "github": {
       "optional": true,
       "requirements": [{ "tool": "gh" }],

@@ -6,7 +6,7 @@ manual repairs, repeated approvals or stalled handoffs. Keep the `hookify` invoc
 compatibility; its purpose is a useful recommendation, not another TH enforcement layer.
 
 Work directly in the current coordinator. Follow the configured language and the voice
-guidance in `agents/_shared/operational-rules.md`. With `--help`, explain the inputs,
+guidance in `references/_shared/operational-rules.md`. With `--help`, explain the inputs,
 report and scope without starting analysis.
 
 ## Evidence

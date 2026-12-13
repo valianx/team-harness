@@ -499,7 +499,7 @@
         After install, 30 canonical invocable roles are available to Claude Code;
         Codex projects 20 generated TOML agents from that source. The native general
         agent coordinates the selected workflow across Spec, Implementation,
-        Validation and Publication, with bounded specialists and workspace evidence
+        Validation and Publication, with specialist guides and workspace evidence
         when the request and runtime configuration call for them.
       </p>
       <p class="prose" style="margin-top:12px;">
@@ -564,15 +564,15 @@
   <!-- ── AGENTS ───────────────────────────────────────── -->
   <section id="agents">
     <div class="container">
-      <h2>Agents</h2>
+      <h2>Specialist guides</h2>
       <div class="agent-grid">
 
         <div class="agent-card">
           <div class="agent-header">
-            <span class="agent-name">th:orchestrator</span>
+            <span class="agent-name">Current chat</span>
             <span class="agent-pill" style="background:var(--role-cyan);color:var(--role-cyan-t);">hub</span>
           </div>
-          <p class="agent-desc">Native general-agent guidance for selected development workflows. It routes the request through the current phase method, dispatches bounded specialists when useful, and handles direct modes from standalone skills. It manages the selected local or Obsidian workspace as shared context.</p>
+          <p class="agent-desc">The current chat loads the guidance needed for each task. Your client controls the model, tools and permissions.</p>
         </div>
 
         <div class="agent-card">
@@ -652,7 +652,7 @@
             <span class="agent-name">init</span>
             <span class="agent-pill" style="background:var(--role-green);color:var(--role-green-t);">utilities</span>
           </div>
-          <p class="agent-desc">Bootstraps Claude Code in any repository (backend, frontend, or fullstack). Discovers the tech stack, generates a CLAUDE.md with golden commands and subagent orchestration, and creates a CHANGELOG.md if missing.</p>
+          <p class="agent-desc">Bootstraps Claude Code in any repository (backend, frontend, or fullstack). Discovers the tech stack, generates a CLAUDE.md with golden commands and skill guidance, and creates a CHANGELOG.md if missing.</p>
         </div>
 
         <div class="agent-card">
@@ -816,12 +816,12 @@
             <td class="doc-desc">Modes, env vars, --force, from source, updating</td>
           </tr>
           <tr>
-            <td><a href="https://github.com/valianx/team-harness/blob/main/agents/README.md">Agents and runtime projections</a></td>
-            <td class="doc-desc">Canonical role roster and native runtime projections</td>
+            <td><a href="https://github.com/valianx/team-harness/blob/main/references/README.md">Specialist guides</a></td>
+            <td class="doc-desc">Methods and output formats by task</td>
           </tr>
           <tr>
-            <td><a href="https://github.com/valianx/team-harness/blob/main/CLAUDE.md">Configuration reference</a></td>
-            <td class="doc-desc">Architectural conventions, working agreements, subagent routing</td>
+            <td><a href="https://github.com/valianx/team-harness/blob/main/AGENTS.md">Configuration reference</a></td>
+            <td class="doc-desc">Architectural conventions, working agreements, skill selection</td>
           </tr>
           <tr>
             <td><a href="https://github.com/valianx/team-harness/blob/main/CONTRIBUTING.md">Contributing</a></td>

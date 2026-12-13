@@ -90,7 +90,7 @@ if (-not $hasSubcommand) {
     Write-Host "  /plugin install th"
     Write-Host "  /th:setup"
     Write-Host ""
-    Write-Host "For opencode or Codex, pass plan, apply, update, uninstall, or setup models (OpenCode)."
+    Write-Host "For opencode or Codex, pass plan, apply, update, or uninstall."
     exit 0
 }
 

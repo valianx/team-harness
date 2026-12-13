@@ -13,7 +13,7 @@ process. If the host cannot perform the requested action unattended, report that
 specific limit and continue useful work within available capabilities.
 
 When the user explicitly selects an existing HerdR agent, use
-`agents/_shared/herdr-agent-messaging.md` and the packaged
+`references/_shared/herdr-agent-messaging.md` and the packaged
 `skills/tmux/scripts/herdr-message.mjs` adapter. It preserves literal text,
 target identity and delivery status. Do not blindly resend an uncertain delivery.
 

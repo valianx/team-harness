@@ -21,7 +21,7 @@ name: issue
 ## Mode 1 — Single issue number or URL (`#123`, `123`, URL)
 
 1. Extract the issue number
-2. **Detection + fallback:** see `agents/_shared/gh-fallback.md` § "Detection probe" and § "Tier A — read a single issue". Run the probe to set `has_gh`. When `has_gh=true`, use `gh issue view {number} --json number,title,body,labels,assignees,milestone,projectItems`. When `has_gh=false`, attempt the curl Tier A fallback. If both fail, prompt the operator to paste the issue body using the escape-hatch template.
+2. **Detection + fallback:** see `references/_shared/gh-fallback.md` § "Detection probe" and § "Tier A — read a single issue". Run the probe to set `has_gh`. When `has_gh=true`, use `gh issue view {number} --json number,title,body,labels,assignees,milestone,projectItems`. When `has_gh=false`, attempt the curl Tier A fallback. If both fail, prompt the operator to paste the issue body using the escape-hatch template.
 3. If issue data cannot be obtained automatically, tell the user: "Issue #{number} could not be fetched automatically. Paste the issue body as text below, or paste the URL and re-run."
 4. **Assess issue quality** before passing the context to the current coordinator:
    - `needs-specify: true` — if the issue body is empty, has fewer than 3 lines, has no acceptance criteria, or is vague
@@ -50,7 +50,7 @@ name: issue
 ## Mode 2 — Multiple issues (`#12 #13 #14`, `12, 13, 14`)
 
 1. Extract all issue numbers from the input
-2. **Detection + fallback:** same as Mode 1 — see `agents/_shared/gh-fallback.md` § "Tier A — read a single issue". Use `gh` when available; curl fallback otherwise. Apply per-issue.
+2. **Detection + fallback:** same as Mode 1 — see `references/_shared/gh-fallback.md` § "Tier A — read a single issue". Use `gh` when available; curl fallback otherwise. Apply per-issue.
 3. If any issue fails to load (both `gh` and curl unavailable), report which ones failed and continue with the rest.
 4. **Assess each issue's quality** before passing the batch to the current coordinator:
    - `needs-specify: true` — if the issue body is empty, has fewer than 3 lines, has no acceptance criteria, or is vague
@@ -87,7 +87,7 @@ name: issue
    - **Label**: classify as one of: `bug`, `enhancement`, `feature`, `refactor`, `docs`, `security`
    - **Body**: structured with the template below
 
-2. **Detection + fallback:** see `agents/_shared/gh-fallback.md` § "Tier B — create an issue". Prepare `inputs/issue-create.md` in declared real local operational storage, separate from the bound context. Use `gh issue create --body-file <absolute-body-file>` when available; otherwise preserve the existing curl fallback or operator-paste route. Main retains outcome and pending action in the same context.
+2. **Detection + fallback:** see `references/_shared/gh-fallback.md` § "Tier B — create an issue". Prepare `inputs/issue-create.md` in declared real local operational storage, separate from the bound context. Use `gh issue create --body-file <absolute-body-file>` when available; otherwise preserve the existing curl fallback or operator-paste route. Main retains outcome and pending action in the same context.
 
    Supply title, label and `--assignee "@me"` with this **SDD-compliant body**:
    ```
@@ -112,7 +112,7 @@ name: issue
 
    **SDD rules:** min 2 AC, max 20. AC always in Given/When/Then with checkbox. Scope always explicit.
 
-3. Read the created issue to get the full data. **Detection + fallback:** see `agents/_shared/gh-fallback.md` § "Tier A — read a single issue".
+3. Read the created issue to get the full data. **Detection + fallback:** see `references/_shared/gh-fallback.md` § "Tier A — read a single issue".
    ```
    gh issue view {number} --json number,title,body,labels,assignees,milestone,projectItems
    ```
@@ -131,7 +131,7 @@ name: issue
 
 ## Error Handling
 
-- If `gh` is not available or not authenticated, use the graceful degradation paths in `agents/_shared/gh-fallback.md`: Tier A curl fallback for reads, Tier B for creates, escape hatch (local file + operator paste) when neither is available.
+- If `gh` is not available or not authenticated, use the graceful degradation paths in `references/_shared/gh-fallback.md`: Tier A curl fallback for reads, Tier B for creates, escape hatch (local file + operator paste) when neither is available.
 - If an issue number doesn't exist, report which one failed and ask if you should continue with the others (batch) or stop (single).
 - If issue creation fails (no permission, no remote), report the error clearly — do not swallow it.
 

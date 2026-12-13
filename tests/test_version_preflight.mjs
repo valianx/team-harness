@@ -121,13 +121,13 @@ for (const change of ["introduce", "update", "stale", "remove"]) {
 }
 
 await withFixture(async (f) => {
-  await mkdir(path.join(f.root, "tools/pi-runtime"), { recursive: true });
-  await writeFile(path.join(f.root, "tools/pi-runtime/generate.mjs"), "export const changed = true;\n");
+  await mkdir(path.join(f.root, "runtime/pi"), { recursive: true });
+  await writeFile(path.join(f.root, "runtime/pi/settings.mjs"), "export const changed = true;\n");
   commit(f, "unversioned Pi distribution generator");
   const result = invoke(f);
   assert.notEqual(result.status, 0, result.stdout);
   assert.match(result.stderr, /strictly greater/i);
-}, { name: "Pi generator changes require a release" });
+}, { name: "Pi runtime changes require a release" });
 
 await withFixture(async (f) => {
   await mkdir(path.join(f.root, "tools/skill-sync"), { recursive: true });
@@ -175,8 +175,8 @@ await withFixture(async (f) => {
 });
 
 await withFixture(async (f) => {
-  await mkdir(path.dirname(path.join(f.root, "agents/example.md")), { recursive: true });
-  await writeFile(path.join(f.root, "agents/example.md"), "distributed behavior\n");
+  await mkdir(path.dirname(path.join(f.root, "references/example.md")), { recursive: true });
+  await writeFile(path.join(f.root, "references/example.md"), "distributed behavior\n");
   await changeVersion(f, "1.2.3");
   commit(f, "unchanged version");
   const result = invoke(f);
@@ -185,8 +185,8 @@ await withFixture(async (f) => {
 });
 
 await withFixture(async (f) => {
-  await mkdir(path.dirname(path.join(f.root, "agents/example.md")), { recursive: true });
-  await writeFile(path.join(f.root, "agents/example.md"), "distributed behavior\n");
+  await mkdir(path.dirname(path.join(f.root, "references/example.md")), { recursive: true });
+  await writeFile(path.join(f.root, "references/example.md"), "distributed behavior\n");
   await changeVersion(f, "1.2.2");
   commit(f, "version downgrade");
   const result = invoke(f);
@@ -195,8 +195,8 @@ await withFixture(async (f) => {
 });
 
 await withFixture(async (f) => {
-  await mkdir(path.dirname(path.join(f.root, "agents/example.md")), { recursive: true });
-  await writeFile(path.join(f.root, "agents/example.md"), "distributed behavior\n");
+  await mkdir(path.dirname(path.join(f.root, "references/example.md")), { recursive: true });
+  await writeFile(path.join(f.root, "references/example.md"), "distributed behavior\n");
   await changeVersion(f, "1.2.4", { sitesToUpdate: [sites.claude, sites.marketplace, sites.installer] });
   commit(f, "missing codex version update");
   const result = invoke(f);
@@ -254,8 +254,8 @@ await withFixture(async (f) => {
 });
 
 await withFixture(async (f) => {
-  await mkdir(path.dirname(path.join(f.root, "agents/example.md")), { recursive: true });
-  await writeFile(path.join(f.root, "agents/example.md"), "distributed behavior\n");
+  await mkdir(path.dirname(path.join(f.root, "references/example.md")), { recursive: true });
+  await writeFile(path.join(f.root, "references/example.md"), "distributed behavior\n");
   await changeVersion(f, "1.2.4", { changelog: false });
   commit(f, "missing changelog heading");
   const result = invoke(f);

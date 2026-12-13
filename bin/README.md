@@ -52,7 +52,7 @@ Claude Code uses its native marketplace. Run these commands inside Claude Code:
 | `install.ps1` | Windows — PowerShell | `irm https://valianx.github.io/team-harness/install.ps1 \| iex` |
 | `install.cmd` | Windows — cmd.exe | `curl -fsSL https://valianx.github.io/team-harness/install.cmd -o install.cmd && install.cmd` |
 
-With no arguments, each script prints the native Claude Code commands above and exits without downloading anything. Pass `apply`, `plan`, `update`, `uninstall`, or OpenCode's `setup models` action to download the binary and forward the remaining arguments unchanged.
+With no arguments, each script prints the native Claude Code commands above and exits without downloading anything. Pass `apply`, `plan`, `update`, or `uninstall` to download the binary and forward the remaining arguments unchanged.
 
 Every bootstrap verifies the exact release asset against `SHA256SUMS` before executing it, accepts either checksum case, removes temporary downloads and returns the child's exit status. POSIX needs `curl` and either `sha256sum` or `shasum`; CMD needs `curl` and Windows PowerShell's `Get-FileHash`. PowerShell scripts use the same native hash cmdlet. Missing verification prerequisites stop execution.
 

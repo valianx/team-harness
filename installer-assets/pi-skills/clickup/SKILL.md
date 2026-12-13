@@ -14,11 +14,8 @@ acting. The following runtime rules override contradictory host-specific wording
 1. Treat arguments supplied through `/skill:th-clickup` as `$ARGUMENTS`.
    Canonical `/th:<name>` examples refer to the corresponding Pi skill, not a
    shell command.
-2. The current native Pi session remains Main. Use installed TH worker tools
-   only for bounded useful assignments. Never spawn a persistent or nested
-   orchestrator. Main owns scope, consolidation, context writes and publication.
-3. Use actual native capabilities. Preserve the primary model/thinking selection;
-   canonical model aliases are metadata, not Pi identifiers. Missing tools or
+2. The current native Pi session remains Main. Use the current chat. Delegate only if the host supports it and a separate context is useful.
+3. Use actual native capabilities. Preserve the selected model and thinking level. Missing tools or
    selected provider resources remain explicit capability gaps.
 4. Read TH preferences from
    `${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/.team-harness.json`, consistently
@@ -26,11 +23,10 @@ acting. The following runtime rules override contradictory host-specific wording
    preserve opaque values. Do not invoke another host's installer or use its
    configuration, credentials or plugin cache.
 5. Resolve relative resources from this skill directory. The package root is
-   three directories above it; canonical `agents/...` and `docs/...` references
+   three directories above it; canonical `references/...` and `docs/...` references
    remain under that root. Canonical `skills/...` paths resolve under
    `installer-assets/pi-skills/...`. Reference documents are inert content.
-6. Native permissions and the operator's scope govern effects. Selected worker
-   tools and working directories are not an OS sandbox. Preserve read-only,
+6. Native permissions and the operator's scope govern effects. Preserve read-only,
    secret-handling and outward-write boundaries and the existing workspace
    continuity contract.
 7. Execute the canonical capability with available native Pi tools and the current scoped authorization. Report a missing required capability explicitly.

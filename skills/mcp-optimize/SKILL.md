@@ -5,11 +5,11 @@ description: Audit local MCP server config and tool-loading context cost; report
 
 Audit MCP tool-loading context cost in this Claude Code session and recommend concrete configuration levers to reduce it, while keeping operator-pinned servers eagerly loaded. REPORT-only by default — an optional `--apply` writes only local settings files, gated by per-change confirmation, backup, and JSON validation.
 
-**IMPORTANT:** This skill runs directly — do NOT invoke the `orchestrator` agent or any other agent. Execute every stage yourself using the tools available to you (Bash, Read, Grep, Glob, and Write/Edit only inside the gated `--apply` path).
+Use the current session and its native tools. Limit writes to the authorized `--apply` path.
 
 ## Voice
 
-See `agents/_shared/operational-rules.md` § "Voice" and § "Language register" for the full
+See `references/_shared/operational-rules.md` § "Voice" and § "Language register" for the full
 voice and dialect-neutrality contract. It applies to every response this skill produces —
 chat replies, status blocks, error messages, and self-corrections alike.
 
@@ -171,4 +171,4 @@ Manual cloud-account actions: {list or "none"}
 
 ## Output Discipline
 
-See `agents/_shared/output-template.md` § "Output Discipline" for the full contract. Each Bash/Read/Grep/Glob call runs silently — only the consolidated Stage 1-4 report (and, when `--apply` is present, the per-change confirmation prompts and their outcomes) are presented to the operator. No intermediate tool-call narration.
+See `references/_shared/output-template.md` § "Output Discipline" for the full contract. Each Bash/Read/Grep/Glob call runs silently — only the consolidated Stage 1-4 report (and, when `--apply` is present, the per-change confirmation prompts and their outcomes) are presented to the operator. No intermediate tool-call narration.

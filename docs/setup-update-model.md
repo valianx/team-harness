@@ -28,7 +28,7 @@ Team Harness artifacts fall into two classes based on how they reach an installe
 These artifacts live inside the plugin cache directory (`~/.claude/plugins/cache/team-harness-marketplace/th/<version>/`) and are loaded automatically by the Claude Code plugin runtime on update and reload. No explicit copy step is required.
 
 **Artifacts in this class:**
-- `agents/*.md` — all agent system prompts
+- `references/*.md` — specialist guidance
 - `skills/<name>/SKILL.md` — all namespaced plugin skills (e.g. `/th:update`, `/th:setup`)
 - Retained session context and observation assets — loaded by the applicable native host integration
 

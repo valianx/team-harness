@@ -75,7 +75,7 @@ def resolve_root(runtime, root=None, scope="global", env=None, home=None, cwd=No
     return _absolute_path(raw, home, "invalid_config_root")
 
 
-def probe_version(argv, timeout=2.0, output_limit=8192, env=None, python_only=False):
+def probe_version(argv, timeout=2.0, output_limit=8192, env=None):
     """Run literal, noninteractive argv with bounded combined output and no raw diagnostics."""
     deadline = time.monotonic() + timeout
     try:
@@ -128,8 +128,7 @@ def probe_version(argv, timeout=2.0, output_limit=8192, env=None, python_only=Fa
     if process.returncode != 0:
         return {"status": "unknown", "code": "probe_failed"}
     output = captured.decode("ascii", errors="replace")
-    match = (re.fullmatch(r"\s*Python ([0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6})\s*", output)
-             if python_only else VERSION.search(output))
+    match = VERSION.search(output)
     if match is None:
         return {"status": "unknown", "code": "version_unrecognized"}
     return {"status": "available", "version": match.group(1), "code": "version_observed"}
@@ -142,33 +141,6 @@ def _version_at_least(value, minimum):
 
 def _lookup(env, which):
     return which if which is not None else lambda name: shutil.which(name, path=env.get("PATH", ""))
-
-
-def discover_python(minimum=(3, 8, 0), platform=None, env=None, which=None, probe=None):
-    """Return a verified interpreter argv, including a Windows launcher's required arguments."""
-    platform = sys.platform if platform is None else platform
-    env = os.environ if env is None else env
-    lookup = _lookup(env, which)
-    probe = probe_version if probe is None else probe
-    candidates = [("py", ["-3"]), ("python", []), ("python3", [])] if platform == "win32" else [
-        ("python3", []), ("python", []),
-    ]
-    ambiguous = False
-    for name, arguments in candidates:
-        path = lookup(name)
-        if not path:
-            continue
-        argv = [str(path)] + arguments
-        result = probe(argv + ["--version"], env=env, python_only=True)
-        ambiguous = ambiguous or result["status"] == "unknown"
-        if result["status"] == "available" and _version_at_least(result.get("version"), minimum):
-            return {"status": "requirements_met", "path": str(path), "argv": argv,
-                    "version": result["version"], "code": "python_version_verified"}
-    if ambiguous:
-        return {"status": "unknown", "code": "python_version_unverified",
-                "next_step": "Inspect candidate Python versions, resolve failed probes, then retry; native inspection remains available."}
-    return {"status": "unavailable", "code": "python_missing_or_incompatible",
-            "next_step": "Select a Python interpreter meeting this operation's minimum, or use native inspection."}
 
 
 def _read_object(path):
@@ -269,9 +241,6 @@ def _capabilities(runtime, cli, catalog, env, platform, lookup, probe):
     for name in ["context7", "gpt_space", "obsidian", "workflow_providers"]:
         result[name] = {"status": "unknown", "code": "selected_capability_requires_native_check",
                         "next_step": "Select this optional capability and verify access in the active host."}
-    if runtime == "codex":
-        python = discover_python((3, 11, 0), platform=platform, env=env, which=lookup, probe=probe)
-        result["codex_agents"] = {key: value for key, value in python.items() if key != "argv"}
     return result
 
 
@@ -299,7 +268,7 @@ def build_report(runtime, root=None, scope="global", package_root=None, all_runt
         entry = {"scope": host_scope, "cli": cli,
                  "installation": _installation(name, package_root if name == runtime else None),
                  "activation": {"status": "unknown", "code": "observe_in_active_host",
-                                "next_step": "Verify loaded Team Harness skills or agents in the active host."}}
+                                "next_step": "Verify loaded Team Harness skills in the active host."}}
         try:
             host_root = resolve_root(name, root=root if name == runtime else None, scope=host_scope,
                                      env=env, home=home, cwd=cwd, platform=platform)

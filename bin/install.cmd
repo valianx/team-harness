@@ -66,7 +66,7 @@ echo   /plugin marketplace add valianx/team-harness
 echo   /plugin install th
 echo   /th:setup
 echo.
-echo For opencode or Codex, pass plan, apply, update, uninstall, or setup models (OpenCode).
+echo For opencode or Codex, pass plan, apply, update, or uninstall.
 exit /b 0
 
 :download

@@ -1,6 +1,6 @@
 # Pi runtime
 
-For Pi operators installing Team Harness workflows and coordinating native specialists.
+For Pi operators using Team Harness skills in their current session.
 
 ## Install and maintain
 
@@ -27,42 +27,16 @@ its verified `workspace` container. Pi needs its own native Space capability:
 another host's connection does not supply it. Missing access preserves the locator
 and reports the unavailable operation; it does not create a local replacement.
 
-## Coordinate specialists
+## Native execution
 
-The current Pi session coordinates through `th_worker_dispatch` and
-`th_worker_control`. Dispatch selects an eligible canonical role and a task;
-control supports status, follow-up, bounded wait, collect and cancel. Reference
-documents and the orchestrator are excluded from the worker catalog.
+The current session runs the skills with Pi's selected model, thinking level
+and permissions. An explicitly chosen native extension can provide separate
+execution when a task needs it.
 
-Workers inherit the current native model and thinking selection by default. Use
-`/th-worker-models` for [guided workload/role choices](../skills/setup/references/worker-models.md).
-Changes bind only new conversations; queued/open workers, follow-ups and restored
-sessions keep their selected model/thinking. Canonical model
-aliases remain metadata. An unavailable provider resource is reported rather than
-changing the model or enabling unrelated extensions. Only explicitly selected
-resources load in workers; read-only roles exclude shell and mutation tools.
-
-For a custom provider, set trusted absolute extension files in
-`pi-workers.provider_resources` in the same TH settings document. An explicit
-compiled launcher uses `pi-workers.launcher`:
-
-```json
-{"kind": "binary", "executable": "/absolute/path/to/pi"}
-```
-
-The default Node launcher resolves the installed public SDK entrypoint. Launcher
-paths and provider resources are operator settings, not dispatch arguments.
-
-Native Pi sessions retain conversation history. Reload verifies ownership, role,
-directory and session identity before reuse. Uncertain execution remains interrupted
-without automatic replay. Cancellation clears queues before abort and bounds cleanup
-to TH-owned processes. Tool selection and working directories are not an OS sandbox;
-hard crashes can leave detached native tool processes.
-
-Collect attributes available native usage through final tool results and persisted
-receipts. Repeated collection reuses the result without charging the same range again.
-Missing, partial and uncollected accounting remain explicit. Reasoning/cache subsets
-are not added to their parent totals; reported costs are estimates, not billing.
+Use the read-only `th_workspace_context` tool to inspect the retained binding
+and workspace preference. Older TH worker commands and settings have been
+retired. Existing worker history and settings remain available as local data.
+Use Pi's native session commands to inspect prior conversations.
 
 ## Provider methods and verification
 
@@ -70,7 +44,7 @@ Selected TEA/BMAD and Superpowers methods keep their upstream ownership.
 Setup checks their actual Pi discovery in the selected directory. A default-root
 installation alone does not prove activation under `PI_CODING_AGENT_DIR`.
 
-Maintained hermetic tests cover the transport and lifecycle. Native verification
-uses isolated Pi directories and handled fixture commands without external model
-requests. It proves package discovery and public API compatibility, not model quality
-or availability of a personal Space connection. See [testing](./testing.md).
+Workspace tests cover retained bindings and safe preferences. The native
+package test uses an isolated Pi directory and exercises installation, discovery,
+reload, update and removal with handled fixture commands. It makes no model
+requests. See [testing](./testing.md).

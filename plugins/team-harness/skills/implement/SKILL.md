@@ -15,24 +15,17 @@ Applicable validation is part of completing implementation unless the operator
 explicitly asks to stop before it. Record assessments as pending until executed.
 
 Use [workspace](../workspace/SKILL.md) to reuse the bound file home or verified
-gpt-space effort. Main retains remote progress and useful returns in that Page;
-dispatch separates context locator, checkout and optional local operational
-storage. File-only helpers receive actual paths, never remote IDs or URLs.
+gpt-space effort. Keep remote progress and evidence in that Page. Use separate
+paths for the checkout and any local operational files. File-only helpers receive actual paths, never remote IDs or URLs.
 Do not create a local Markdown mirror or replace an unavailable remote identity.
-Main coordinates with native tools and
-permissions. Reuse authorization for unchanged work and ask only for a missing
-decision. Specialists provide evidence and recommendations; Main judges them.
+Use native tools and permissions. Reuse authorization for unchanged work.
 
 Read the requested objective and recover any linked Markdown plan. Before database or
 frontend implementation, use [sketch](../sketch/SKILL.md) to create/update and
 present the applicable model or wireframe, including data-only migrations and
 direct/resumed work. Reuse an already presented preview if it covers this change.
 Carry its decisions into the existing design; reuse authorization and resolve
-only material open questions before dependent work. Main may implement or
-delegate independent bounded tasks with explicit ownership. Preserve other
-writers' edits, serialize overlapping changes and Git mutations, and run
-appropriate checks. Record concise evidence and remaining work in the existing plan
+only material open questions before dependent work. Implement in this chat. For requested native delegation,
+pass the relevant guidance to a worker with a bounded assignment. Preserve
+other writers' edits and run appropriate checks. Record concise evidence and remaining work in the existing plan
 when there is one. Continue to the requested delivery after validation succeeds.
-
-Use Codex's native agent and task tools. Never require a Claude executable or
-configuration.

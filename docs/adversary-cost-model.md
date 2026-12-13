@@ -34,7 +34,7 @@ pipeline contract.
 
 ## Static context reduction
 
-The July 30 prompt revision reduces `agents/adversary.md` from:
+The July 30 prompt revision reduces `references/adversary.md` from:
 
 | Version | Lines | Words | Bytes |
 |---|---:|---:|---:|

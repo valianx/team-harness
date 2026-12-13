@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Configure Team Harness — workspace mode, native preferences, and orchestrator dispatch rule. Run after installing the plugin or to reconfigure. Accepts an optional argument to target a single concern (e.g. /th:setup workspace, /th:setup language, /th:setup context7).
+description: Configure Team Harness — workspace mode, native preferences, and shared workflow guidance. Run after installing the plugin or to reconfigure. Accepts an optional argument to target a single concern (e.g. /th:setup workspace, /th:setup language, /th:setup context7).
 ---
 
 Configure the Team Harness system. Run this after installing the plugin or to reconfigure existing settings.
@@ -262,7 +262,7 @@ readiness uses native evidence; a filesystem preflight cannot prove it.
 
 **Runs only when Step 3 configured `obsidian` mode with a resolved `logs-path` and `logs-subfolder`.** Skipped entirely in `local` and `gpt-space` modes — no gate, no output.
 
-The obsidian vault sits outside the current project's working tree, so every subagent `Edit`/`Write` into it prompts by default, and per-use approvals do not persist across dispatches. This sub-step offers to add local permission rules once, up front, so authorized future work can write to the vault. Full contract, including the `//` double-slash anchor rationale and the documented upstream residual: `docs/permission-provisioning.md`.
+The obsidian vault sits outside the current project's working tree, so the native client may prompt for `Edit` or `Write` access based on its current permission settings. This sub-step offers to add local permission rules once, up front, so authorized future work can write to the vault. Full contract, including the `//` double-slash anchor rationale and the documented upstream residual: `docs/permission-provisioning.md`.
 
 1. Compute `base = {logs-path}/{logs-subfolder}` normalized to POSIX (`C:\vault\Work` → `/c/vault/Work`) and anchor it with a leading `//` (a single leading slash anchors to the settings-source directory, not the filesystem root, and silently fails to match paths outside the cwd — upstream Claude Code issue #25137).
 2. **Resolved-value validation floor (before any rule is constructed).** Reject and abort provisioning — no gate, no rule written — when the resolved `base` is empty, `/`, the user home (`~`, `$HOME`, or its expanded form), a filesystem top-level directory (fewer than 2 path segments below root), or contains a `..` path-traversal segment or a glob metacharacter (`*`, `?`, `[`, `]`). Report a one-line reason (e.g. "Obsidian workspace path resolves to the filesystem root — provisioning aborted.") and continue to Step 3.5 without offering a gate. Full contract: `docs/permission-provisioning.md § Resolved-value validation floor`.
@@ -406,9 +406,9 @@ Ask the operator whether to enable the english-learning correction mode. This mo
 - On `y`: persist `english_learning: true` to `~/.claude/.team-harness.json` via **merge-write-whole-document** — read the full JSON, replace or add only the `english_learning` key (set to `true`), write the whole document back. Never emit a partial payload — this preserves `logs-mode`, `logs-path`, `logs-subfolder`, `files`, `clickup`, and all other existing keys. Then ask a separate immersion question: `Also set English as the response language for immersion? [y/N]` (default: N). On `y`, additionally set `language: en` in the same merge-write. On `n`/Enter, leave `language` unchanged.
 - On `n`/Enter (declining the correction mode): if no prior `english_learning` key existed, omit the key entirely (absence of the key means mode OFF — matching the `language` omit-when-blank rule). If a prior value of `true` existed and the operator declines, write `english_learning: false` to clear it. Do NOT modify the `language` key on disable.
 
-### 4a. Write orchestrator dispatch rule
+### 4a. Write the Team Harness workflow guide
 
-Read the canonical block from `managed-blocks/orchestrator-dispatch-rule.md` (resolved from the plugin cache: `~/.claude/plugins/cache/team-harness-marketplace/th/<highest-version>/skills/setup/managed-blocks/orchestrator-dispatch-rule.md`).
+Read the canonical block from `managed-blocks/orchestrator-dispatch-rule.md` relative to this skill's active installation.
 
 Read `~/.claude/CLAUDE.md`. Apply idempotently: if both the start and end markers of the orchestrator-dispatch-rule block are present, replace the content between those markers (inclusive) with the canonical block. Otherwise append the block at the end of the file.
 
@@ -559,7 +559,6 @@ Team Harness setup complete.
 
   context7:    connected (API key: ****...abcd) | not configured | unchanged
   Workspaces:  obsidian (D:\vault\Work\work-logs)
-  Agents:      installed catalog reported by the host
   Skills:      installed catalog reported by the host
 
   Entry point: talk to the native general agent, or invoke a /th: skill
@@ -580,7 +579,7 @@ This skill can be run multiple times safely. Each run:
 
 This sub-step is reached ONLY via the argument router when the target concern is `clickup`. It is NOT part of the full no-argument flow.
 
-Configure the ClickUp workspace ID used by th:orchestrator (intake and delivery) for issue linking.
+Configure the ClickUp workspace ID used by Team Harness workflows for issue linking.
 
 1. Read `~/.claude/.team-harness.json`. Show the current `clickup.workspace_id` value (if present) as the default hint.
 2. Prompt: `ClickUp workspace ID (press Enter to keep current value or leave blank to clear):`
@@ -630,4 +629,4 @@ keys while preserving every unrelated key.
 
 ## Output Discipline
 
-See `agents/_shared/output-template.md` § "Output Discipline" for the full contract. Step 6 (MCP verification) is the primary silent-on-success operation in this skill: a successful connectivity probe produces no operator-facing output beyond the final summary table in Step 7. A failed probe surfaces one line of error + one line of suggestion, then continues to Step 7 to report the failure in the summary.
+See `references/_shared/output-template.md` § "Output Discipline" for the full contract. Step 6 (MCP verification) is the primary silent-on-success operation in this skill: a successful connectivity probe produces no operator-facing output beyond the final summary table in Step 7. A failed probe surfaces one line of error + one line of suggestion, then continues to Step 7 to report the failure in the summary.

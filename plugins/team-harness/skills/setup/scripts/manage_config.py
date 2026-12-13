@@ -26,11 +26,9 @@ ALLOWED_KEYS = {
     "flow_telemetry.enabled",
     "clickup.workspace_id",
     "obsidian_tasks",
-    "agent-scope",
 }
 DEFAULTS = {
     "english_learning": False,
-    "agent-scope": "global",
 }
 WORKSPACE_KEYS = frozenset({
     "workspace-mode", "logs-mode", "logs-path", "logs-subfolder",
@@ -68,6 +66,7 @@ LEGACY_GUIDANCE = (
     "requested outcome and the current workspace plan when available."
 )
 IMPORT_EXCLUDED_KEYS = {
+    "agent-scope",
     "format_version",
     "installed_version",
     "updated_at",
@@ -461,8 +460,6 @@ def validate(key: str, value: Any) -> None:
             raise ValueError("obsidian_tasks must be a JSON boolean toggle or a config object")
     if key == "clickup.workspace_id" and not isinstance(value, str):
         raise ValueError("clickup.workspace_id must be a string")
-    if key == "agent-scope" and value not in {"project", "global"}:
-        raise ValueError("agent-scope must be project or global")
 
 
 def _json_document_text(value: dict[str, Any]) -> str:

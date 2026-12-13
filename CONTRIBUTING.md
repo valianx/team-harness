@@ -53,7 +53,7 @@ These summarize [`AGENTS.md`](./AGENTS.md#working-here) and the
 - **Never push to `main`** — every change ships via pull request.
 - **Changelog:** write the versioned section in the implementation PR. Fragments
   remain available for explicitly grouped release batches.
-- **Distributed-asset version bump:** if your change touches `agents/`, `skills/`,
+- **Distributed-asset version bump:** if your change touches `references/`, `skills/`,
   `hooks/`, or another distributed runtime input, bump the shared version
   across the sites listed in the [working agreements](./docs/working-agreements.md).
   Pure contributor documentation and governance changes keep the current version.
@@ -67,15 +67,15 @@ complete publication rules.
 ## Cross-runtime development
 
 A shared workflow starts in [`skills/`](./skills), including its references and
-scripts. Edit shared role semantics and model metadata in [`agents/`](./agents).
+scripts. Edit shared specialist guidance in [`references/`](./references).
 Use the runtime sources below for behavior specific to one client.
 
 | Client | Where to edit runtime-specific behavior | Where to verify the result |
 |---|---|---|
 | Claude Code | Edit native plugin wiring in `.claude-plugin/` and retained TypeScript hooks in `hooks/`. The plugin reads the shared roles and skills directly. | Check the tagged plugin tree and the hook registration suite. [Lifecycle guide](./docs/lifecycle.md) |
-| Codex | Edit role instructions in `runtime/codex/instructions/` and the roster in `runtime/schema/codex-agents.json`. Edit the authored skill overrides listed in `codexOverrides` in the plugin. | Check skills under `plugins/team-harness/skills/` and generated TOML under both `.codex/agents/` and the plugin's `skills/setup/assets/agents/`. [Codex checks](./docs/codex-runtime.md#verify) |
-| OpenCode | Edit authored skill overrides listed in `opencodeOverrides` and native agent transformations in `cmd/install/manifest_registry.go`. | Check `installer-assets/opencode-skills/`, `installer-assets/opencode-resources.json`, and the installer tests. [OpenCode projection guide](./docs/opencode-distribution-roadmap.md#agent-and-skill-projection) |
-| Pi | Edit skill body overrides under `runtime/pi/skill-overrides/` and the native extension in `runtime/pi/`. | Check `installer-assets/pi-skills/`, the worker catalog `runtime/pi/agents.json`, generated prompts under `installer-assets/pi-agents/`, and the Pi suites. [Pi verification](./docs/pi-runtime.md#provider-methods-and-verification) |
+| Codex | Authored plugin overrides listed in `codexOverrides` | [Plugin checks](./docs/codex-runtime.md#verify) |
+| OpenCode | Overrides listed in `opencodeOverrides` and installer mappings | Installer assets and Go tests |
+| Pi | `runtime/pi/skill-overrides/` and native workspace extension | [Pi verification](./docs/pi-runtime.md) |
 
 The [skill synchronizer](./tools/codex-runtime/sync-skills.mjs) builds the Codex,
 OpenCode, and Pi skill trees while preserving the authored overrides. Use the
@@ -85,23 +85,7 @@ inputs. For example, a shared change to
 source `SKILL.md`. The synchronizer writes `SKILL.md` and `canonical.md` in the
 skill directory of each distribution, plus `agents/openai.yaml` for Codex.
 
-For an installed Codex specialist, carry semantic changes into its role
-instructions. After changing canonical role metadata, Codex role instructions,
-or the Codex roster, run `$sync-codex-agents` in Codex, or use these commands.
-
-```bash
-node tools/codex-runtime/generate.mjs
-node tools/codex-runtime/generate.mjs --check
-node tools/codex-runtime/test_generate.mjs
-```
-
-Commit the generated Codex outputs. After changing a role used by Pi, run
-`node tools/pi-runtime/generate.mjs` and repeat it with `--check`.
-
-For opencode, most existing surfaces remain cross-harness with no extra work —
-agents, skills, and rules (`AGENTS.md`, with native `CLAUDE.md` compatibility)
-are read as documented by that runtime. Two rules apply when a change touches
-its runtime-specific surfaces:
+Keep model selection and optional delegation in the client. Follow these rules for runtime-specific changes.
 
 - **Retained context and observation remain a Claude Code surface.** Do not add
   a Team Harness policy-hook layer to Codex or OpenCode; use each host's native

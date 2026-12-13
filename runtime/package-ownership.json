@@ -4,19 +4,18 @@
   "packages": {
     "claude": [
       ".claude-plugin",
-      "agents",
+      "references",
       "hooks",
       "skills"
     ],
     "codex": [
       "plugins/team-harness/.codex-plugin",
-      "plugins/team-harness/agents",
+      "plugins/team-harness/references",
       "plugins/team-harness/docs",
       "plugins/team-harness/skills"
     ],
     "go-installer": [
-      ".codex/agents",
-      "agents",
+      "references",
       "hooks",
       "installer-assets/opencode-commands",
       "installer-assets/opencode-resources.json",
@@ -24,13 +23,12 @@
       "skills"
     ],
     "opencode": [
-      "installer-assets/opencode-agents",
       "installer-assets/opencode-commands",
       "installer-assets/opencode-hooks",
       "installer-assets/opencode-skills"
     ],
     "pi": [
-      "installer-assets/pi-agents",
+      "references",
       "installer-assets/pi-skills",
       "package.json",
       "runtime/pi"

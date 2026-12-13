@@ -122,7 +122,7 @@ future editor *why a rule exists* — not what the rule says (the rule text alre
 | **CUT** | Stale phase/task/session cruft: `(added for issue #N)`, `// TODO: revisit after v2.x` with no owner, version-marker mid-body (`## Approach v2`), strikethrough, "previously decided X now Y" rewrite history. These are the direct Markdown analog of inline work-narration comments. |
 | **EXCEPTION — never strip** | Provenance bullets in `docs/knowledge.md` that carry `(vX.Y.Z)` stamps — those are a deliberate dated-decision log, not session cruft (see §6). |
 
-**Exemplar:** `agents/architect.md § Forbidden output patterns` — the inline rationale
+**Exemplar:** `references/architect.md § Forbidden output patterns` — the inline rationale
 explaining why each output type is prohibited. This is the correct form for prompt-file
 commentary.
 
@@ -208,7 +208,7 @@ internal mechanics into shipped code, but does not affect correctness).
 review (advisory, non-blocking). `docs/code-hygiene-gate.md` documents the Stage-2 enforcement
 layer that turns this guide's §4 forbidden-cruft list into a blocking gate: a deterministic
 pre-verify scan (`skills/validate/scripts/code-hygiene.mjs`) plus a judgment audit
-(`agents/qa.md § Code Hygiene`) — see that file for the canonical pattern set and the full
+(`references/qa.md § Code Hygiene`) — see that file for the canonical pattern set and the full
 execution-site enumeration.
 
 ---

@@ -380,7 +380,7 @@ echo "=== Native entry: empty config → workflow discovery without takeover ===
 TMP=$(make_tmp_home '{}')
 assert_output_contains "native-empty-config: workflow discovery is present" "$TMP" "Team Harness workflow discovery"
 assert_output_not_contains "native-empty-config: no forced final disposition" "$TMP" "FINAL"
-assert_output_not_contains "native-empty-config: no forced kernel" "$TMP" "agents/orchestrator.md"
+assert_output_not_contains "native-empty-config: no forced kernel" "$TMP" "references/orchestrator.md"
 rm -rf "$TMP"
 
 echo
@@ -391,7 +391,7 @@ assert_output_not_contains "native-no-disposition: no unconditional disposition"
 assert_output_not_contains "native-no-identity: no forced th:orchestrator identity" "$TMP" "You are th:orchestrator"
 assert_output_not_contains "native-no-final: no final session disposition" "$TMP" "FINAL"
 assert_output_not_contains "native-no-silent: no silent routing directive" "$TMP" "SILENT"
-assert_output_not_contains "native-no-kernel: no forced kernel load" "$TMP" "agents/orchestrator.md"
+assert_output_not_contains "native-no-kernel: no forced kernel load" "$TMP" "references/orchestrator.md"
 rm -rf "$TMP"
 
 # ===========================================================================
@@ -496,7 +496,7 @@ for WORKFLOW_TOKEN in "Team Harness workflow discovery" "/th:spec" "/th:implemen
     _assert_combined "combined-discovery: '$WORKFLOW_TOKEN' present" "$?" "workflow discovery token missing: $WORKFLOW_TOKEN"
 done
 
-for RETIRED_TOKEN in "/th:pipeline" "orchestrator disposition" "You are th:orchestrator" "FINAL" "SILENT" "agents/orchestrator.md" "nested handoff"; do
+for RETIRED_TOKEN in "/th:pipeline" "orchestrator disposition" "You are th:orchestrator" "FINAL" "SILENT" "references/orchestrator.md" "nested handoff"; do
     echo "$COMBINED_OUT" | grep -qF "$RETIRED_TOKEN"
     _assert_combined "combined-no-retired: '$RETIRED_TOKEN' absent" "$([ $? -ne 0 ] && echo 0 || echo 1)" "retired token found: $RETIRED_TOKEN"
 done

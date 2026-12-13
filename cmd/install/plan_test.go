@@ -304,7 +304,7 @@ func TestComputePlan_UnknownAgentStillFailsClosed(t *testing.T) {
 	}
 }
 
-func TestOpenCodeRetiresOwnedPipelineFilesOnly(t *testing.T) {
+func TestOpenCodeRetiresOwnedLegacyFilesOnly(t *testing.T) {
 	_, cleanup := ledgerTestEnv(t)
 	defer cleanup()
 	placer := newOpencodePlacerAt(t.TempDir())
@@ -312,7 +312,7 @@ func TestOpenCodeRetiresOwnedPipelineFilesOnly(t *testing.T) {
 	defer setActiveLedgerContext(ledgerFilename, "")
 
 	var entries []LedgerEntry
-	// Exercise both the Pipeline and PR snapshot migrations.
+	// Exercise legacy roles and helpers from three releases.
 	for component, rel := range map[string]string{
 		"skill-review-pr-scripts-review-context-py":  "skills/review-pr/scripts/review_context.py",
 		"skill-review-pr-references-snapshot-md":     "skills/review-pr/references/snapshot.md",
@@ -321,6 +321,8 @@ func TestOpenCodeRetiresOwnedPipelineFilesOnly(t *testing.T) {
 		"reference-docs-pipeline-lanes-md":           "th-references/docs/pipeline-lanes.md",
 		"reference-ref-pipeline-md":                  "th-references/agents/ref-pipeline.md",
 		"agent-pr-review-verifier":                   "agents/pr-review-verifier.md",
+		"agent-orchestrator":                         "agents/orchestrator.md",
+		"agent-implementer":                          "agents/implementer.md",
 	} {
 		file := filepath.Join(placer.ConfigRoot(), filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
@@ -333,7 +335,7 @@ func TestOpenCodeRetiresOwnedPipelineFilesOnly(t *testing.T) {
 			Files: []string{"{config_root}/" + rel},
 		}})
 	}
-	for _, rel := range []string{"skills/review-pr/draft.md", "skills/pipeline/local-notes.md", "skills/openspec-propose/SKILL.md", "openspec/specs/keep.md"} {
+	for _, rel := range []string{"agents/architect.md", "skills/review-pr/draft.md", "skills/pipeline/local-notes.md", "skills/openspec-propose/SKILL.md", "openspec/specs/keep.md"} {
 		file := filepath.Join(placer.ConfigRoot(), filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 			t.Fatal(err)
@@ -345,6 +347,10 @@ func TestOpenCodeRetiresOwnedPipelineFilesOnly(t *testing.T) {
 	if err := appendLedger(entries); err != nil {
 		t.Fatal(err)
 	}
+	settings := []byte(`{"default_agent":"TH-orchestrator","model":"operator/model","instructions":["company.md"]}`)
+	if err := os.WriteFile(placer.SettingsDocPath(), settings, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	plan, err := ComputePlan(nil, nil, nil, placer, fstest.MapFS{}, nil)
 	if err != nil || len(plan.LedgerErrors) != 0 || len(plan.ToRemove) != len(entries) {
 		t.Fatalf("plan should retire only known assets: removals=%+v errors=%v err=%v", plan.ToRemove, plan.LedgerErrors, err)
@@ -352,13 +358,19 @@ func TestOpenCodeRetiresOwnedPipelineFilesOnly(t *testing.T) {
 	if err := ApplyPlan(plan, placer); err != nil {
 		t.Fatal(err)
 	}
+	config := detectExistingConfig(placer.SettingsDocPath())
+	instructions, err := opencodeInstructions(config)
+	if _, present := config["default_agent"]; present || extractStringFromRaw(config, "model") != "operator/model" ||
+		err != nil || len(instructions) != 1 || instructions[0] != "company.md" {
+		t.Fatalf("legacy selection was not cleared, or operator settings changed: %v", config)
+	}
 	for _, entry := range entries {
 		file := resolveTemplatedPath(entry.Owns.Files[0], placer)
 		if _, err := os.Stat(file); !os.IsNotExist(err) {
 			t.Fatalf("retired component still present: %s, stat=%v", file, err)
 		}
 	}
-	for _, rel := range []string{"skills/review-pr/draft.md", "skills/pipeline/local-notes.md", "skills/openspec-propose/SKILL.md", "openspec/specs/keep.md"} {
+	for _, rel := range []string{"agents/architect.md", "skills/review-pr/draft.md", "skills/pipeline/local-notes.md", "skills/openspec-propose/SKILL.md", "openspec/specs/keep.md"} {
 		got, err := os.ReadFile(filepath.Join(placer.ConfigRoot(), filepath.FromSlash(rel)))
 		if string(got) != "operator-owned" || err != nil {
 			t.Fatalf("operator file %s changed: %q, %v", rel, got, err)

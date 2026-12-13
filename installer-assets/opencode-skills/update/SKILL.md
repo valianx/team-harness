@@ -1,5 +1,7 @@
 ---
 name: update
+metadata:
+  team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 description: Update Team Harness for opencode through the dedicated checksum-verified updater and report the three-state result.
 ---
 

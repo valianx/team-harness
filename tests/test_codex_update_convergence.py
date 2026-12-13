@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import errno
+import hashlib
 import importlib.util
 import json
 import os
@@ -37,28 +38,13 @@ CODEX_BIN = str(Path(sys.executable).resolve())
 
 
 class FakeCodex:
-    def __init__(self, *, features: dict[str, bool] | None = None, mcp: object | None = None) -> None:
-        self.features = features or {"multi_agent": True, "multi_agent_v2": True}
+    def __init__(self, *, mcp: object | None = None) -> None:
         self.mcp = [] if mcp is None else mcp
         self.calls: list[tuple[str, ...]] = []
-        self.fail_enable = False
-        self.invalid_features = False
 
     def __call__(self, argv: list[str]) -> str:
         call = tuple(argv)
         self.calls.append(call)
-        if call == (CODEX_BIN, "features", "list"):
-            if self.invalid_features:
-                return "not-a-feature-table\n"
-            return "".join(
-                f"{name:<40} stable             {'true' if enabled else 'false'}\n"
-                for name, enabled in self.features.items()
-            )
-        if len(call) == 4 and call[:3] == (CODEX_BIN, "features", "enable"):
-            if self.fail_enable:
-                raise CONVERGE.ConvergenceError("NATIVE_COMMAND_FAILED")
-            self.features[call[3]] = True
-            return ""
         if call == (CODEX_BIN, "mcp", "list", "--json"):
             return json.dumps(self.mcp)
         raise AssertionError(f"unexpected native call: {call}")
@@ -110,35 +96,21 @@ class ConvergenceFixture(unittest.TestCase):
         receipt = CONVERGE.run_convergence(self.args(runtime_approval=approval), native_runner=native)
         return CONVERGE.validate_receipt(receipt)
 
-    def test_retained_domains_converge_then_current_fast_path(self) -> None:
-        native = FakeCodex(
-            features={
-                "multi_agent": True,
-                "multi_agent_v2": True,
-                "guardianv2.thread_context": False,
-            }
-        )
+    def test_fresh_update_leaves_native_features_models_and_roles_to_codex(self) -> None:
+        native = FakeCodex()
         first = self.converge(native)
         self.assertEqual(first["status"], "converged")
-        self.assertNotIn("runtime", first["domains"])
-        self.assertIn("config", first["changedDomains"])
-        self.assertIn("agents", first["changedDomains"])
-        self.assertIsNone(first["pendingDecision"])
+        self.assertEqual(first["changedDomains"], ["config"])
+        self.assertFalse((self.codex_home / "config.toml").exists())
+        self.assertFalse((self.codex_home / "agents").exists())
+        settings = json.loads((self.codex_home / ".team-harness.json").read_text(encoding="utf-8"))
+        self.assertNotIn("agent-scope", settings)
 
-        authorized = self.converge(native, authorize_runtime=True)
-        self.assertEqual(authorized["status"], "current")
-        self.assertEqual(authorized["changedDomains"], [])
-        self.assertFalse(authorized["restartRequired"])
-
-        native.calls.clear()
-        current = self.converge(native)
+        current = self.converge(native, authorize_runtime=True)
         self.assertEqual(current["status"], "current")
         self.assertEqual(current["changedDomains"], [])
         self.assertFalse(current["restartRequired"])
-        self.assertEqual(
-            native.calls,
-            [(CODEX_BIN, "features", "list"), (CODEX_BIN, "mcp", "list", "--json")],
-        )
+        self.assertEqual(native.calls, [(CODEX_BIN, "mcp", "list", "--json")] * 2)
 
     def test_native_execution_preferences_are_preserved_without_policy_classification(self) -> None:
         config = self.codex_home / "config.toml"
@@ -154,7 +126,7 @@ class ConvergenceFixture(unittest.TestCase):
             'writable_roots = ["C:/operator/root"]\n',
             encoding="utf-8",
         )
-        before = tomllib.loads(config.read_text(encoding="utf-8"))
+        before = config.read_bytes()
         receipt = self.converge(FakeCodex(), authorize_runtime=True)
         self.assertIn(receipt["status"], {"converged", "current"})
         after = config.read_text(encoding="utf-8")
@@ -165,10 +137,7 @@ class ConvergenceFixture(unittest.TestCase):
         self.assertEqual(parsed["custom_key"], "preserve-me")
         self.assertFalse(parsed["sandbox_workspace_write"]["network_access"])
         self.assertEqual(parsed["sandbox_workspace_write"]["writable_roots"], ["C:/operator/root"])
-        self.assertEqual(before["sandbox_mode"], parsed["sandbox_mode"])
-        self.assertEqual(before["approval_policy"], parsed["approval_policy"])
-        self.assertEqual(before["approvals_reviewer"], parsed["approvals_reviewer"])
-        self.assertEqual(before["sandbox_workspace_write"], parsed["sandbox_workspace_write"])
+        self.assertEqual(config.read_bytes(), before)
 
     def test_absent_native_policy_stays_absent_with_obsidian_workspace(self) -> None:
         vault = self.base / "vault"
@@ -184,11 +153,8 @@ class ConvergenceFixture(unittest.TestCase):
                 settings.write_text(json.dumps(current), encoding="utf-8")
                 receipt = self.converge(FakeCodex())
                 self.assertIsNone(receipt["failedDomain"])
-                config = (self.codex_home if scope == "global" else self.project / ".codex") / "config.toml"
-                parsed = tomllib.loads(config.read_text(encoding="utf-8"))
-                for key in ("sandbox_mode", "approval_policy", "approvals_reviewer", "network_access", "writable_roots", "sandbox_workspace_write"):
-                    self.assertNotIn(key, parsed)
-                self.assertIn("agents", parsed)
+                self.assertFalse((self.codex_home / "config.toml").exists())
+                self.assertFalse((self.project / ".codex").exists())
                 persisted = json.loads(settings.read_text(encoding="utf-8"))
                 for key, value in preferences.items():
                     self.assertEqual(persisted[key], value)
@@ -249,7 +215,7 @@ class ConvergenceFixture(unittest.TestCase):
                 self.assertEqual(second["status"], "current")
                 self.assertEqual(second["domains"]["config"]["workspaceDiagnostics"], diagnostics)
                 self.assertEqual(settings.read_bytes(), before)
-                self.assertEqual(native.calls, [(CODEX_BIN, "features", "list"), (CODEX_BIN, "mcp", "list", "--json")])
+                self.assertEqual(native.calls, [(CODEX_BIN, "mcp", "list", "--json")])
 
     def test_receipt_rejects_unbounded_workspace_diagnostics(self) -> None:
         receipt = self.converge(FakeCodex())
@@ -283,25 +249,6 @@ class ConvergenceFixture(unittest.TestCase):
             old_plugin.read_text(encoding="utf-8"),
             "operator-owned alias placeholder",
         )
-
-    def test_real_feature_change_still_propagates_restart_requirement(self) -> None:
-        native = FakeCodex(features={"multi_agent": False, "multi_agent_v2": True})
-        receipt = self.converge(native, authorize_runtime=True)
-
-        self.assertEqual(receipt["domains"]["features"]["status"], "changed")
-        self.assertTrue(receipt["domains"]["features"]["restartRequired"])
-        self.assertTrue(receipt["restartRequired"])
-
-    def test_real_agent_change_still_propagates_restart_requirement(self) -> None:
-        self.converge(FakeCodex(), authorize_runtime=True)
-        agent = self.codex_home / "agents" / "architect.toml"
-        agent.unlink()
-
-        receipt = self.converge(FakeCodex())
-
-        self.assertEqual(receipt["domains"]["agents"]["status"], "changed")
-        self.assertTrue(receipt["domains"]["agents"]["restartRequired"])
-        self.assertTrue(receipt["restartRequired"])
 
     def test_unmanaged_alias_is_reported_without_claiming_restart(self) -> None:
         helpers = CONVERGE.load_helpers(self.plugin)
@@ -368,48 +315,19 @@ class ConvergenceFixture(unittest.TestCase):
             self.assertEqual(Path(args.old_plugin).resolve(), self.plugin.resolve())
         self.assertNotIn("hooks", receipt["domains"])
 
-    def test_feature_repair_is_conditional_and_verified(self) -> None:
-        native = FakeCodex(features={"multi_agent": False, "multi_agent_v2": True})
-        receipt = self.converge(native, authorize_runtime=True)
-        self.assertEqual(receipt["domains"]["features"]["status"], "changed")
-        self.assertEqual(receipt["domains"]["features"]["changed"], ["multi_agent"])
-        self.assertEqual(native.calls.count((CODEX_BIN, "features", "enable", "multi_agent")), 1)
-        self.assertEqual(native.calls.count((CODEX_BIN, "features", "list")), 2)
-        parsed = CONVERGE.parse_features(
-            "Feature Name\tStage\tEnabled\n"
-            "guardianv2.thread_context                under development  false\n"
-            "unrelated malformed row ???\n"
-            "multi_agent\tunder development\ttrue\n"
-            "multi_agent_v2 future/stage true\n"
-        )
-        self.assertEqual(parsed, {"multi_agent": True, "multi_agent_v2": True})
-
-    def test_partial_failure_preserves_completed_work_and_rerun_resumes(self) -> None:
-        failing = FakeCodex(features={"multi_agent": False, "multi_agent_v2": True})
-        failing.fail_enable = True
-        partial = self.converge(failing)
+    def test_partial_failure_preserves_completed_settings_and_rerun_resumes(self) -> None:
+        partial = self.converge(FakeCodex(mcp={"malformed": True}))
         self.assertEqual(partial["status"], "partial-convergence")
-        self.assertEqual(partial["failedDomain"], "features")
-        self.assertEqual(partial["domains"]["features"]["errorCode"], "NATIVE_COMMAND_FAILED")
-        self.assertIn("config", partial["changedDomains"])
-        self.assertNotIn("runtime", partial["domains"])
+        self.assertEqual(partial["failedDomain"], "mcp")
+        self.assertEqual(partial["domains"]["mcp"]["errorCode"], "MCP_LIST_INVALID")
+        self.assertEqual(partial["changedDomains"], ["config"])
 
-        repaired = FakeCodex(features={"multi_agent": False, "multi_agent_v2": True})
-        resumed = self.converge(repaired, authorize_runtime=True)
-        self.assertEqual(resumed["status"], "converged")
-        self.assertNotIn("config", resumed["changedDomains"])
-        self.assertIn("features", resumed["changedDomains"])
-        self.assertTrue(resumed["restartRequired"])
+        settings = (self.codex_home / ".team-harness.json").read_bytes()
+        resumed = self.converge(FakeCodex())
+        self.assertEqual(resumed["status"], "current")
+        self.assertEqual((self.codex_home / ".team-harness.json").read_bytes(), settings)
 
-    def test_missing_required_native_output_and_unsafe_helper_are_bounded_failures(self) -> None:
-        malformed = FakeCodex()
-        malformed.invalid_features = True
-        failed = self.converge(malformed)
-        self.assertEqual(failed["failedDomain"], "features")
-        self.assertEqual(failed["domains"]["features"]["errorCode"], "REQUIRED_FEATURE_MISSING")
-        self.assertFalse(any(call[:3] == (CODEX_BIN, "features", "enable") for call in malformed.calls))
-
-        self.converge(FakeCodex(), authorize_runtime=True)
+    def test_symlinked_helper_is_rejected(self) -> None:
         helper = self.plugin / "skills/setup/scripts/manage_config.py"
         target = self.base / "unsafe-helper.py"
         target.write_text("{}", encoding="utf-8")
@@ -493,12 +411,11 @@ class ConvergenceFixture(unittest.TestCase):
         first = self.converge(FakeCodex(), authorize_runtime=True)
         self.assertIsNone(first["failedDomain"])
         config = self.codex_home / "config.toml"
-        before = config.read_bytes()
         second = self.converge(FakeCodex())
         self.assertEqual(second["status"], "current")
         self.assertNotIn("hooks", second["domains"])
         self.assertFalse(second["restartRequired"])
-        self.assertEqual(config.read_bytes(), before)
+        self.assertFalse(config.exists())
         self.assertFalse((self.plugin / "hooks").exists())
 
     def test_legacy_runtime_approval_is_ignored_and_never_writes_policy(self) -> None:
@@ -544,16 +461,17 @@ class ConvergenceFixture(unittest.TestCase):
         self.assertEqual(CONVERGE.process_group_options("posix"), {"start_new_session": True})
 
     def test_escalated_retry_cannot_write_a_second_domain(self) -> None:
-        self.converge(FakeCodex(), authorize_runtime=True)
-        native = FakeCodex(features={"multi_agent": False, "multi_agent_v2": True})
-        receipt = CONVERGE.run_convergence(
-            self.args(escalation_domain="config"),
-            native_runner=native,
-        )
-        receipt = CONVERGE.validate_receipt(receipt)
-        self.assertEqual(receipt["failedDomain"], "features")
-        self.assertEqual(receipt["domains"]["features"]["errorCode"], "ESCALATION_SCOPE_EXCEEDED")
-        self.assertNotIn((CODEX_BIN, "features", "enable", "multi_agent"), native.calls)
+        path = self.codex_home / ".team-harness.json"
+        original = b"{}"
+        path.write_bytes(original)
+        native = FakeCodex()
+        receipt = CONVERGE.validate_receipt(CONVERGE.run_convergence(
+            self.args(escalation_domain="bridge"), native_runner=native,
+        ))
+        self.assertEqual(receipt["failedDomain"], "config")
+        self.assertEqual(receipt["domains"]["config"]["errorCode"], "ESCALATION_SCOPE_EXCEEDED")
+        self.assertEqual(path.read_bytes(), original)
+        self.assertEqual(native.calls, [])
 
     def test_mcp_parser_rejects_unknown_native_fields(self) -> None:
         native = FakeCodex(mcp=[{
@@ -566,153 +484,22 @@ class ConvergenceFixture(unittest.TestCase):
         self.assertEqual(receipt["failedDomain"], "mcp")
         self.assertEqual(receipt["domains"]["mcp"]["errorCode"], "MCP_LIST_INVALID")
 
-    def test_managed_fallbacks_upgrade_with_backup_then_remain_current(self) -> None:
-        config = self.codex_home / "config.toml"
-        for model, effort in (
-            ("gpt-5.6-terra", "medium"),
-            ("gpt-5.6-luna", "max"),
-            ("gpt-6-luna", "max"),
-            ("gpt-6.1-sol", "max"),
+    def test_legacy_and_custom_native_toml_stays_byte_exact(self) -> None:
+        path = self.codex_home / "config.toml"
+        for config in (
+            b'[agents]\ndefault_subagent_model = "gpt-6.2-sol"\ndefault_subagent_reasoning_effort = "max"\n',
+            b'model = "selected"\n[agents]\ndefault_subagent_reasoning_effort = "high"\n',
+            b'model = "selected"\n[features]\nmulti_agent = false\nmulti_agent_v2 = false\n',
         ):
-            with self.subTest(model=model):
-                original = (
-                    'model = "operator-main"\nproject_doc_fallback_filenames = ["CLAUDE.md"]\n'
-                    f'[agents]\ndefault_subagent_model = "{model}"\n'
-                    f'default_subagent_reasoning_effort = "{effort}"\n'
-                ).encode()
-                config.write_bytes(original)
+            with self.subTest(config=config):
+                path.write_bytes(config)
                 receipt = self.converge(FakeCodex())
-                self.assertEqual(receipt["status"], "converged")
-                document = tomllib.loads(config.read_text(encoding="utf-8"))
-                self.assertEqual(document["model"], "operator-main")
-                self.assertEqual(document["agents"]["default_subagent_model"], "gpt-6.2-sol")
-                self.assertEqual(document["agents"]["default_subagent_reasoning_effort"], "max")
-                self.assertEqual(config.with_name("config.toml.bak").read_bytes(), original)
-                final_bytes = config.read_bytes()
-                repeated = self.converge(FakeCodex())
-                self.assertEqual(repeated["status"], "current")
-                self.assertEqual(config.read_bytes(), final_bytes)
-                self.assertEqual(config.with_name("config.toml.bak").read_bytes(), original)
-
-    def test_partial_custom_fallbacks_fill_only_the_missing_field(self) -> None:
-        config = self.codex_home / "config.toml"
-        cases = (
-            (
-                'default_subagent_model = "operator-model" # selected model\n',
-                {"default_subagent_model": "operator-model", "default_subagent_reasoning_effort": "max"},
-            ),
-            (
-                "default_subagent_reasoning_effort = 'high' # selected effort\n",
-                {"default_subagent_model": "gpt-6.2-sol", "default_subagent_reasoning_effort": "high"},
-            ),
-            (
-                'default_subagent_model = "operator-model"',
-                {"default_subagent_model": "operator-model", "default_subagent_reasoning_effort": "max"},
-            ),
-            (
-                'default_subagent_model = "gpt-5.6-luna"\n',
-                {"default_subagent_model": "gpt-5.6-luna", "default_subagent_reasoning_effort": "max"},
-            ),
-            (
-                'default_subagent_model = "gpt-6-luna"\n',
-                {"default_subagent_model": "gpt-6-luna", "default_subagent_reasoning_effort": "max"},
-            ),
-            (
-                'default_subagent_model = "gpt-6.1-sol"\n',
-                {"default_subagent_model": "gpt-6.1-sol", "default_subagent_reasoning_effort": "max"},
-            ),
-        )
-        for configured, expected in cases:
-            with self.subTest(configured=configured):
-                original = (
-                    '# operator preferences\nmodel = "operator-main"\n'
-                    'project_doc_fallback_filenames = ["NOTES.md"]\n'
-                    '[unrelated]\nkeep = { nested = [1, 2] }\n'
-                    '[agents]\nmax_threads = 7\n' + configured
-                ).encode()
-                config.write_bytes(original)
-                receipt = self.converge(FakeCodex())
-                self.assertEqual(receipt["status"], "converged")
-                document = tomllib.loads(config.read_text(encoding="utf-8"))
-                self.assertEqual(document["agents"], {"max_threads": 7, **expected})
-                self.assertTrue(receipt["domains"]["agents"]["customDefaultsPreserved"])
-                self.assertEqual(document["model"], "operator-main")
-                self.assertEqual(document["unrelated"], {"keep": {"nested": [1, 2]}})
-                self.assertEqual(document["project_doc_fallback_filenames"], ["NOTES.md", "CLAUDE.md"])
-                self.assertIn(configured, config.read_text(encoding="utf-8"))
-                self.assertEqual(config.with_name("config.toml.bak").read_bytes(), original)
-                final_bytes = config.read_bytes()
-                for _ in range(2):
-                    repeated = self.converge(FakeCodex())
-                    self.assertEqual(repeated["status"], "current")
-                    self.assertEqual(config.read_bytes(), final_bytes)
-                    self.assertEqual(config.with_name("config.toml.bak").read_bytes(), original)
-
-    def test_current_fallback_pair_is_preserved_when_adding_project_instructions(self) -> None:
-        config = self.codex_home / "config.toml"
-        original = (
-            '# operator formatting\n[agents]\n'
-            'default_subagent_model = "gpt-6.2-sol" # current model\n'
-            "default_subagent_reasoning_effort = 'max' # current effort\n"
-            '[other]\npreserve = true\n'
-        ).encode()
-        config.write_bytes(original)
-        receipt = self.converge(FakeCodex())
-        self.assertIsNone(receipt["failedDomain"])
-        document = tomllib.loads(config.read_text(encoding="utf-8"))
-        self.assertEqual(document["project_doc_fallback_filenames"], ["CLAUDE.md"])
-        self.assertTrue(document["other"]["preserve"])
-        self.assertIn(b'# operator formatting\n', config.read_bytes())
-        self.assertIn(original.split(b'\n', 1)[1], config.read_bytes())
-        final_bytes = config.read_bytes()
-        repeated = self.converge(FakeCodex())
-        self.assertEqual(repeated["status"], "current")
-        self.assertEqual(config.read_bytes(), final_bytes)
-        self.assertEqual(config.with_name("config.toml.bak").read_bytes(), original)
-
-    def test_completed_partial_fallback_stays_operator_owned_after_edits(self) -> None:
-        config = self.codex_home / "config.toml"
-        config.write_text('[agents]\ndefault_subagent_model = "gpt-6-luna"\n', encoding="utf-8")
-        first = self.converge(FakeCodex())
-        self.assertIsNone(first["failedDomain"])
-        edited = config.read_text(encoding="utf-8").replace(
-            'default_subagent_model = "gpt-6-luna"', 'default_subagent_model = "gpt-5.6-terra"'
-        ).replace(
-            'default_subagent_reasoning_effort = "max"', 'default_subagent_reasoning_effort = "medium"'
-        ).encode()
-        config.write_bytes(edited)
-        for _ in range(2):
-            receipt = self.converge(FakeCodex())
-            self.assertEqual(receipt["status"], "current")
-            self.assertTrue(receipt["domains"]["agents"]["customDefaultsPreserved"])
-            self.assertEqual(config.read_bytes(), edited)
-            self.assertEqual(tomllib.loads(edited.decode())["agents"], {
-                "default_subagent_model": "gpt-5.6-terra",
-                "default_subagent_reasoning_effort": "medium",
-            })
-
-    def test_other_complete_fallback_pairs_remain_operator_owned(self) -> None:
-        config = self.codex_home / "config.toml"
-        for model, effort in (
-            ("gpt-5.6-luna", "high"),
-            ("gpt-6-sol", "xhigh"),
-            ("gpt-6.1-sol", "xhigh"),
-        ):
-            with self.subTest(model=model):
-                original = (
-                    'model = "operator-main"\nproject_doc_fallback_filenames = ["CLAUDE.md"]\n'
-                    f'[agents]\ndefault_subagent_model = "{model}"\n'
-                    f'default_subagent_reasoning_effort = "{effort}"\n'
-                ).encode()
-                config.write_bytes(original)
-                receipt = self.converge(FakeCodex())
-                self.assertIn(receipt["status"], ("current", "converged"))
-                self.assertTrue(receipt["domains"]["agents"]["customDefaultsPreserved"])
-                self.assertEqual(config.read_bytes(), original)
-                self.assertFalse(config.with_name("config.toml.bak").exists())
+                self.assertIsNone(receipt["failedDomain"])
+                self.assertEqual(path.read_bytes(), config)
+                self.assertFalse(path.with_name("config.toml.bak").exists())
 
     def test_helper_integrity_is_verified_before_import(self) -> None:
-        helper = self.plugin / "skills/setup/scripts/manage_agents.py"
+        helper = self.plugin / "skills/setup/scripts/retire_agents.py"
         helper.write_text(helper.read_text(encoding="utf-8") + "\n", encoding="utf-8")
         receipt = self.converge(FakeCodex())
         self.assertEqual(receipt["failedDomain"], "preflight")
@@ -744,66 +531,48 @@ class ConvergenceFixture(unittest.TestCase):
         finally:
             CONVERGE.NATIVE_TIMEOUT_SECONDS = previous
 
-    def test_agent_cli_installs_every_bundled_role_and_repairs_missing_inline_reviewer(self) -> None:
-        script = self.plugin / "skills/setup/scripts/manage_agents.py"
-        bundled = self.plugin / "skills/setup/assets/agents"
-        expected = {asset.stem: asset.read_bytes() for asset in bundled.glob("*.toml")}
-        self.assertIn("inline-reviewer", expected)
-        for scope in ("global", "project"):
-            with self.subTest(scope=scope):
-                def run(command: str) -> dict[str, object]:
-                    result = subprocess.run(
-                        [sys.executable, str(script), command, "--scope", scope],
-                        text=True, capture_output=True, timeout=20, check=False,
-                    )
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    return json.loads(result.stdout)
-
-                inspected = run("inspect")
-                self.assertEqual({row["role"] for row in inspected["agents"]}, set(expected))
-                installed = run("sync")
-                self.assertEqual(set(installed["changed"]), set(expected))
-                self.assertTrue(installed["restartRequired"])
-                for row in installed["agents"]:
-                    self.assertEqual(row["status"], "current")
-                    self.assertEqual(Path(row["path"]).read_bytes(), expected[row["role"]])
-                reviewer = Path(installed["directory"]) / "inline-reviewer.toml"
-                reviewer.unlink()
-                repaired = run("sync")
-                self.assertEqual(repaired["changed"], ["inline-reviewer"])
-                self.assertTrue(repaired["restartRequired"])
-                self.assertEqual(reviewer.read_bytes(), expected["inline-reviewer"])
-                current = run("sync")
-                self.assertEqual(current["changed"], [])
-                self.assertFalse(current["restartRequired"])
-
-    def test_convergence_removes_only_managed_retired_aliases(self) -> None:
-        self.converge(FakeCodex())
+    def test_convergence_retires_exact_legacy_files_and_keeps_custom_ones(self) -> None:
         agents = self.codex_home / "agents"
-        retired = agents / "pipeline-architect.toml"
-        former_asset = (agents / "architect.toml").read_bytes()
-        retired.write_bytes(former_asset.replace(b'name = "architect"', b'name = "pipeline-architect"'))
-        retired_review = agents / "pr-review-verifier.toml"
-        retired_review.write_bytes(former_asset.replace(b'name = "architect"', b'name = "pr-review-verifier"'))
-        custom = agents / "reviewer.toml"
-        custom.write_bytes(b'name = "reviewer"\ndescription = "Operator role"\n')
+        agents.mkdir()
+        managed = b'# Team Harness fixture\nname = "architect"\n'
+        custom = managed + b'description = "My architecture review"\n'
+        old_file = agents / "architect.toml"
+        old_file.write_bytes(managed.replace(b"\n", b"\r\n"))
+        modified_file = agents / "tester.toml"
+        modified_file.write_bytes(custom)
+        unrelated = agents / "my-tool.toml"
+        unrelated.write_bytes(managed)
+        project_agents = self.project / ".codex" / "agents"
+        project_agents.mkdir(parents=True)
+        project_file = project_agents / old_file.name
+        project_file.write_bytes(managed)
+        originals = {path: path.read_bytes() for path in (modified_file, unrelated, project_file)}
 
-        receipt = self.converge(FakeCodex())
+        load_helpers = CONVERGE.load_helpers
 
-        self.assertEqual(receipt["status"], "converged")
-        self.assertEqual(receipt["domains"]["agents"]["changedCount"], 2)
-        self.assertTrue(receipt["restartRequired"])
-        self.assertFalse(retired.exists())
-        self.assertFalse(retired_review.exists())
-        self.assertEqual(custom.read_bytes(), b'name = "reviewer"\ndescription = "Operator role"\n')
-        self.assertEqual(self.converge(FakeCodex())["status"], "current")
+        def load_fixture(plugin: Path):
+            helpers = load_helpers(plugin)
+            digest = hashlib.sha256(managed).hexdigest()
+            helpers["legacyAgents"].RELEASED_DIGESTS = {name: (digest,) for name in (old_file.name, modified_file.name)}
+            return helpers
+
+        with mock.patch.object(CONVERGE, "load_helpers", side_effect=load_fixture):
+            first = self.converge(FakeCodex())
+            second = self.converge(FakeCodex())
+
+        self.assertEqual(first["domains"]["legacyAgents"]["removedCount"], 1)
+        self.assertEqual(first["domains"]["legacyAgents"]["preservedCount"], 1)
+        self.assertFalse(old_file.exists())
+        self.assertEqual({path: path.read_bytes() for path in originals}, originals)
+        self.assertEqual(second["status"], "current")
+        self.assertEqual(second["domains"]["legacyAgents"]["removedCount"], 0)
 
     def test_existing_helper_clis_remain_compatible(self) -> None:
         env = os.environ.copy()
         scripts = self.plugin / "skills/setup/scripts"
         commands = [
             [sys.executable, str(scripts / "manage_config.py"), "ensure", "--version", PLUGIN_VERSION],
-            [sys.executable, str(scripts / "manage_agents.py"), "inspect", "--scope", "global"],
+            [sys.executable, str(scripts / "retire_agents.py"), "--scope", "global"],
         ]
         for command in commands:
             result = subprocess.run(command, env=env, text=True, capture_output=True, timeout=20, check=False)

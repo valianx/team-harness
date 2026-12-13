@@ -8,9 +8,9 @@
 
 - [ ] Work is on a task branch based on `main`, using repository or native-host naming conventions
 - [ ] Commits follow conventional-commit format (`feat(area): …`)
-- [ ] If this touches a distributed runtime input (`agents/`, `skills/`, `hooks/`,
+- [ ] If this touches a distributed runtime input (`references/`, `skills/`, `hooks/`,
       `plugins/team-harness/`, `.agents/`, `.codex/`, `runtime/`, `tools/codex-runtime/`,
-      `tools/pi-runtime/`, `tools/skill-sync/`, `assets.go`, `installer-assets/`,
+      `tools/skill-sync/`, `assets.go`, `installer-assets/`,
       published `bin/` scripts, or production `cmd/install/`): bumped the version once in all five
       current sites — `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`
       `plugins[0].version`, `plugins/team-harness/.codex-plugin/plugin.json`,

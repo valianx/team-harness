@@ -1,5 +1,7 @@
 ---
 name: background
+metadata:
+  team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 description: Dispatch bounded work through OpenCode native subtasks and report progress and results.
 ---
 

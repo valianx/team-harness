@@ -8,7 +8,7 @@ candidates or checked location and ask for the intended feature.
 
 Select the relevant supported engine matrix for the reported behavior. Check
 the repository's existing browser runner, fixtures and CI configuration.
-Use the [cross-browser reference](../../agents/testing-refs/cross-browser.md)
+Use the [cross-browser reference](../../references/testing-refs/cross-browser.md)
 for matrix design and diagnosis. Run routine single-engine checks through
 [test](../test/SKILL.md). Use the full matrix when a symptom depends on an
 engine, branded channel or viewport, or when the release scope requires it.

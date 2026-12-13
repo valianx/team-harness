@@ -1,13 +1,13 @@
 {
   "name": "th",
   "displayName": "Team Harness",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Shared development workflows using the native agents and permissions of Claude Code, Codex, and OpenCode.",
   "author": {
     "name": "Mario Gutierrez"
   },
   "repository": "https://github.com/valianx/team-harness",
   "license": "MIT",
-  "keywords": ["orchestration", "agents", "workflow", "development"],
+  "keywords": ["skills", "guides", "workflow", "development"],
   "hooks": "./.claude-plugin/hooks.json"
 }

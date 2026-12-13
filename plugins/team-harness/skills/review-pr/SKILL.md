@@ -18,9 +18,8 @@ workflow:
 
 1. Treat the live operator request for `$team-harness:review-pr` as the canonical
    `$ARGUMENTS` value. Examples written as `/th:review-pr` name the same capability; do not try to execute them as shell commands.
-2. Keep the current primary thread as coordinator. A canonical instruction to
-   invoke `th:orchestrator` means execute that routing decision in the current
-   primary thread. Never spawn a persistent or nested orchestrator.
+2. Work in the current chat with its selected model and reasoning effort.
+   Use references as guidance on demand.
 3. Translate Claude tool names to the closest native Codex tools. Run all review checks in the current chat without delegation. Use bounded native reads and preserve the operator's publication decision.
 4. Resolve persistent settings from
    `${CODEX_HOME:-$HOME/.codex}/.team-harness.json`. Never depend on a Claude

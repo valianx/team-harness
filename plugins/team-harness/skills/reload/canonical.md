@@ -25,7 +25,7 @@ Read only the matching runtime procedure:
 ## Activation contract
 
 Cover the whole Team Harness installation: skill and command discovery, active
-workflow instructions and supporting resources, agent definitions, effective
+workflow instructions and supporting resources, effective
 plugin configuration, hooks, and plugin-provided or configured MCP services.
 Use the installation manifest, runtime adapter and existing update evidence to
 identify applicable components; mark absent integrations as not applicable.
@@ -40,7 +40,7 @@ Refresh discovery for all Team Harness skills and commands. Reread the flows
 relevant to the current request from the validated installed Team Harness
 version. Use those updated instructions for the current request and subsequent
 resource reads.
-Instruction rereading alone does not refresh loaded agents, hooks or MCP
+Instruction rereading alone does not refresh loaded hooks or MCP
 processes. Keep the operator's scope, approvals, selected model and ongoing work.
 
 Attempt each supported refresh once and complete independent components even

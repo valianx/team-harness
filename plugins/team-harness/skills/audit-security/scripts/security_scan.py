@@ -5,9 +5,7 @@
 #
 # Audits the shipped assets of a team-harness asset tree for the security
 # issues a config-distribution repo must never ship:
-#   Check 0 (FAIL) — roster names that do not resolve to agent files
-#   Check 1 (FAIL) — read-only/no-mutation agents carrying forbidden tools
-#   Check 2 (FAIL) — Codex inline-reviewer projection outside the read-only schema
+#   Check 0 (FAIL) — packaged agent registrations bypass native selection
 #   Check 3 (FAIL) — hooks/*.sh containing injection anti-patterns
 #   Check 4 (WARN) — hooks.json manifest non-canonical command / over-permissive matcher
 #   Check 5 (FAIL) — concrete secrets in shipped assets
@@ -15,8 +13,7 @@
 # Usage:
 #   python3 skills/audit-security/scripts/security_scan.py [--root <asset-root>]
 #   (or via the repo wrapper: python3 tests/test_security_scan.py)
-# The asset root defaults to the nearest ancestor with Markdown agent assets.
-# Per-skill agents/openai.yaml discovery metadata does not identify a roster.
+# Resolve the nearest package with shared guides.
 # Exit code:
 #   0 if all FAIL-severity checks pass (WARN findings may still be printed)
 #   1 if any FAIL finding is present
@@ -31,7 +28,6 @@ import json
 import re
 import sys
 import tempfile
-import tomllib
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
@@ -44,67 +40,24 @@ if sys.stdout.encoding and sys.stdout.encoding.lower().startswith("cp"):
 # Paths
 # ---------------------------------------------------------------------------
 def _resolve_asset_root() -> Path:
-    argv = sys.argv[1:]
-    if "--root" in argv:
-        idx = argv.index("--root")
-        if idx + 1 >= len(argv):
-            sys.exit("asset root not found — pass --root <path>")
-        root = Path(argv[idx + 1]).resolve()
-        if not (root / "agents").is_dir():
-            sys.exit(f"--root {root} has no agents/ directory")
-        return root
-    for ancestor in Path(__file__).resolve().parents:
-        if any(
-            agent.is_file() and agent.name != "README.md" and not agent.name.startswith("ref-")
-            for agent in (ancestor / "agents").glob("*.md")
-        ):
-            return ancestor
-    sys.exit("asset root not found — pass --root <path>")
+    if "--root" in sys.argv:
+        index = sys.argv.index("--root") + 1
+        if index == len(sys.argv):
+            sys.exit("pass --root <asset-root>")
+        candidates = [Path(sys.argv[index]).resolve()]
+    else:
+        candidates = Path(__file__).resolve().parents
+    for root in candidates:
+        if (root / "references/_shared").is_dir() or (root / "th-references/agents/_shared").is_dir():
+            return root
+    sys.exit("TH references not found — pass --root <asset-root>")
 
 
 REPO_ROOT = _resolve_asset_root()
-AGENTS_DIR = REPO_ROOT / "agents"
+OPENCODE = (REPO_ROOT / "th-references/agents/_shared").is_dir()
 HOOKS_DIR = REPO_ROOT / "hooks"
 PLUGIN_DIR = REPO_ROOT / ".claude-plugin"
-CODEX_AGENTS_DIR = REPO_ROOT / ".codex" / "agents"
 
-# ---------------------------------------------------------------------------
-# Constants — this file is their single source of truth. They were previously
-# mirrored from tests/test_agent_structure.py, which has been retired; the
-# mirror-integrity check that guarded the copy is gone with it because there is
-# no longer a second copy to diverge from. Keep these two lists correct here.
-# ---------------------------------------------------------------------------
-
-# These agents MUST NOT carry Bash in their frontmatter tools:.
-# A read-only agent gaining Bash is a trust-boundary regression, which is why
-# the list is declared rather than derived.
-READ_ONLY_AGENTS = {
-    "architect", "security", "qa", "plan-reviewer", "mentor", "adversary",
-    "inline-reviewer", "researcher", "code-researcher", "research-consolidator",
-}
-
-EXACT_READ_TOOLS = {
-    "inline-reviewer": ["Read", "Glob", "Grep"],
-    "researcher": ["Read", "Glob", "Grep", "WebFetch", "WebSearch"],
-    "code-researcher": ["Read", "Glob", "Grep"],
-    "research-consolidator": ["Read", "Glob", "Grep"],
-}
-
-# These roles have explicit no-mutation boundaries.
-NO_MUTATION_AGENTS = set(EXACT_READ_TOOLS)
-
-# The full agent roster. check_0_roster_reachability() below fails when a name
-# here no longer resolves to a file.
-EXPECTED_AGENTS = [
-    "orchestrator", "architect", "agent-builder", "security",
-    "qa", "gcp-cost-analyzer", "gcp-infra", "init-project", "implementer", "tester",
-    "plan-reviewer", "diagrammer", "documenter", "likec4-diagrammer",
-    "d2-diagrammer", "translator", "delivery", "mentor",
-    "researcher", "research-consolidator", "code-researcher", "adversary", "ux-reviewer",
-    "inline-reviewer",
-]
-
-# ---------------------------------------------------------------------------
 # Check 5 — detector-file allowlist (skipped wholesale).
 # These files hold secret regex literals and/or constructed test fixtures; a
 # naive scan would false-FAIL the clean tree.
@@ -176,31 +129,6 @@ def read(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace")
 
 
-def parse_frontmatter(text: str) -> dict[str, str]:
-    """Extract the YAML frontmatter block as a flat key→value dict.
-    Deliberately minimal — a flat scan is all Checks 1 and 2 need."""
-    if not text.startswith("---"):
-        return {}
-    end = text.find("\n---", 3)
-    if end < 0:
-        return {}
-    block = text[3:end].strip()
-    out: dict[str, str] = {}
-    for line in block.splitlines():
-        if ":" in line:
-            k, _, v = line.partition(":")
-            out[k.strip()] = v.strip()
-    return out
-
-
-def tools_list(fm: dict[str, str]) -> list[str]:
-    """Parse the tools: field into a list of stripped tool names."""
-    raw = fm.get("tools", "")
-    if not raw:
-        return []
-    return [t.strip() for t in raw.split(",")]
-
-
 def repo_rel(path: Path) -> str:
     """Return a repo-relative path string for display."""
     try:
@@ -209,156 +137,20 @@ def repo_rel(path: Path) -> str:
         return str(path)
 
 
-def codex_projection_errors(manifest: dict[object, object]) -> list[str]:
-    """Validate the Codex 0.146 read-only projection boundary."""
-    errors: list[str] = []
-    if "capabilities" in manifest:
-        errors.append("Codex 0.146 rejects capabilities tables in custom-agent TOML")
-    if manifest.get("sandbox_mode") != "read-only":
-        errors.append("sandbox_mode must be read-only")
-    return errors
-
-
-def scan_codex_inline_reviewer(directory: Path) -> tuple[bool, list[str]]:
-    path = directory / "inline-reviewer.toml"
-    if not path.exists():
-        return False, []
-    try:
-        manifest = tomllib.loads(read(path))
-    except (OSError, tomllib.TOMLDecodeError) as error:
-        return True, [f"invalid Codex projection: {error}"]
-    return True, codex_projection_errors(manifest)
-
-
-# ---------------------------------------------------------------------------
-# Check 0 — roster reachability: every name in EXPECTED_AGENTS/READ_ONLY_AGENTS
-# resolves to a real file under agents/. The two lists are now declared here
-# (see above) rather than mirrored from another suite, so there is no second
-# copy left to diverge from. What remains worth checking is that neither list
-# names an agent that no longer exists: Check 1 treats a missing agent file as
-# "not our concern", so a stale name silently removes that agent from the scan
-# while the run stays green. Reachability is a
-# property of the filesystem and fails loudly.
-# ---------------------------------------------------------------------------
-
-def check_0_roster_reachability() -> int:
-    """Return count of FAIL findings."""
+def check_0_package() -> int:
+    """Check only distributed roots. The OpenCode config belongs to the user."""
+    if OPENCODE:
+        print("  [SKIP] check-0 — user-owned OpenCode settings")
+        return 0
     before = len(findings)
-
-    for name in sorted(set(EXPECTED_AGENTS) | READ_ONLY_AGENTS | NO_MUTATION_AGENTS):
-        if not (AGENTS_DIR / f"{name}.md").is_file():
-            finding(
-                "FAIL",
-                "check-0",
-                f"roster names '{name}' but agents/{name}.md does not exist —"
-                " Checks 1 and 2 skip a missing file, so this name silently"
-                " drops out of the scan instead of failing it",
-            )
-
-    unknown = set(READ_ONLY_AGENTS) - set(EXPECTED_AGENTS)
-    if unknown:
-        finding(
-            "FAIL",
-            "check-0",
-            f"READ_ONLY_AGENTS contains {sorted(unknown)!r}, absent from"
-            " EXPECTED_AGENTS — the read-only tier must be a subset of the roster",
-        )
-
-    unknown = NO_MUTATION_AGENTS - set(EXPECTED_AGENTS)
-    if unknown:
-        finding(
-            "FAIL",
-            "check-0",
-            f"NO_MUTATION_AGENTS contains {sorted(unknown)!r}, absent from EXPECTED_AGENTS",
-        )
-
+    for pattern in ("agents/**/*.md", ".codex/agents/*.toml", "skills/setup/assets/agents/*.toml"):
+        for path in REPO_ROOT.glob(pattern):
+            finding("FAIL", "check-0", f"unexpected agent registration: {repo_rel(path)}")
     if len(findings) == before:
-        print("  [PASS] check-0 — every rostered agent resolves to a real file and"
-              " the read-only tier is a subset of the roster")
+        print("  [PASS] check-0 — skills use native model selection")
     return len(findings) - before
 
 
-# ---------------------------------------------------------------------------
-# Check 1 — read-only tiers must not carry forbidden mutation tools
-# ---------------------------------------------------------------------------
-
-def check_1_readonly_bash() -> int:
-    """Return count of FAIL findings."""
-    before = len(findings)
-    passed_count = 0
-    for agent_name in READ_ONLY_AGENTS:
-        path = AGENTS_DIR / f"{agent_name}.md"
-        if not path.exists():
-            # A missing agent file is reported by check_0_roster_reachability();
-            # not our concern here — skip silently.
-            continue
-        fm = parse_frontmatter(read(path))
-        agent_tools = tools_list(fm)
-        if "Bash" in agent_tools:
-            finding(
-                "FAIL",
-                "check-1",
-                f"agents/{agent_name}.md — read-only-tier agent carries Bash in tools: "
-                f"(privilege-escalation grant)",
-            )
-        else:
-            passed_count += 1
-
-        if agent_name in NO_MUTATION_AGENTS:
-            forbidden = sorted({"Bash", "Edit", "Write"} & set(agent_tools))
-            if forbidden:
-                finding(
-                    "FAIL",
-                    "check-1",
-                    f"agents/{agent_name}.md — no-mutation agent carries {forbidden!r} in tools:",
-                )
-
-        expected_tools = EXACT_READ_TOOLS.get(agent_name)
-        if expected_tools is not None and agent_tools != expected_tools:
-            # An opencode-projected agent (marked th-origin) carries a
-            # deny-by-default permission block instead of a tools: field; the
-            # exact tools allowlist is a source-tree contract, not a projected
-            # one. The Bash/mutation checks above still apply.
-            if "th-origin" in fm and "tools" not in fm:
-                print(
-                    f"  [SKIP] check-1 — agents/{agent_name}.md is an opencode"
-                    " projection (th-origin, no tools:) — exact allowlist"
-                    " check not applicable"
-                )
-            else:
-                finding(
-                    "FAIL",
-                    "check-1",
-                    f"agents/{agent_name}.md — capability allowlist is {agent_tools!r},"
-                    f" expected exactly {expected_tools!r}",
-                )
-
-    if len(findings) == before:
-        print(
-            f"  [PASS] check-1 — {passed_count} read-only-tier agents audited;"
-            " inline-reviewer and research agents expose their exact read-only allowlists"
-        )
-    return len(findings) - before
-
-
-# ---------------------------------------------------------------------------
-# Check 2 — optional Codex inline-reviewer projection stays read-only
-# ---------------------------------------------------------------------------
-
-def check_2_codex_inline_reviewer() -> int:
-    """Validate any project-scoped Codex projection without requiring one."""
-    before = len(findings)
-    discovered, errors = scan_codex_inline_reviewer(CODEX_AGENTS_DIR)
-    for error in errors:
-        path = CODEX_AGENTS_DIR / "inline-reviewer.toml"
-        finding("FAIL", "check-2", f"{repo_rel(path)} — {error}")
-
-    if len(findings) == before:
-        status = "read-only and omits unsupported capabilities" if discovered else "optional projection absent"
-        print(f"  [PASS] check-2 — Codex inline-reviewer: {status}")
-    return len(findings) - before
-
-# ---------------------------------------------------------------------------
 # Check 3 — hooks/*.sh must not contain injection anti-patterns
 # ---------------------------------------------------------------------------
 
@@ -545,13 +337,24 @@ def check_4_manifest_commands() -> int:
 # Check 5 — no concrete secrets in shipped assets
 # ---------------------------------------------------------------------------
 
-# Directories to scan for secrets.
-SECRET_SCAN_ROOTS = [
-    AGENTS_DIR,
-    REPO_ROOT / "skills",
-    HOOKS_DIR,
-    PLUGIN_DIR,
-]
+def secret_scan_roots(root: Path, opencode: bool):
+    if not opencode:
+        return [root / name for name in (
+            "references", "skills", "installer-assets/pi-skills", "hooks", ".claude-plugin"
+        )]
+
+    # OpenCode shares its skills directory with other packages.
+    roots = [root / "th-references/agents", root / "th-references/docs"]
+    for entry in (root / "skills").glob("*/SKILL.md"):
+        if not entry.is_file() or entry.is_symlink() or entry.parent.is_symlink():
+            continue
+        try:
+            header, end, _ = read(entry).partition("\n---\n")
+        except OSError:
+            continue
+        if end and header.startswith("---\n") and re.search(r"(?m)^  team-harness/config: ", header):
+            roots.append(entry.parent)
+    return roots
 
 # Directory-name segments that are skipped wholesale (dependency caches,
 # virtualenvs, compiled artefacts that may legitimately contain pattern bytes).
@@ -594,11 +397,11 @@ def check_5_secrets() -> int:
     before = len(findings)
     files_scanned = 0
 
-    for root in SECRET_SCAN_ROOTS:
-        if not root.exists():
+    for root in secret_scan_roots(REPO_ROOT, OPENCODE):
+        if root.is_symlink() or not root.exists():
             continue
         for path in sorted(root.rglob("*")):
-            if not path.is_file():
+            if path.is_symlink() or not path.is_file():
                 continue
             if _is_allowlisted(path):
                 continue
@@ -633,82 +436,18 @@ def check_5_secrets() -> int:
 # Secret values are constructed programmatically at runtime.
 # ---------------------------------------------------------------------------
 
-def _self_test_check_1() -> None:
-    """Exercise read-only and no-mutation tool validation with an authorized writer as control."""
+def _self_test_package() -> None:
     from contextlib import redirect_stdout
     from unittest.mock import patch
 
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        (root / "implementer.md").write_text(
-            "---\nname: implementer\ntools: Read, Write, Edit, Bash\n---\n", encoding="utf-8")
-        (root / "architect.md").write_text(
-            "---\nname: architect\ntools: Read, Glob, Grep, Write, Edit\n---\n", encoding="utf-8")
-        (root / "documenter.md").write_text(
-            "---\nname: documenter\ntools: Read, Write, Edit, Bash\n---\n", encoding="utf-8")
-        valid_tools = {
-            "inline-reviewer": "Read, Glob, Grep",
-            "researcher": "Read, Glob, Grep, WebFetch, WebSearch",
-            "code-researcher": "Read, Glob, Grep",
-            "research-consolidator": "Read, Glob, Grep",
-        }
-        inline_reviewer = root / "inline-reviewer.md"
-        cases = [
-            (
-                "inline-reviewer",
-                inline_reviewer,
-                (("Read, Glob, Grep", False),
-                 ("Read, Glob, Grep, Bash", True),
-                 ("Read, Glob, Grep, Edit", True),
-                 ("Read, Glob, Grep, Write", True),
-                 ("Read, Glob, Grep, Task", True)),
-            ),
-        ]
-        for name in ("researcher", "code-researcher", "research-consolidator"):
-            tools = valid_tools[name]
-            toolsets = [(tools, False)]
-            toolsets.extend((tools + ", " + forbidden, True) for forbidden in (
-                "Bash", "Edit", "Write", "NotebookEdit", "Task", "mcp__github__create_issue",
-            ))
-            if name == "researcher":
-                toolsets.append(("Read, Glob, Grep, WebFetch", True))
-            else:
-                toolsets.extend(((tools + ", WebFetch", True), (tools + ", WebSearch", True)))
-            cases.append((name, root / f"{name}.md", toolsets))
-        checked = 0
-        for agent_name, agent_path, toolsets in cases:
-            for toolset, should_fail in toolsets:
-                metadata_cases = (f"name: {agent_name}\n",)
-                if agent_name in ("researcher", "code-researcher", "research-consolidator"):
-                    metadata_cases += ("", "name: implementer\n")
-                for metadata in metadata_cases:
-                    for name, tools in valid_tools.items():
-                        (root / f"{name}.md").write_text(
-                            f"---\nname: {name}\ntools: {tools}\n---\n", encoding="utf-8")
-                    agent_path.write_text(
-                        f"---\n{metadata}tools: {toolset}\n---\n", encoding="utf-8")
-                    with patch.dict(globals(), {"AGENTS_DIR": root, "findings": []}), redirect_stdout(io.StringIO()):
-                        failures = check_1_readonly_bash()
-                    assert (failures > 0) == should_fail, f"check-1 {agent_name} fixture: {metadata!r}, {toolset}"
-                    checked += 1
-        print(f"  [PASS] check-1 fixtures: {checked} tool/identity cases with 3 authorized writers present")
-
-
-def _self_test_check_2() -> None:
-    """Check the surviving Codex inline-reviewer projection."""
-    with tempfile.TemporaryDirectory() as directory:
-        root = Path(directory)
-        projection = root / "inline-reviewer.toml"
-        source = 'name = "inline-reviewer"\nsandbox_mode = "read-only"\n'
-        projection.write_text(source, encoding="utf-8")
-        assert scan_codex_inline_reviewer(root) == (True, [])
-        for invalid in (
-            source + '[capabilities]\ndefault = "deny"\nallow = ["read", "glob", "grep"]\n',
-            source.replace('"read-only"', '"workspace-write"'),
-        ):
-            projection.write_text(invalid, encoding="utf-8")
-            discovered, errors = scan_codex_inline_reviewer(root)
-            assert discovered and errors, "check-2 fixture: changed capabilities or sandbox must fail"
+        for name in ("agents/example.md", ".codex/agents/example.toml", "skills/setup/assets/agents/example.toml"):
+            file = root / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.touch()
+        with patch.dict(globals(), {"REPO_ROOT": root, "OPENCODE": False, "findings": []}), redirect_stdout(io.StringIO()):
+            assert check_0_package() == 3
 
 
 def _self_test_check_3() -> None:
@@ -784,8 +523,7 @@ def run_positive_fixtures() -> None:
     print("=== Positive fixtures (AC-9) ===")
     fixture_errors: list[str] = []
     for name, fn in [
-        ("check-1: read-only/no-mutation agent tool boundary", _self_test_check_1),
-        ("check-2: Codex 0.146 projection with capabilities table", _self_test_check_2),
+        ("check-0: unexpected agent registration", _self_test_package),
         ("check-3: curl | bash injection", _self_test_check_3),
         ("check-4: non-canonical chained manifest command", _self_test_check_4),
         ("check-5: programmatic AWS key fixture", _self_test_check_5),
@@ -815,27 +553,18 @@ def main() -> None:
     print("=== Suite 12: security self-scan ===")
     print()
 
-    print("--- Check 0: rostered agents resolve to real files ---")
-    check_0_roster_reachability()
+    print("--- Check 0: native agent selection ---")
+    check_0_package()
     print()
 
-    print("--- Check 1: read-only/no-mutation tools stay within bounds ---")
-    check_1_readonly_bash()
-    print()
+    if not OPENCODE:
+        print("--- Check 3: hooks/*.sh free of injection anti-patterns ---")
+        check_3_hook_injection()
+        print()
 
-    print("--- Check 2: optional Codex inline-reviewer stays read-only ---")
-    check_2_codex_inline_reviewer()
-    print()
-
-    print()
-
-    print("--- Check 3: hooks/*.sh free of injection anti-patterns ---")
-    check_3_hook_injection()
-    print()
-
-    print("--- Check 4: hook manifests use canonical command form (WARN only) ---")
-    check_4_manifest_commands()
-    print()
+        print("--- Check 4: hook manifests use canonical command form (WARN only) ---")
+        check_4_manifest_commands()
+        print()
 
     print("--- Check 5: no concrete secrets in shipped assets ---")
     check_5_secrets()

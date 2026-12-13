@@ -11,13 +11,9 @@ Run the repository's checks and any diagnostics selected for concrete questions.
 Record actual outcomes and gaps in the existing plan or handoff.
 
 Use [workspace](../workspace/SKILL.md) to reuse the bound file home or verified
-gpt-space effort. Main retains remote outcomes in the same Page; local test/log
-and frozen review outputs use declared operational storage. Supply reviewers
-pinned excerpts or immutable captures, not moving Page content. Remote IDs/URLs
-are not file paths and no Markdown mirror is required. Missing capability leaves
-the same binding and pending context update explicit. Main coordinates with native tools and
-permissions. Reuse authorization for unchanged work and ask only for a missing
-decision. Specialists provide evidence and recommendations; Main judges them.
+gpt-space effort. Keep remote outcomes in the same Page. Use declared
+operational storage for local test or review output. Give a requested reviewer
+the relevant pinned evidence and keep the native model and permissions.
 
 Compare the actual candidate with the objective and relevant scenarios. Reuse
 candidate-bound test results and assessments whose relevant inputs are unchanged.
@@ -36,6 +32,3 @@ Use [verify](../verify/SKILL.md) for selected independent review. Preserve
 findings and missing coverage. Main judges recommendations,
 verifies corrections and reuses valid evidence when unaffected.
 Continue to [delivery](../deliver/SKILL.md) at the requested endpoint.
-
-Use Codex's native agent and task tools. Never require a Claude executable or
-configuration.

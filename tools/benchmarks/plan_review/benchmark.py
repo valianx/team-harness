@@ -18,7 +18,7 @@ import time
 
 
 ROOT = Path(__file__).resolve().parent
-SOURCE_PATHS = ("agents/plan-reviewer.md", "skills/plan-review/SKILL.md", "skills/spec/references/development-phases.md")
+SOURCE_PATHS = ("skills/plan-review/SKILL.md", "skills/spec/references/development-phases.md")
 MATERIAL = {"functional", "security", "structural"}
 NON_TOOL_ITEMS = {"agent_message", "reasoning", "error"}
 DIAGNOSTIC_LIMIT = 8
@@ -157,7 +157,10 @@ def snapshot(repo, ref):
         return result.stdout.strip()
     commit = git("rev-parse", "--verify", ref + "^{commit}")
     tree = git("rev-parse", commit + "^{tree}")
-    files = {path: git("show", f"{commit}:{path}") for path in SOURCE_PATHS}
+    guide = "references/plan-reviewer.md"
+    if not git("ls-tree", "--name-only", commit, "--", guide):
+        guide = "agents/plan-reviewer.md"  # Historical baselines before v4.2.
+    files = {path: git("show", f"{commit}:{path}") for path in (guide, *SOURCE_PATHS)}
     return {"repository": str(Path(repo).resolve()), "commit": commit, "tree": tree,
             "source_sha256": digest(files), "file_sha256": {p: hashlib.sha256(t.encode()).hexdigest() for p, t in files.items()}, "files": files}
 

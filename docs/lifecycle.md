@@ -5,7 +5,7 @@ opencode and Pi. Pi owns its native package, extension and generated skill
 lifecycle; see the [Pi runtime guide](./pi-runtime.md). The table retains the detailed CC/opencode comparison; Codex uses the
 same tag/version namespace, consumes the tagged Git tree through its repository
 marketplace. Use `init` for intake, `spec` for a Markdown plan or `implement`
-for a direct change. Setup configures optional specialist agents. See
+for a direct change. Setup configures preferences. See
 [`codex-runtime.md`](./codex-runtime.md).
 
 Each stage is marked:
@@ -20,9 +20,9 @@ Each stage is marked:
 
 | Stage | Claude Code | opencode | Classification |
 |---|---|---|---|
-| **author** | Single source: `agents/*.md`, `skills/*/SKILL.md`, and retained Claude session-context/observation assets. | The canonical skill catalog is projected through opencode-native adapters; agents/commands receive their existing emit-time deltas. The local inline reviewer receives a deny-by-default read/glob/grep permission map. No Team Harness policy-hook layer is installed. | asymmetric |
+| **author** | Single source: `references/*.md`, `skills/*/SKILL.md`, and retained Claude session-context/observation assets. | The canonical skill catalog is projected through opencode-native adapters. Guides are installed as plain Markdown. | asymmetric |
 | **build** | The plugin distributes the git tree as-is, including retained Claude runtime assets. | The Go installer binary is cross-compiled per release (`release.yml`, 5 platform targets, `CGO_ENABLED=0`). | asymmetric |
-| **test** | `tests/run-all.sh` exercises retained Claude context/observation behavior and repository validation suites. | Go and Node projection tests cover the deny-by-default PR specialists in addition to installation, preservation, data-home, ledger, and default-agent configuration. | asymmetric |
+| **test** | `tests/run-all.sh` exercises retained Claude context/observation behavior and repository validation suites. | Go and Node projection tests cover installation, preservation, data-home, ledger, and default-agent configuration. | asymmetric |
 | **version** | `.claude-plugin/plugin.json` `version` is the canonical site; `.claude-plugin/marketplace.json` `plugins[0].version`, `plugins/team-harness/.codex-plugin/plugin.json`, and `cmd/install/main.go`'s fallback `var version` mirror it (fenced four-site invariant in the current tree). `AGENTS.md` carries no release version. | The Go binary's `version` var is injected at build time via `-ldflags "-X main.version=..."`, sourced from the same release tag; the checked-in fallback is verified against that tag. | shared (one version namespace, mirrored sites) |
 | **release-cut** | `tag-sync.yml` creates `vX.Y.Z` from `.claude-plugin/plugin.json` and dispatches `release.yml`; the same tag is the Claude Code and Codex plugin boundary. Explicit dispatch avoids GitHub Actions' `GITHUB_TOKEN` recursion guard. | The same event cross-compiles the five opencode binaries, publishes `SHA256SUMS`, and creates the GitHub Release. | shared (one trigger, N runtime artifacts under one version namespace) |
 | **distribute** | The tagged git tree IS the CC artifact — no packaging step. The custom marketplace (`valianx/team-harness`) points at the tag. | GitHub Release binary assets (5 platform builds) + `SHA256SUMS`, served to the bootstrap scripts via the deterministic `releases/latest/download/` URL (GitHub Pages: `bin/install.{sh,ps1,cmd}`). | asymmetric |
@@ -52,14 +52,11 @@ One tag, one release event, N runtime artifacts, one version namespace. Re-runni
 
 ## Installer identity
 
-The Go installer (`cmd/install/`) manages OpenCode assets and supports explicit
-Codex agent operations. Codex users configure agents through the plugin's bundled
-setup/update helpers. Native marketplaces own plugin installation and removal.
+The Go installer (`cmd/install/`) manages OpenCode assets and supports legacy Codex cleanup. Native marketplaces own plugin installation and removal.
 
 Claude Code consumes the source skills directly. Codex and OpenCode combine
 generated adapters with native lifecycle contracts. Their override sets live in
-`tools/codex-runtime/sync-skills.mjs`; the generated Codex roster lives in
-`.codex/README.md`. The Go binary remains the OpenCode install channel.
+`tools/codex-runtime/sync-skills.mjs`. The Go binary remains the OpenCode install channel.
 
 ---
 

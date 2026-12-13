@@ -8,23 +8,17 @@ description: Investigate code behavior with file:line evidence and optional exte
 Analyze the input: $ARGUMENTS
 
 The current general agent coordinates, synthesizes and persists the work.
-Preserve the bound [context](../workspace/SKILL.md) and native permissions;
-do not dispatch a nested orchestrator. Ask what to investigate only when the
+Preserve the bound [context](../workspace/SKILL.md) and native permissions. Ask what to investigate only when the
 request supplies no question or topic.
 
 Inspect the current repo by default. With `--multi-repo <path1> <path2> ...`,
 use the repo list as the outermost partition key: each code lane is scoped to
 one repo, with explicitly named cross-repo seams as dedicated lanes.
 
-Follow the [code research method](../../agents/ref-special-flows.md#research-code-flow).
-Decompose into non-overlapping lanes only when the question benefits from it.
-Use the host's native task/session dispatch for bounded parallel work; otherwise
-inspect directly. Optional web evidence, consolidation or architect analysis
-may help with external knowledge or several independent findings.
-
-`researcher`, `code-researcher` and `research-consolidator` return evidence or
-advisory synthesis through native transport without writing files, executing
-shell commands, delegating or publishing. Main compares the evidence and saves
+Follow the [code research method](../../references/ref-special-flows.md#research-code-flow).
+Use the [code evidence guide](../../references/code-researcher.md) for focused
+investigations. Separate independent questions only when useful. Use a native
+session for parallel work with a distinct question and scope. Main compares the evidence and saves
 useful findings in the same Page, or `research/00-research.md` in file modes. Retain file:line references, excerpts,
 citations, confidence, conflicts, skipped lanes and failures. Include
 `## Code vs Docs Conflicts` when code and external sources were both used.

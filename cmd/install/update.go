@@ -143,8 +143,7 @@ func runUpdateCommand() {
 	}
 }
 
-// runCodexUpdate refreshes only installer-owned custom agents. Plugin bytes
-// remain marketplace-owned and config.toml remains operator-owned.
+// runCodexUpdate retires legacy files recorded by the native installer.
 func runCodexUpdate(placer Placer) error {
 	diff, err := computeUpdatePlan(placer)
 	if err != nil {
@@ -162,9 +161,9 @@ func runCodexUpdate(placer Placer) error {
 		return fmt.Errorf("apply: %w", err)
 	}
 	if len(diff.ToCreate)+len(diff.ToUpdate)+len(diff.ToRemove) == 0 {
-		fmt.Println("Codex agent files already current.")
+		fmt.Println("No legacy installer-owned Codex agents found.")
 	} else {
-		fmt.Println("Codex agent files updated.")
+		fmt.Println("Legacy installer-owned Codex agents removed.")
 	}
 	fmt.Println("The Team Harness plugin is updated separately through the Codex marketplace.")
 	return nil
@@ -232,23 +231,6 @@ func applyUpdateDiff(diff PlanDiff, cfgPath string, placer *opencodePlacer) {
 		fmt.Fprintf(os.Stderr, "update: configure workflow instructions: %v\n", err)
 		os.Exit(1)
 	}
-
-	// Persist the resolved per-provider cost-tiering selection (#424) so a
-	// later `update` run with no --opencode-tier flag re-reads the provider
-	// that was JUST applied to the regenerated agent files, not a stale value
-	// left over from before a provider switch. Re-resolved here (rather than
-	// threaded through computeUpdatePlan) because applyUpdateDiff is the
-	// single call site and the placer is already available.
-	if provider, err := resolveActiveTierProvider(placer); err == nil {
-		if err := persistResolvedTierProvider(cfgPath, provider, placer); err != nil {
-			fmt.Fprintf(os.Stderr, "update: persist tier provider: %v\n", err)
-			os.Exit(1)
-		}
-	}
-	// An error here is unreachable in practice: computeUpdatePlan already
-	// resolved (and validated) the same provider via selectTransform earlier
-	// in runUpdateCommand, which would have exited non-zero on an invalid
-	// selection before applyUpdateDiff was ever called.
 
 	// The operator activates the installed assets through the native reload.
 	fmt.Println()

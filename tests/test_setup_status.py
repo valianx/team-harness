@@ -269,8 +269,6 @@ class SetupStatusTests(unittest.TestCase):
         catalog = STATUS.load_requirements()
         self.assertEqual(catalog["capabilities"]["status_reader"]["requirements"],
                          [{"tool": "python", "minimum": "3.8.0"}])
-        self.assertEqual(catalog["capabilities"]["codex_agents"]["requirements"],
-                         [{"tool": "python", "minimum": "3.11.0"}])
         self.assertIn({"tool": "node", "minimum": "22.19.0"}, catalog["runtimes"]["pi"]["native_package"]["requirements"])
         for runtime in ["claude", "codex", "opencode", "pi"]:
             tools = {item["tool"] for item in catalog["runtimes"][runtime]["native_package"]["requirements"]}
@@ -332,15 +330,6 @@ class SetupStatusTests(unittest.TestCase):
         self.assertEqual(result["code"], "version_unrecognized")
         self.assertNotIn(CANARY, json.dumps(result))
 
-    def test_python_probe_requires_python_identity_in_its_version_output(self):
-        try:
-            result = STATUS.probe_version(self.fixture("print('node 22.19.0')\n"), python_only=True)
-        except TypeError:
-            self.fail("Python discovery cannot distinguish a non-Python version response")
-        self.assertEqual(result["code"], "version_unrecognized")
-        result = STATUS.probe_version(self.fixture("print('Python 3.11.9')\n"), python_only=True)
-        self.assertEqual(result["version"], "3.11.9")
-
     def test_probe_timeout_kills_a_term_resistant_child_within_bound(self):
         argv = self.fixture("import signal,time\nsignal.signal(signal.SIGTERM, signal.SIG_IGN)\ntime.sleep(30)\n")
         started = time.monotonic()
@@ -357,58 +346,6 @@ class SetupStatusTests(unittest.TestCase):
             self.assertEqual(result["code"], "probe_output_limit")
             self.assertLess(time.monotonic() - started, 3.0)
             self.assertNotIn(CANARY, json.dumps(result))
-
-    def test_python_discovery_uses_verified_alternative_and_rejects_wrong_versions(self):
-        versions = {"/native/python3": "2.7.18", "/native/python": "3.11.9"}
-        def version(argv, **unused):
-            self.assertEqual(argv[1:], ["--version"])
-            return {"status": "available", "version": versions[argv[0]], "code": "version_observed"}
-        result = STATUS.discover_python((3, 11, 0), platform="linux", env=self.env,
-            which=lambda name: "/native/" + name if name in {"python3", "python"} else None, probe=version)
-        self.assertEqual(result["argv"], ["/native/python"])
-        self.assertEqual(result["version"], "3.11.9")
-
-    def test_windows_launcher_retains_required_minus_three_argument(self):
-        def version(argv, **unused):
-            self.assertEqual(argv, ["/native/py", "-3", "--version"])
-            return {"status": "available", "version": "3.13.2", "code": "version_observed"}
-        result = STATUS.discover_python((3, 11, 0), platform="win32", env=self.env,
-            which=lambda name: "/native/py" if name == "py" else None, probe=version)
-        self.assertEqual(result["argv"], ["/native/py", "-3"])
-
-    def test_python_discovery_continues_after_timeout_and_excessive_output(self):
-        for code in ["probe_timeout", "probe_output_limit", "version_unrecognized", "probe_failed"]:
-            def version(argv, **unused):
-                return {"status": "unknown", "code": code} if argv[0].endswith("python3") else {
-                    "status": "available", "version": "3.10.1", "code": "version_observed"}
-            result = STATUS.discover_python((3, 8, 0), platform="linux", env=self.env,
-                which=lambda name: "/native/" + name, probe=version)
-            self.assertEqual(result["argv"], ["/native/python"])
-
-    def test_python_discovery_retains_ambiguity_without_a_verified_alternative(self):
-        for minimum, incompatible in [((3, 8, 0), "3.7.17"), ((3, 11, 0), "3.10.1")]:
-            for code in ["probe_timeout", "probe_output_limit", "version_unrecognized", "probe_failed"]:
-                for alternative in ["missing", "incompatible"]:
-                    with self.subTest(minimum=minimum, code=code, alternative=alternative):
-                        def version(argv, **unused):
-                            return {"status": "unknown", "code": code} if argv[0].endswith("python3") else {
-                                "status": "available", "version": incompatible, "code": "version_observed"}
-                        result = STATUS.discover_python(minimum, platform="linux", env=self.env,
-                            which=lambda name: None if name == "python" and alternative == "missing" else "/native/" + name,
-                            probe=version)
-                        self.assertEqual(result["status"], "unknown")
-                        self.assertEqual(result["code"], "python_version_unverified")
-                        self.assertIn("Python", result["next_step"])
-
-    def test_no_suitable_interpreter_remains_an_optional_unavailable_capability(self):
-        for minimum in [(3, 8, 0), (3, 11, 0)]:
-            for available in [False, True]:
-                result = STATUS.discover_python(minimum, platform="linux", env=self.env,
-                    which=lambda name: "/native/" + name if available else None,
-                    probe=lambda argv, **unused: {
-                        "status": "available", "version": "3.7.17", "code": "version_observed"})
-                self.assertEqual(result["status"], "unavailable")
-                self.assertIn("next_step", result)
 
     def test_runtime_probes_use_fixed_version_commands_and_continue_after_failure(self):
         observed = []

@@ -29,24 +29,6 @@ var memoryURLFlag = ""
 // the "tty present, no human" hang class (SEC-DR-7).
 var nonInteractiveFlag = false
 
-// opencodeTierFlag holds the --opencode-tier flag value (default: "", opt-in
-// per-provider cost tiering, #424). Unset ⇒ the model-less baseline transform
-// (opencodeRuntimeTransform); set to a curated provider (e.g. "anthropic") ⇒
-// the tiered transform bakes a concrete model: id per agent.
-var opencodeTierFlag = ""
-
-// opencodeTierFlagSet reports whether --opencode-tier was explicitly parsed
-// from os.Args (in either "--opencode-tier value" or "--opencode-tier=value"
-// form), including when the value is empty. This is required to distinguish
-// "operator passed --opencode-tier= to explicitly clear back to baseline"
-// from "the flag was never passed" — both leave opencodeTierFlag == "", but
-// only the former must short-circuit the persisted-config fallback in
-// resolveActiveTierProvider.
-var opencodeTierFlagSet = false
-
-var workerModelsFileFlag, opencodeCLIFlag string
-var workerModelsDryRunFlag, workerModelsYesFlag bool
-
 // dispatchSubcommand checks os.Args for a native lifecycle or setup subcommand and
 // runs it. Returns true if a subcommand was handled (caller should not run the
 // legacy interactive install). Returns false if no subcommand matched.
@@ -69,25 +51,17 @@ func dispatchSubcommand() bool {
 	}
 	args = parseDispatchFlags(args)
 	if helpRequested {
-		if len(args) >= 2 && args[0] == "setup" && args[1] == "models" {
-			printWorkerModelSetupHelp(os.Stdout)
-		} else {
-			printNativeInstallerHelp()
-		}
+		printNativeInstallerHelp()
 		return true
 	}
 
 	if len(args) == 0 {
 		return false
 	}
-	if args[0] != "setup" && (workerModelsFileFlag != "" || opencodeCLIFlag != "" || workerModelsDryRunFlag) {
-		fmt.Fprintln(os.Stderr, "Worker-model flags require: install setup models --runtime opencode")
-		os.Exit(1)
-	}
-
 	switch args[0] {
 	case "setup":
-		runSetupModelsCommand(args[1:])
+		fmt.Fprintln(os.Stderr, "Configure models in OpenCode. Team Harness no longer writes worker model profiles.")
+		os.Exit(1)
 		return true
 	case "plan":
 		runPlanCommand()
@@ -109,13 +83,13 @@ func dispatchSubcommand() bool {
 func printNativeInstallerHelp() {
 	fmt.Printf("Team Harness native installer v%s\n\n", version)
 	fmt.Println("Usage: install <plan|apply|update|uninstall> --runtime opencode|codex [options]")
-	fmt.Println("       install setup models --runtime opencode [options]")
+	fmt.Println("Codex commands only clean up legacy installer-owned agents. Use the Codex marketplace for the plugin.")
 	fmt.Println()
 	fmt.Println("  --scope global|project  Select the installation scope (default: global).")
 	fmt.Println("  --opencode-dir ABS      Select an explicit OpenCode configuration root.")
 	fmt.Println("  --codex-dir ABS         Select an explicit Codex configuration root.")
-	fmt.Println("  --non-interactive       Skip lifecycle prompts; model drafts still need --yes.")
-	fmt.Println("  --yes                   Confirm a lifecycle operation or supplied model draft.")
+	fmt.Println("  --non-interactive       Skip lifecycle prompts.")
+	fmt.Println("  --yes                   Confirm a lifecycle operation.")
 	fmt.Println("  -h, --help              Show help without changing installation state.")
 }
 
@@ -179,33 +153,12 @@ func parseDispatchFlags(args []string) []string {
 		case arg == "--non-interactive", arg == "--yes":
 			// Both forms are accepted as aliases (SEC-DR-7).
 			nonInteractiveFlag = true
-			if arg == "--yes" {
-				workerModelsYesFlag = true
-			}
 			i++
-		case arg == "--worker-models-file" && i+1 < len(args):
-			workerModelsFileFlag = args[i+1]
-			i += 2
-		case strings.HasPrefix(arg, "--worker-models-file="):
-			workerModelsFileFlag = strings.TrimPrefix(arg, "--worker-models-file=")
-			i++
-		case arg == "--opencode-cli" && i+1 < len(args):
-			opencodeCLIFlag = args[i+1]
-			i += 2
-		case strings.HasPrefix(arg, "--opencode-cli="):
-			opencodeCLIFlag = strings.TrimPrefix(arg, "--opencode-cli=")
-			i++
-		case arg == "--dry-run":
-			workerModelsDryRunFlag = true
-			i++
-		case arg == "--opencode-tier" && i+1 < len(args):
-			opencodeTierFlag = args[i+1]
-			opencodeTierFlagSet = true
-			i += 2
-		case strings.HasPrefix(arg, "--opencode-tier="):
-			opencodeTierFlag = strings.TrimPrefix(arg, "--opencode-tier=")
-			opencodeTierFlagSet = true
-			i++
+		case arg == "--opencode-tier", strings.HasPrefix(arg, "--opencode-tier="),
+			arg == "--worker-models-file", strings.HasPrefix(arg, "--worker-models-file="),
+			arg == "--opencode-cli", strings.HasPrefix(arg, "--opencode-cli="), arg == "--dry-run":
+			fmt.Fprintln(os.Stderr, "Use native OpenCode model settings. Team Harness model flags have been retired.")
+			os.Exit(1)
 		default:
 			remaining = append(remaining, arg)
 			i++
@@ -228,80 +181,11 @@ func selectPlacer() (Placer, error) {
 	}
 }
 
-// selectTransform resolves present worker profiles before legacy cost tiers.
-// Invalid profiles fail without falling back to the legacy provider. The function
-// signature matches ComputePlan's transform parameter:
-// func(src, kind, sourcePath) ([]byte, error).
 func selectTransform(placer Placer) (func([]byte, string, string) ([]byte, error), error) {
-	if runtimeFlag != "opencode" {
-		// claude-code: identity (nil is treated as identity by ComputePlan).
+	if placer.Runtime() != "opencode" {
 		return nil, nil
 	}
-	transform, err := selectOpencodeModelTransform(placer)
-	if err != nil {
-		return nil, err
-	}
-	return bindOpencodeResources(placer, transform)
-}
-
-func selectOpencodeModelTransform(placer Placer) (func([]byte, string, string) ([]byte, error), error) {
-	settings, err := readWorkerModelSettings(placer)
-	if err != nil {
-		return nil, fmt.Errorf("preflight config: %w", err)
-	}
-	if raw, present := settings["worker-models"]; present {
-		categories, err := readWorkerModelCategories(EmbeddedAssets())
-		if err != nil {
-			return nil, err
-		}
-		preference, err := validateWorkerModelsJSON(raw, categories)
-		if err != nil {
-			return nil, err
-		}
-		return workerModelTransformFor(placer, preference, categories), nil
-	}
-
-	provider, err := resolveActiveTierProvider(placer)
-	if err != nil {
-		return nil, err
-	}
-	if provider == "" {
-		return opencodeRuntimeTransform, nil
-	}
-	return func(src []byte, kind, sourcePath string) ([]byte, error) {
-		return opencodeRuntimeTransformTiered(src, kind, sourcePath, provider)
-	}, nil
-}
-
-// resolveActiveTierProvider resolves the opt-in per-provider cost-tiering
-// selection that the CC→opencode transform should bake into agent files.
-// Precedence: --opencode-tier flag (highest, including an EXPLICIT empty
-// value used to clear back to baseline) > the value already persisted in the
-// opencode .team-harness.json from a prior install (re-run, AC-7) >
-// "" (absent — model-less baseline, unchanged default).
-//
-// An explicitly-passed "--opencode-tier=" (empty value) short-circuits the
-// persisted-config fallback entirely — opencodeTierFlagSet distinguishes that
-// case from "the flag was never passed", which DOES fall back to persisted.
-//
-// Returns an error when a non-empty selection names a provider absent from
-// the curated map (providerTierFamily) — fails closed rather than silently
-// falling back to model-less on a typo'd provider name.
-func resolveActiveTierProvider(placer Placer) (string, error) {
-	provider := opencodeTierFlag
-	if !opencodeTierFlagSet {
-		if opencodePlacer, ok := placer.(*opencodePlacer); ok {
-			cfgPath := opencodeSettingsConfigPath(opencodePlacer.ConfigRoot())
-			provider = extractStringFromRaw(detectExistingConfig(cfgPath), "opencode.cost_tier_provider")
-		}
-	}
-	if provider == "" {
-		return "", nil
-	}
-	if _, ok := providerTierFamily[provider]; !ok {
-		return "", fmt.Errorf("--opencode-tier: unrecognized provider %q (supported: anthropic)", provider)
-	}
-	return provider, nil
+	return bindOpencodeResources(placer, opencodeRuntimeTransform)
 }
 
 // selectLedgerFilename returns the runtime-scoped ledger filename.
@@ -456,16 +340,6 @@ func runOpencodePostApply(diff *PlanDiff, placer *opencodePlacer) {
 	} else {
 		// Non-interactive setup reads only explicit flags and environment values.
 		cfg = resolveOpencodeSetupFromEnvFlags()
-	}
-
-	// Resolve the per-provider cost-tiering selection (#424) — same precedence
-	// selectTransform already validated before ApplyPlan ran above, re-read
-	// here only because cfg was rebuilt by the interactive/non-interactive
-	// branch above and does not carry it. The provider name was already
-	// validated against providerTierFamily; an error here is unreachable in
-	// practice (runApplyCommand exits earlier on an invalid selection).
-	if provider, err := resolveActiveTierProvider(placer); err == nil {
-		cfg.CostTierProvider = provider
 	}
 
 	// Write the .team-harness.json through the hardened write path (SEC-OC-R2).
@@ -722,16 +596,6 @@ func runUninstallCommand() {
 // production apply path always runs validateManifests so a malformed component
 // fails loudly at install time rather than silently mis-emitting later).
 func loadDefaultManifests(runtime string) ([]ModuleManifest, []ComponentManifest, error) {
-	if runtime == "codex" {
-		modules, components, err := buildCodexManifests()
-		if err != nil {
-			return nil, nil, err
-		}
-		if err := validateManifests(modules, components, EmbeddedAssets()); err != nil {
-			return nil, nil, fmt.Errorf("codex manifest validation: %w", err)
-		}
-		return modules, components, nil
-	}
 	if runtime == "opencode" {
 		modules, components, err := buildOpencodeManifests()
 		if err != nil {

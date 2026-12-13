@@ -60,6 +60,12 @@ func ApplyPlan(diff PlanDiff, placer Placer) error {
 	// Remove files for ToRemove components.
 	var removeEntries []LedgerEntry
 	for _, item := range diff.ToRemove {
+		if placer.Runtime() == "opencode" && item.Component == "agent-orchestrator" {
+			// Clear a selection that would point to the managed file being removed.
+			if err := deleteConfigKeys(placer.SettingsDocPath(), []string{"default_agent"}, &RemovedComponent{}); err != nil {
+				return fmt.Errorf("apply: clear retired OpenCode default agent: %w", err)
+			}
+		}
 		for _, f := range item.Files {
 			if err := removeManagedFile(f, placer.ConfigRoot()); err != nil {
 				return fmt.Errorf("apply: remove %q: %w", f, err)

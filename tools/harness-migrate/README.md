@@ -1,6 +1,6 @@
 # tools/harness-migrate
 
-Bidirectional deterministic transform for team-harness assets between Claude Code and opencode formats.
+Bidirectional migration for existing standalone agent and command files between Claude Code and OpenCode formats. Team Harness installs its own skills through each platform's normal installation.
 
 ## What this tool does
 
@@ -39,7 +39,7 @@ Both directions produce a projected-file manifest listing each file as:
 
 ## Audience
 
-**Team-harness contributors only.** This tool is repo-local contributor tooling — it is not distributed to end users and does not touch `agents/`, `skills/`, or `hooks/` distributed plugin surfaces. There is no plugin version bump associated with this tool.
+**Team-harness contributors only.** This tool is repo-local contributor tooling — it is not distributed to end users and does not modify shipped skills or hooks. There is no plugin version bump associated with this tool.
 
 ## Security
 

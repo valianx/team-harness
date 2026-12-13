@@ -1,6 +1,6 @@
 {
   "name": "team-harness",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Shared development workflows in Codex with native agents, permissions, setup and updates.",
   "author": {
     "name": "Mario Gutierrez",
@@ -10,8 +10,8 @@
   "repository": "https://github.com/valianx/team-harness",
   "license": "MIT",
   "keywords": [
-    "orchestration",
-    "agents",
+    "skills",
+    "guides",
     "workflow",
     "diagrams",
     "gcp",

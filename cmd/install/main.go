@@ -1,11 +1,11 @@
-// Package main is the team-harness agent installer for the opencode and Codex
-// runtimes. Plugin installation remains owned by each runtime's marketplace.
+// Package main installs Team Harness for OpenCode and supports legacy Codex cleanup.
+// Native marketplaces handle plugin installation.
 //
 // Claude Code installs exclusively through the marketplace plugin
 // (/plugin marketplace add valianx/team-harness) — this binary's former CC
 // install path (bare invocation, no subcommand) is retired and only prints a
 // redirect notice. The manifest engine (`install plan|apply|uninstall
-// --runtime opencode`) installs agents and skills, and
+// --runtime opencode`) installs guides and skills, and
 // preserves existing MCP registrations in opencode.json and can register
 // explicitly selected Context7 or knowledge-graph values. It does not bundle,
 // migrate, or provision any external MCP server.
@@ -20,7 +20,7 @@ import (
 // Note: the value is the BARE semver (no leading "v"). The "v" is added by
 // the printf in main(). The release workflow strips the leading "v" from
 // the git tag (e.g. v2.0.1 → 2.0.1) before injecting — see release.yml.
-var version = "4.1.0"
+var version = "4.2.0"
 
 // claudeDir is ~/.claude
 var claudeDir string

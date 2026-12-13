@@ -1,4 +1,4 @@
-# Codex runtime (POSIX-only beta)
+# Codex runtime
 
 Team Harness ships a Codex plugin at `plugins/team-harness/` and a repository
 marketplace at `.agents/plugins/marketplace.json`. The tagged Git tree is the
@@ -13,15 +13,11 @@ codex plugin marketplace add valianx/team-harness
 codex plugin add team-harness@team-harness
 ```
 
-Then invoke `$team-harness:setup`. The marketplace only distributes code;
-setup converges the operational installation. It writes native settings to
-`${CODEX_HOME:-$HOME/.codex}/.team-harness.json`, configures workspace and
-language preferences and optional GitHub identity routes, leaves personal MCP
-configuration and credentials untouched, preserves native execution preferences,
-and places eight bundled agents in project or global scope, including the
-read-only inline reviewer. PR review runs directly in the chat.
-Sol 6.2 requires Codex 0.166.0 or later and
-workspace access to that model.
+Then invoke `$team-harness:setup` to configure workspace and language
+preferences and optional GitHub identity routes. Team Harness stores those
+settings at `${CODEX_HOME:-$HOME/.codex}/.team-harness.json`. Codex owns the
+selected model, reasoning effort, permissions, features, MCP registrations and
+credentials. The plugin ships skills and references for the active conversation.
 An explicit setup import can copy missing values from Claude Code or opencode
 without printing opaque values; normal Codex modes never read another
 runtime's configuration and existing Codex-native values always win.
@@ -40,28 +36,20 @@ codex plugin marketplace add valianx/team-harness \
 Use `$team-harness:update` for the normal update flow. It refreshes the
 marketplace, compares versions, refreshes the installed plugin through an
 idempotent native `codex plugin add` under native permissions, then runs one
-versioned convergence helper for the bridge, TH settings, required features,
-all bundled agents, MCP inspection, and final postconditions.
-Native execution policy is not a convergence domain. The already-current path
-performs no domain writes; a stale domain is repaired only when classification
-requires it. The helper returns one closed receipt, so the coordinator does not
-repeat each inspection after convergence.
+versioned convergence helper for the optional snapshot alias, Team Harness
+settings, legacy role cleanup and MCP inspection. Equal-version updates can
+repair an incomplete installation.
 
 After a successful update, `$team-harness:reload` attempts session activation
 separately. It refreshes requested skill instructions and uses only reload
 controls exposed by the current backend. It verifies native components before
-reporting them active; installed manifests, skill discovery, queued refreshes,
-and installed manifests or queued refreshes do not prove that a running
-conversation uses the new resources.
+reporting them active; installation and tool discovery alone leave activation unverified.
 Without suitable controls, affected components remain unverified. A reconnect
 is warranted only for a demonstrated activation requirement, preserving the
 same conversation. See [reload](../skills/reload/SKILL.md) for runtime procedures.
 
-The schema-v3 receipt describes five retained domains and has no runtime-policy
-approval state. Read the selected installation's current update skill before
-interpreting its receipt. A proposal retained from an older runtime-profile flow
-does not authorize a policy write; the legacy `--runtime-approval` argument is
-accepted as a no-op while the current updater converges the retained domains.
+The update receipt describes four domains and leaves native execution policy
+to Codex. Read the installed update skill for the current receipt schema.
 A real active old snapshot is preserved so its already-known skill and resource
 paths remain operational, while a missing or previously bridged path may follow
 the new snapshot. The updater never overwrites a real cached directory or an
@@ -87,7 +75,7 @@ the development cache key changes; then run
 cached snapshot.
 
 Codex does not receive a Team Harness policy-hook layer. Setup and update
-maintain TH workflow settings, skills, agents and integration prerequisites;
+maintain TH workflow settings, skills and integration prerequisites;
 they preserve native sandbox, approval, network and writable-root preferences.
 Reload assesses activation through controls exposed by the active host.
 A changed declaration or unavailable activation evidence does not by itself
@@ -95,12 +83,6 @@ establish a restart requirement; reconnect only when the host reports that a
 specific component cannot activate in place. Claude-only context or
 observation integrations are documented with their owning runtime and are not
 projected into Codex.
-
-For contributors, the generated project `.codex/config.toml` registers TH agents
-and their defaults without selecting a project execution policy. Agent-role
-read-only defaults remain part of those roles. Setup/update preserve existing
-operator preferences, including values installed by older TH versions; they do
-not reset them or add cache and vault paths to native permissions.
 
 `workspace-mode: local | obsidian | gpt-space` resolves through the shared
 workspace skill. TH 3.48.0 supports remote context through current native Codex
@@ -117,124 +99,36 @@ The plugin supplies the shared Team Harness skills. Codex-specific lifecycle
 contracts remain hand-authored. Other skills use generated
 runtime adapters that package the canonical workflow, references, scripts, and
 assets while translating invocation, configuration paths, tools, delegation,
-and permission boundaries. This includes the diagram family and both GCP
-skills. The generated specialist definitions are optional native role
-adapters for bounded delegation and independent local verification.
-The host controls permissions.
-Consumers do not need the Go installer.
-Run `$team-harness:modes` for an alphabetical catalog with concise descriptions,
-or use `/skills` and `$team-harness` completion in the Codex composer.
-These helper commands remain available for diagnostics and manual recovery:
+and permission boundaries. Consumers do not need the Go installer.
+Run `$team-harness:modes` for the catalog, or use Codex's skill picker.
 
-```bash
-python3 PLUGIN/skills/setup/scripts/manage_agents.py inspect --scope project
-python3 PLUGIN/skills/setup/scripts/manage_agents.py sync --scope project
-python3 PLUGIN/skills/setup/scripts/manage_agents.py sync --scope global
-```
+## Native models and optional review
 
-The current release uses one version namespace across four sites: the Claude
-plugin manifest, Claude marketplace entry, Codex plugin manifest, and the
-installer's checked-in `var version` fallback. `AGENTS.md` is contributor
-guidance rather than release metadata and is not a version site.
-CI and the prepublish guard require these sites to be changed together when a
-distributed runtime input changes. Repositories that predate the Codex plugin
-or installer path retain optional-site compatibility until that path exists.
+Run `spec`, `implement`, and `review-pr` in the current conversation. For an
+independent local review with `verify`, use a separate native read-only
+assignment when available. Pass the pinned commit, the relevant questions and
+the [review guidance](../references/_shared/inline-review-contract.md). Respect the
+client's model and access settings. Report any gap in independent coverage.
 
-The direct read-only `inline-reviewer` receives one explicitly selected `tester`,
-`qa`, `security`, or `adversary` lens for local verification. The `review-pr`
-skill uses its own checklist in the active conversation and requires no
-specialist installation. If a local review role is
-unavailable, Main reports that limit and decides whether to continue directly or
-with another native assignment. A new Codex thread is needed only when the host
-reports that changed declarations cannot activate in the current conversation.
+After an upgrade, setup and update remove known, unchanged Team Harness agent
+definitions from the active Codex home. Files with user edits, older releases
+that cannot be identified, and native `config.toml` stay in place. Review any
+remaining native model or feature settings in Codex. For an explicitly selected
+project, the installed setup skill documents how to retire the matching legacy
+role files from that checkout.
 
-## Roles and model projection
-
-The native agent can use `@Team-Harness spec <task>` to plan or
-`@Team-Harness implement <task>` to start work directly. Select a specialist
-for an independent question and keep the original agent responsible for delivery.
-
-### Local inline review
-
-`verify` packages a clean committed target and selected lenses with the existing
-helper. Main gives each native read-only `inline-reviewer` the question, relevant
-intent and candidate-bound checks, including relevant skips. Reviewers inspect
-the immutable changed surface and pertinent dependencies, reusing provider
-assessments and checker-verified generated copies.
-Fixed reviewer prose stays short; Main supplies the task-specific directions
-and return format once in the dispatch.
-
-Use the selected native role and preserve supported model/effort preferences.
-Profile-file inspection is diagnostic, not repeated byte attestation or a
-comparison against packaged defaults. Native permissions control execution;
-TH adds no read-only sandbox or filesystem confinement. If the capability is
-unavailable, preserve the limitation and useful findings. A supported focused
-recovery may help; a second CLI execution is not mandatory.
-
-The [inline review guidance](../agents/_shared/inline-review-contract.md) owns
-inspection and return handling. Reviewers do not execute project tests or change
-files; Main obtains justified missing evidence. Another lens or phase alone does
-not require another test analysis or run. A changed branch retains the original
-review anchor; Main evaluates the intervening diff and renews affected checks.
-Returns and findings remain evidence for Main's delivery decision.
-Existing PR reviews use `review-pr` with its separate procedure.
-
-Skill activation cannot itself change Main's selected model, reasoning effort,
-sandbox, or approval policy. The projection below applies to the eight
-standard installed specialists:
-
-| Claude role metadata | Codex model | Effort |
-|---|---|---|
-| `opus` | `gpt-6.2-sol` | `xhigh` |
-| `sonnet` + `high` or `xhigh` | `gpt-6.2-sol` | `max` |
-| `sonnet` + `medium` | `gpt-6.2-sol` | `max` |
-| `haiku` | `gpt-6.2-sol` | `max` |
-
-Shipped specialists pin
-`gpt-6.2-sol` with the effort shown above. Astra is reserved for Main's chat.
-Delegation must not inherit the chat model or require changing it with `/model`.
-If the active host cannot dispatch Sol 6.2, report the exact limitation and
-continue suitable work directly without silently substituting another model.
-
-The role table is independent from the generic fallback. Global setup and
-update install a missing fallback and atomically migrate the exact formerly
-managed `gpt-5.6-terra` / `medium`, `gpt-5.6-luna` / `max`, `gpt-6-luna` / `max`,
-and `gpt-6.1-sol` / `max` pairs to `gpt-6.2-sol` / `max`, with a backup.
-Other complete operator-selected pairs are reported as `custom-preserved`. A
-fallback or named-role change reports `restartRequired: true`; the active Codex
-runtime must reload those roles or reconnect and resume the same conversation.
-The reload skill reports whether the active host can perform and verify that
-transition; rereading a TOML file alone does not clear the requirement.
-
-Generated project configuration and global setup/update also include
-`CLAUDE.md` in `project_doc_fallback_filenames`. Existing ordered fallback names
-are preserved and `CLAUDE.md` is appended once. Codex still checks
-`AGENTS.override.md` and `AGENTS.md` first at each directory level, so this
-provides compatibility for repositories that only ship Claude instructions
-without weakening native Codex guidance. A changed fallback list requires a new
-session because project instructions are discovered at startup.
-
-`.codex/README.md` is the generated roster. After editing canonical role
-metadata or adapters, run `$sync-codex-agents`; do not hand-edit generated TOML.
-
-Codex's native sandbox, permission and approval path remains authoritative.
-Team Harness workflow guidance never translates a hook decision into
-authorization.
-
-**Activation limit.** If the installed resource root cannot be resolved or
-the host exposes no supported reload control, report the affected component
-as unverified. Native Codex permissions remain in force; reconnect only when
-the host demonstrates that the current conversation is using stale resources
-and reload cannot correct them.
+`project_doc_fallback_filenames` is a native compatibility setting for
+repositories with Claude instructions. Set it in Codex if needed. Project-level
+instructions in this repository are managed separately from a consumer's global
+configuration.
 
 ## Verify
 
 ```bash
-node tools/codex-runtime/generate.mjs --check
-node tools/codex-runtime/test_generate.mjs
 node tools/codex-runtime/sync-skills.mjs --check
 node tools/codex-runtime/validate-marketplace.mjs
 python3 tests/test_codex_runtime.py
+python3 tests/test_codex_update_convergence.py
 python3 ~/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py plugins/team-harness
 ```
 

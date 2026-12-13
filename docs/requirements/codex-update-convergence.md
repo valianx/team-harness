@@ -27,10 +27,10 @@ Before a marketplace or plugin mutation, the flow SHALL verify that its pinned P
 - **THEN** update stops before marketplace or plugin changes and identifies the supported interpreter prerequisite
 
 ### Requirement: Post-install convergence uses one bounded pass
-After snapshot selection, the update flow SHALL reconcile and verify TH-owned snapshot bridging, workflow settings, feature prerequisites, bundled agents and expected MCP registrations in one bounded pass. Native execution preferences SHALL NOT be an installation domain or a reason to require another approval. The coordinator SHALL reuse the receipt instead of repeating successful installation checks.
+After snapshot selection, the update flow SHALL reconcile and verify TH-owned snapshot bridging, workflow settings, retirement of unchanged legacy role definitions and inspection of expected MCP registrations in one bounded pass. Native execution preferences SHALL NOT be an installation domain or a reason to require another approval. The coordinator SHALL reuse the receipt instead of repeating successful installation checks.
 
 #### Scenario: Native settings differ from former TH defaults
-- **WHEN** the operator uses different sandbox, approval, reviewer, network or writable-root settings
+- **WHEN** the operator uses different models, features, sandbox, approval, reviewer, network or writable-root settings
 - **THEN** update preserves them and completes based on the retained TH installation domains without reporting runtime drift or requesting profile approval
 
 #### Scenario: Native settings are absent
@@ -54,25 +54,22 @@ After snapshot selection, the update flow SHALL reconcile and verify TH-owned sn
 - **THEN** the current skill treats that as a legacy contract, preserves native settings and uses the current update flow without replaying the retired profile write
 
 ### Requirement: Convergence preserves ownership and security boundaries
-The convergence pass SHALL use the validated selected snapshot, preserve operator-owned configuration and unrelated content, use bounded native command arguments and reject unsafe paths, unmanaged agent conflicts and secret-bearing diagnostics. It SHALL NOT modify native sandbox, approval, network or writable-root preferences, mutate another runtime's configuration, replace MCP registrations, delete prior snapshots or modify active workspace helper bundles. It SHALL preserve configured agent models and the complete supported roster.
+Verify the selected snapshot and imported helper identities. Use bounded native command arguments
+and keep unrelated installations, native preferences, existing MCP registrations,
+previous snapshots and active workspace files intact. Preserve native `config.toml`
+byte-for-byte, including older settings whose ownership is uncertain.
 
-An absent generic fallback field SHALL NOT authorize replacing another configured field. Recognized complete managed legacy pairs MAY migrate together; partial custom selections SHALL retain their present values.
-
-#### Scenario: Operator-owned value differs from a Team Harness default
-- **WHEN** agent synchronization updates TH-owned agent or fallback entries in a native configuration document
-- **THEN** unrelated execution-policy values and structured custom configuration remain unchanged
+#### Scenario: An earlier version installed role files
+- **WHEN** a known role in the active global Codex home matches the released content
+- **THEN** update removes it and preserves edited, unknown, linked and project-local definitions
 
 #### Scenario: A protected target requires sandbox escalation
-- **WHEN** a retained installation write is refused by native permissions
-- **THEN** update reports the exact failed domain and follows bounded native escalation without widening global permissions
+- **WHEN** native permissions refuse a retained installation write
+- **THEN** update reports the failed domain and uses escalation scoped to that domain
 
 #### Scenario: Convergence encounters unsafe input
-- **WHEN** a target path, managed file, native result or same-name agent conflict violates its integrity contract
-- **THEN** convergence stops at that domain without exposing sensitive diagnostics or attempting an ad hoc repair
-
-#### Scenario: Only one custom fallback field is configured
-- **WHEN** a custom model or reasoning effort is present while the other field is absent
-- **THEN** convergence fills only the missing field and preserves the configured value and unrelated content
+- **WHEN** a required target path, helper or native result violates its integrity contract
+- **THEN** convergence reports the affected domain without exposing sensitive diagnostics
 
 ### Requirement: One closed receipt is the verification authority
 Every convergence pass SHALL emit one bounded versioned receipt with selected snapshot identities, retained domain outcomes, changed domains, activation signals, failed domain when applicable and recovery invocation. Its statuses SHALL distinguish current, converged and partial convergence without a persistent-runtime approval state. The coordinator SHALL read the selected installation's current skill before interpreting a receipt; successful completion depends on verified postconditions.

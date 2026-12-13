@@ -70,12 +70,12 @@ run_node_suite() {
 }
 
 echo "############################################################"
-echo "# Suite 3: agents — YAML frontmatter validity"
+echo "# Suite 3: skills — YAML frontmatter validity"
 echo "############################################################"
-if uv run --with PyYAML python "$TESTS_DIR/test_agent_frontmatter.py"; then
-    echo "agent-frontmatter: PASS"
+if uv run --with PyYAML python "$TESTS_DIR/test_skill_frontmatter.py"; then
+    echo "skill-frontmatter: PASS"
 else
-    echo "agent-frontmatter: FAIL"
+    echo "skill-frontmatter: FAIL"
     FAILED=$((FAILED + 1))
 fi
 
@@ -169,12 +169,9 @@ fi
 
 echo
 echo "############################################################"
-echo "# Pi: generated distribution, native preferences and bounded RPC"
+echo "# Pi: native distribution, preferences and workspace context"
 echo "############################################################"
-run_node_suite "pi-generation" "test_pi_generation.mjs" "node not found"
 run_node_suite "pi-settings" "test_pi_settings.mjs" "node not found"
-run_node_suite "worker-models" "test_worker_models.mjs" "node not found"
-run_node_suite "pi-worker-models" "test_pi_worker_models.mjs" "node not found"
 run_node_suite "pi-runtime" "test_pi_runtime.mjs" "node not found"
 if [ -n "$PY" ] && $PY "$TESTS_DIR/test_pi_shared_routes.py"; then
     echo "pi-shared-routes: PASS"
@@ -356,7 +353,7 @@ fi
 
 echo
 echo "############################################################"
-echo "# Suite 20: opencode generated-agent behavior"
+echo "# Suite 20: OpenCode native skill installation"
 echo "############################################################"
 if ! command -v go >/dev/null 2>&1; then
     report_skip_or_fail "opencode-agent-frontmatter" "go not found"
