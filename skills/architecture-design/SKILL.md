@@ -27,6 +27,7 @@ and review both documents from the same decisions.
 
 ## Continue architecture design
 
+Use the [architecture guide](../../references/architect.md) as needed.
 For design work in progress, clarify outcomes, scope, constraints and decisions
 using the supplied sources and project context. Reuse existing authority and
 ask only for a missing material decision. Main coordinates and evaluates

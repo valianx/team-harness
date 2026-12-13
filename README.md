@@ -78,6 +78,8 @@ See the [migration plan](docs/decisions/direct-development.md).
 
 ## Install
 
+**Upgrading to 5.0** — Update your client’s Team Harness package and reload it or start a new chat. Run the same skills in the current chat. Specialist guidance lives in [Markdown references](./references/README.md). Choose models and reasoning effort in the client. If an older installation left customized agent definitions, review them before removing them.
+
 ### Claude Code
 
 1. Add the marketplace:
@@ -113,51 +115,9 @@ codex plugin add team-harness@team-harness
 $team-harness:setup
 ```
 
-The setup skill configures native Team Harness settings, optional Context7,
-workspace/language preferences, optional workspace-to-GitHub identity routes,
-and native specialists for bounded tasks and independent local or PR review.
-The principal executes spec validation and create-pr by default. The generated
-[agent roster](.codex/README.md) lists their models and roles. Setup preserves
-Codex's native permission and hook-trust prompts. It can also import every
-missing setting from an existing Claude Code or opencode Team Harness config;
-opaque values are copied directly and never displayed.
-
-After setup, update, or an agent sync, use `reload` to check activation and
-continue in the current Codex thread. Report unavailable observations as partial
-activation. Reconnect only for an identified component that cannot activate in
-place, preserving the current conversation; no blanket restart is needed.
-
-Codex uses its native permissions and approvals. Team Harness does not install
-a Codex policy-hook layer, so there is no hook manifest to trust for this
-workflow. Plugin installation and agent installation are separate. The
-plugin provides the Team Harness skills; the generated agents are installed
-by the setup skill from the marketplace snapshot.
-
-The equivalent manual agent-installation fallback, from the project root, is:
-
-From the root of the project where Team Harness will run, install its generated
-agents (requires Go 1.25.8 or newer):
-```bash
-cd /path/to/your/project
-go run github.com/valianx/team-harness/cmd/install@latest apply --runtime codex --scope project
-```
-
-Without Go, download the matching `install-<os>-<arch>` asset and
-`SHA256SUMS` from [GitHub Releases](https://github.com/valianx/team-harness/releases),
-verify the exact asset before executing it, and run it from the project root.
-For example, after verifying `install-linux-amd64`:
-```bash
-chmod +x install-linux-amd64
-./install-linux-amd64 apply --runtime codex --scope project
-```
-
-The checksum proves that the binary matches the file published in the same
-GitHub release; it does not protect against compromise of the release origin.
-
-Use `--scope global` when these agents should be available from your Codex user
-configuration. The roster includes standard specialists, the direct read-only
-`inline-reviewer`. PR review runs in the current chat. Lightweight `init` remains
-available with the plugin alone.
+Setup configures workspace and language preferences, optional Context7 and
+workspace-to-GitHub identity routes. Codex manages permissions and hook trust.
+The plugin includes the skills and their reference material.
 
 4. Use `reload` to refresh supported components and check activation in the
    current conversation. Reconnect only when a specific remaining need is demonstrated.
@@ -202,8 +162,7 @@ See the [probe protocol](skills/review-pr/references/regression-probes.md) for
 execution prerequisites and coverage limits. Main attempts operational repairs
 without another approval when the approved deliverable and authority stay unchanged.
 
-Upgrade, removal, local development, hook trust, and the complete role/model
-roster are documented in [`docs/codex-runtime.md`](./docs/codex-runtime.md).
+Upgrade, removal, local development, hook trust, and migration are documented in [`docs/codex-runtime.md`](./docs/codex-runtime.md).
 For routine upgrades invoke `$team-harness:update` from a Codex thread.
 Use `$team-harness:modes` in Codex, `/th:modes` in Claude Code, or
 `/th-modes` in opencode for an alphabetical, read-only capability catalog.
@@ -217,7 +176,7 @@ pi install git:github.com/valianx/team-harness
 ```
 
 Reload Pi, then invoke `/skill:th-setup`. See the [Pi runtime guide](./docs/pi-runtime.md)
-for selected directories, specialist tools and package maintenance.
+for selected directories, workspace context and package maintenance.
 
 ### Install into opencode
 
@@ -233,7 +192,7 @@ curl -fsSL https://valianx.github.io/team-harness/install-opencode.sh | bash
 iwr https://valianx.github.io/team-harness/install-opencode.ps1 | iex
 ```
 
-This installs all agents, skills, commands, and retained runtime context assets. The bare form requires no environment variables — MCP server registration is optional and skipped when credentials are absent.
+This installs skills, guides, commands, and retained runtime context assets. The bare form requires no environment variables — MCP server registration is optional and skipped when credentials are absent.
 
 To auto-register MCP servers at install time, supply them via environment:
 
@@ -254,11 +213,7 @@ Or to register only Memory MCP (context7 skipped), set only `MEMORY_MCP_URL` in 
 
 To add or update MCP entries after install, re-run with the desired env vars set.
 
-OpenCode uses the model selected by the native runtime by default. Provider
-tiering is an explicit opt-in: pass `--opencode-tier anthropic` through the
-bootstrap script or run the native binary with that flag to bake the curated
-Anthropic projection. Without the flag, the model-less baseline remains in
-effect; see [OpenCode model configuration](./docs/opencode-model-config.md).
+Choose your model in OpenCode. Team Harness leaves that selection unchanged.
 
 Installation registers a concise TH guide through OpenCode's native `instructions`
 configuration. It preserves the selected general agent and unrelated instructions.
@@ -340,7 +295,7 @@ Or run the subcommand directly (headless / CI):
 install update --runtime opencode --scope global --non-interactive
 ```
 
-After installation, use Team Harness `reload` to check the active host's agents,
+After installation, use Team Harness `reload` to check the active host’s guides,
 skills, commands and other components. Apply supported refreshes in the current
 session; report unverifiable components as partial. Propose a reconnect only
 when a specific component needs it and preserve the existing conversation.
@@ -411,13 +366,12 @@ Full contract: docs/dev-mode.md.
 | [Runtime lifecycle](./docs/lifecycle.md) | How releases reach Claude Code and OpenCode, with links to the Codex and Pi lifecycle guides |
 | [Migration plan](./docs/decisions/direct-development.md) | Moving to direct development |
 | [Migration guide](./docs/plugin-migration.md) | Migrating from the Go installer to the plugin |
-| [Agents reference](./agents/README.md) | Full agent roster, model/effort matrix, low-cost mode |
-| [Agent tree](./docs/agent-tree.md) | How `th:orchestrator` and the leaf specialists relate at runtime |
+| [Specialist guides](./references/README.md) | Markdown guidance loaded by the current chat |
 | [Contributor instructions](./AGENTS.md) | Repository workflows, working agreements, validation and benchmarks |
 | [Knowledge base](./docs/knowledge.md) | Decisions, patterns, stack notes, and constraints accumulated across features |
 | [Integration guide](./docs/integration.md) | Optional knowledge integrations; file context has no remote dependency |
 | [External tools](./docs/upstream-tools.md) | Superpowers, TEA and quality analyzers |
-| [Troubleshooting](./docs/troubleshooting.md) | SSH/HTTPS errors, duplicate agents, missing dispatch rule |
+| [Troubleshooting](./docs/troubleshooting.md) | SSH/HTTPS errors, installation and activation issues |
 | [Changelog](./CHANGELOG.md) | Release history |
 
 ---

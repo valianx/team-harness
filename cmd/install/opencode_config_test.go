@@ -62,12 +62,6 @@ func TestTeamHarnessConfigWritersRejectNonobjectsWithoutChanges(t *testing.T) {
 			return writeOpencodeTeamHarnessConfig(path, opencodeSetupValues{}, p)
 		}},
 		{"update", refreshManagedConfigKeys},
-		{"tier", func(path string, p *opencodePlacer) error {
-			return persistResolvedTierProvider(path, "anthropic", p)
-		}},
-		{"tier-clear", func(path string, p *opencodePlacer) error {
-			return persistResolvedTierProvider(path, "", p)
-		}},
 	} {
 		for _, invalid := range []string{"null\n", "[]\n", "\"text\"\n", "true\n", "42\n", ""} {
 			t.Run(tc.name+"/"+invalid, func(t *testing.T) {

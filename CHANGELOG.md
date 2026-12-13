@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-13
+
+### Changed
+
+- Run skills in the current chat and load specialist guidance from Markdown references as needed.
+- Choose models and reasoning effort in each client. Updates preserve user preferences.
+
+### Removed
+
+- Retired Team Harness agent registration, worker model profiles and role generators across Claude Code, Codex, OpenCode and Pi.
+
 ## [4.1.0] - 2026-12-13
 
 ### Changed

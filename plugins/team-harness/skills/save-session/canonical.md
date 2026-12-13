@@ -44,7 +44,7 @@ Source: {verified association; preserve existing file source metadata}
 
 Keep secrets, credentials and raw execution logs out of the handoff. Preserve
 the operator's language and the shared
-[voice guidance](../../agents/_shared/operational-rules.md#voice).
+[voice guidance](../../references/_shared/operational-rules.md#voice).
 After verified persistence, report its location. Missing tools, access loss or an
 uncertain write preserve the binding and pending reason; reconcile before retry,
 without a local Markdown mirror or replacement effort.

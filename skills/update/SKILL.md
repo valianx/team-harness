@@ -3,7 +3,7 @@ name: update
 description: Update the th plugin — refresh catalog, download the new version, sync managed CLAUDE.md blocks. Reload is operator-driven.
 ---
 
-Refresh the `team-harness` plugin marketplace catalog, report whether a new `th` release is available, and keep the managed `~/.claude/CLAUDE.md` blocks aligned with the running plugin version. This is a standalone utility — it does NOT route through th:orchestrator. It is the repeatable update command; `/th:setup` is the one-time bootstrap and is never part of this flow.
+Refresh the `team-harness` plugin marketplace catalog, report whether a new `th` release is available, and keep the managed `~/.claude/CLAUDE.md` blocks aligned with the running plugin version. It is the repeatable update command; `/th:setup` is the one-time bootstrap and is never part of this flow.
 
 Usage: `/th:update [--force-blocks]` or `/th:update <superpowers|tea|rea>`
 
@@ -74,7 +74,7 @@ If `--force-blocks` is present in `$ARGUMENTS`, export `TH_FORCE_BLOCKS=1` befor
 
 ## Voice
 
-See `agents/_shared/operational-rules.md` § "Voice" and § "Language register" for the full
+See `references/_shared/operational-rules.md` § "Voice" and § "Language register" for the full
 voice and dialect-neutrality contract. It applies to every response this skill produces —
 chat replies, status blocks, error messages, and self-corrections alike.
 

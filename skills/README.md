@@ -33,8 +33,7 @@ skills/
 
 Convention: parse arguments, build a clear task payload, and let the native
 general agent coordinate the selected workflow. A skill may request bounded
-native delegation when it helps; a persistent orchestrator subagent is not a
-prerequisite.
+native delegation for a bounded independent question when it helps.
 
 ## Routing
 

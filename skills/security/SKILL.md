@@ -5,10 +5,10 @@ description: Audit a project or named surface for concrete security issues using
 
 # Security audit
 
-Main coordinates the requested audit in the native general agent. With a named
-area, focus there; otherwise inspect the current project. Use
-[workspace](../workspace/SKILL.md) for the bound context; supply selected pinned
-excerpts/captures and separate repository/operational paths to native reviewers.
+Investigate the named surface, or the current project if none is supplied.
+Use the [defensive review guide](../../references/security.md) in this chat.
+Reuse relevant [workspace](../workspace/SKILL.md) context. For an independent
+check, use native read-only review with evidence pinned to the same revision.
 
 Select methods by the requested surface, depth and available capabilities.
 [Cloudflare security](../cloudflare-security/SKILL.md) is an optional upstream

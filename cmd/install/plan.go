@@ -42,19 +42,8 @@ type PlanDiff struct {
 // LedgerErrors from readLedger are carried into the diff so the operator sees
 // integrity problems in the dry-run (SEC-06 binding).
 //
-// The transform parameter is applied to each component's source bytes BEFORE
-// hashBytes is computed (S-1 idempotency fix). For the claude-code runtime,
-// pass nil (identity). For the opencode runtime, pass opencodeRuntimeTransform
-// which applies the generic CC→opencode transform AND the mode-by-role override
-// using the source path to identify the orchestrator. This ensures PlannedFile.SrcHash
-// is the hash of the transformed bytes and ApplyPlan writes the same transformed
-// bytes — a second apply will find dstHash == srcHash and produce no writes.
-//
-// Transform signature: func(src, kind, sourcePath) ([]byte, error)
-//   - src:        embedded source bytes
-//   - kind:       component kind ("agent", "skill", "hook", "command")
-//   - sourcePath: embedded FS path (e.g. "agents/orchestrator.md") — used by
-//     the opencode transform to identify mode-by-role targets
+// The optional runtime transform runs before comparison so plan and apply
+// operate on the exact same bytes.
 func ComputePlan(
 	modules []ModuleManifest,
 	components []ComponentManifest,
@@ -112,10 +101,6 @@ func ComputePlan(
 			return PlanDiff{}, fmt.Errorf("plan: cannot read source %q for component %q: %w", c.Source, compID, err)
 		}
 
-		// S-1: apply the runtime transform BEFORE hashing so that SrcHash is
-		// the hash of the bytes that will be written on disk. A nil transform is
-		// treated as identity (claude-code path). The source path (c.Source) is
-		// passed so the transform can apply mode-by-role logic for agents.
 		if transform != nil {
 			srcData, err = transform(srcData, c.Kind, c.Source)
 			if err != nil {
@@ -197,8 +182,35 @@ func isRetirableLedgerComponent(component string, owned OwnershipTags, placer Pl
 			return ownershipTagsEqual(owned, OwnershipTags{Files: []string{"{config_root}/" + retiredPath}})
 		}
 	}
-	return strings.HasPrefix(component, "hook-plugin-") ||
-		(placer.Runtime() == "codex" && strings.HasPrefix(component, "codex-agent-"))
+	if placer.Runtime() == "codex" && strings.HasPrefix(component, "codex-agent-") {
+		role := strings.TrimPrefix(component, "codex-agent-")
+		return retiredCodexRoles[role] && ownershipTagsEqual(owned, OwnershipTags{Files: []string{"{config_root}/agents/" + role + ".toml"}})
+	}
+	return strings.HasPrefix(component, "hook-plugin-")
+}
+
+// The old native Codex installer emitted these agent files.
+var retiredCodexRoles = map[string]bool{
+	"architect":             true,
+	"cleaner":               true,
+	"delivery":              true,
+	"implementer":           true,
+	"inline-reviewer":       true,
+	"qa":                    true,
+	"security":              true,
+	"tester":                true,
+	"pipeline-architect":    true,
+	"pipeline-cleaner":      true,
+	"pipeline-delivery":     true,
+	"pipeline-implementer":  true,
+	"pipeline-qa":           true,
+	"pipeline-security":     true,
+	"pipeline-tester":       true,
+	"pr-review-qa":          true,
+	"pr-review-security":    true,
+	"pr-review-verifier":    true,
+	"reviewer-consolidator": true,
+	"reviewer":              true,
 }
 
 // Match the exact historical destinations before scheduling a retirement.
@@ -211,6 +223,9 @@ var retiredOpencodeComponents = func() map[string]string {
 		"agent-pr-review-security":    "agents/pr-review-security.md",
 		"agent-pr-review-verifier":    "agents/pr-review-verifier.md",
 		"agent-reviewer-consolidator": "agents/reviewer-consolidator.md",
+	}
+	for _, role := range strings.Fields(`adversary agent-builder architect cleaner code-researcher d2-diagrammer delivery diagrammer documenter gcp-cost-analyzer gcp-infra implementer init-project inline-reviewer likec4-diagrammer mentor orchestrator plan-reviewer qa research-consolidator researcher security tester translator ux-reviewer`) {
+		retired["agent-"+role] = "agents/" + role + ".md"
 	}
 	replacer := strings.NewReplacer("/", "-", ".", "-", "_", "-")
 	for _, rel := range []string{
@@ -240,6 +255,9 @@ var retiredOpencodeComponents = func() map[string]string {
 		"review-pr/scripts/regression-evidence.mjs",
 		"review-pr/scripts/review_context.py",
 		"review-pr/scripts/windows_artifact_fs.py",
+		"setup/references/worker-models.md",
+		"setup/scripts/worker-model-profiles.json",
+		"setup/scripts/worker-models.mjs",
 		"spec/references/lifecycle.md",
 	} {
 		retired["skill-"+replacer.Replace(rel)] = "skills/" + rel

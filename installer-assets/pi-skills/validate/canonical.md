@@ -11,7 +11,8 @@ Keep repository/worktree and any real local operational directory separate.
 Main persists useful specialist returns in that context and judges them;
 reuse authority for unchanged work and ask only for a missing decision.
 
-Compare the actual candidate with the objective and relevant scenarios. Reuse
+Apply the [acceptance guide](../../references/qa.md) to compare the candidate
+with the objective and relevant scenarios. Reuse
 candidate-bound test results and assessments whose relevant inputs are unchanged.
 Run missing repository-required checks and targeted validation for affected behavior;
 renew evidence after a relevant source/environment change, failure or concrete gap.

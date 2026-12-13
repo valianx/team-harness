@@ -1,8 +1,8 @@
 {
   "name": "@valianx/team-harness-pi",
-  "version": "4.1.0",
+  "version": "5.0.0",
   "private": true,
-  "description": "Team Harness workflows and bounded specialists for native Pi sessions.",
+  "description": "Team Harness skills and workspace continuity for Pi.",
   "license": "MIT",
   "repository": "https://github.com/valianx/team-harness.git",
   "keywords": ["pi-package"],

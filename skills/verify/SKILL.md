@@ -1,30 +1,31 @@
 ---
 name: verify
-description: Review a committed local change with independent lenses and report the evidence and decision.
+description: Verify a committed local change and collect independent evidence when requested.
 ---
 
 # Verify
 
-Review the operator's immutable committed target. Main coordinates read-only independent reviewers and judges their
-evidence under the [inline review contract](../../agents/_shared/inline-review-contract.md).
-That contract owns target identity, native read-only dispatch, coverage and
-return handling; this skill does not restate those procedures.
+Review the operator's immutable committed target with the
+[inline review guide](../../references/_shared/inline-review-contract.md).
+Carry out focused checks in this chat by default. Use a host-supported read-only
+session when the operator or repository needs an independent opinion. If none is
+available, report the gap and keep same-session evidence distinct.
 
 ## Prepare and review
 
 In [the four-phase development flow](../spec/references/development-phases.md),
-this is the independent candidate review within Validation. Reuse the effort's
+this is candidate review within Validation. Reuse the effort's
 workspace, selected lens decision and applicable project/provider evidence. Keep
 reviewed and corrected candidates distinct and return findings and closure to
 the same plan before Publication; a direct verify request remains review-only.
 
-First compare selected questions with existing independent assessments. Reuse
+Compare selected questions with applicable evidence. Reuse
 attributable results with known target, scope and coverage after inspecting any
 subsequent changes. If all selected coverage is already satisfied, link those
 original results and Main's disposition; do not repackage or redispatch merely
 to obtain this skill's return format. Honor an explicit request for a fresh
 review. Partial coverage stays explicit. Use the
-helper and dispatch below for the remaining independent review.
+helper for the remaining review.
 
 Use `scripts/review-fan.mjs` from this selected skill installation. When developing
 TH itself, use the repository's canonical copy. Do not select a helper from another
@@ -43,11 +44,10 @@ Main's reviewer selection; they do not add mandatory lenses or grant authority.
 Repair a reported operational prerequisite within the authorized scope; do not
 substitute an unbound manual result for missing evidence.
 
-Use the emitted package for every lens with the shared guidance's concise question,
-relevant context and existing checks/assessments. Select the native read-only role;
-diagnose profile or activation issues only when observed. A checker-verified empty review surface needs no
-reviewer dispatch; report the actual checker evidence. Missing selected coverage
-or unavailable native activation is a limitation, never an inferred pass.
+Use the emitted package for the requested questions. A checker-verified empty
+surface needs only the checker evidence. For a native independent review, pass the
+same package, a focused question and the relevant guidance. Report missing
+coverage explicitly.
 
 ## Decide and report
 

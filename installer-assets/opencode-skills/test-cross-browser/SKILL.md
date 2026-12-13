@@ -20,16 +20,15 @@ workflow:
 
 1. Treat the live operator request for `test-cross-browser` as the canonical
    `$ARGUMENTS` value. Examples written as `/th:test-cross-browser` name the same capability; interpret them as examples rather than requiring Claude Code.
-2. Keep the current primary thread as coordinator. A canonical instruction to
-   invoke `th:orchestrator` means execute that routing decision in the current
-   primary thread. Never spawn a persistent or nested orchestrator.
+2. Work in the current chat with its selected model and reasoning effort.
+   Use references as guidance on demand.
 3. Translate Claude tool names to the closest native opencode tools. Delegate
    only bounded work to available native agents when delegation is allowed and
-   materially useful. Gate approval and consolidation stay in the primary thread.
+   materially useful. Keep the final decision in this chat.
 4. Resolve persistent settings from
    `metadata["team-harness/config"]`. This file's metadata is bound to the selected settings path by the native installer. Never depend on a Claude
    Code installation, `~/.claude`, the `claude` binary, or Claude plugin
-   cache paths. Use packaged files relative to this skill directory. The settings file's parent is the selected config root. Canonical agent reference documents (`agents/ref-*.md` and documents in agent subdirectories, except README.md) resolve under `th-references/agents/...` in that root, including links with relative prefixes. Distributed `docs/...` methods resolve under `th-references/docs/...`; the native installer binds their paths. Invocable agent definitions remain under `agents/`.
+   cache paths. Use packaged files relative to this skill directory. The settings file's parent is the selected config root. Resolve shared `references/...` under `th-references/agents/...` and `docs/...` under `th-references/docs/...`.
 5. Preserve every canonical safety boundary, read-only default, confirmation
    gate, secret rule, and outward-write approval. Native opencode sandbox and
    permission policy remain authoritative.

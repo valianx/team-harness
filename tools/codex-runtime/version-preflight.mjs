@@ -12,7 +12,7 @@ const VERSION_SITES = [
 ];
 
 const DISTRIBUTED_PREFIXES = [
-  "agents/",
+  "references/",
   "skills/",
   "hooks/",
   "installer-assets/",

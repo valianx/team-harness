@@ -164,27 +164,19 @@ func TestOpencodeCommandsRejectNonobjectConfigBeforeWrites(t *testing.T) {
 	const guard = "TH_TEST_NONOBJECT_COMMAND"
 	if command := os.Getenv(guard); command != "" {
 		os.Args = []string{"installer", command, "--runtime", "opencode", "--opencode-dir", os.Getenv("TH_TEST_CONFIG_ROOT"), "--non-interactive"}
-		switch os.Getenv("TH_TEST_CONFIG_TIER_MODE") {
-		case "provider":
-			os.Args = append(os.Args, "--opencode-tier=anthropic")
-		case "clear":
-			os.Args = append(os.Args, "--opencode-tier=")
-		}
 		main()
 		os.Exit(0)
 	}
 	for _, command := range []string{"apply", "update"} {
 		for _, tc := range []struct {
-			name, invalid, tierMode string
+			name, invalid string
 		}{
-			{"null", "null\n", ""},
-			{"array", "[]\n", ""},
-			{"string", "\"text\"\n", ""},
-			{"boolean", "true\n", ""},
-			{"number", "42\n", ""},
-			{"empty", "", ""},
-			{"null with provider", "null\n", "provider"},
-			{"null with explicit provider clear", "null\n", "clear"},
+			{"null", "null\n"},
+			{"array", "[]\n"},
+			{"string", "\"text\"\n"},
+			{"boolean", "true\n"},
+			{"number", "42\n"},
+			{"empty", ""},
 		} {
 			t.Run(command+"/"+tc.name, func(t *testing.T) {
 				dataDir := isolatedOpencodeLedger(t)
@@ -209,7 +201,7 @@ func TestOpencodeCommandsRejectNonobjectConfigBeforeWrites(t *testing.T) {
 					ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 					defer cancel()
 					cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestOpencodeCommandsRejectNonobjectConfigBeforeWrites$")
-					cmd.Env = append(os.Environ(), guard+"="+command, "TH_TEST_CONFIG_ROOT="+root, "TH_TEST_CONFIG_TIER_MODE="+tc.tierMode)
+					cmd.Env = append(os.Environ(), guard+"="+command, "TH_TEST_CONFIG_ROOT="+root)
 					output, err := cmd.CombinedOutput()
 					if ctx.Err() != nil {
 						t.Fatalf("installer command timed out: %v", ctx.Err())
@@ -224,10 +216,7 @@ func TestOpencodeCommandsRejectNonobjectConfigBeforeWrites(t *testing.T) {
 				if after := snapshotFiles(t, dataDir); !reflect.DeepEqual(before, after) {
 					t.Error("invalid config changed assets, ownership, or configuration files")
 				}
-				repaired := `{"operator_key":"retained"}`
-				if tc.tierMode == "clear" {
-					repaired = `{"operator_key":"retained","opencode.cost_tier_provider":"anthropic"}`
-				}
+				repaired := `{"operator_key":"retained","worker-models":{"obsolete":true},"opencode.cost_tier_provider":"archived"}`
 				if err := os.WriteFile(cfgPath, []byte(repaired), 0o600); err != nil {
 					t.Fatal(err)
 				}
@@ -242,9 +231,12 @@ func TestOpencodeCommandsRejectNonobjectConfigBeforeWrites(t *testing.T) {
 				if err := json.Unmarshal(config, &raw); err != nil {
 					t.Fatal(err)
 				}
-				provider := extractStringFromRaw(raw, "opencode.cost_tier_provider")
-				if tc.tierMode == "provider" && provider != "anthropic" || tc.tierMode == "clear" && provider != "" {
-					t.Errorf("retry did not retain the requested provider selection: %q", provider)
+				if extractStringFromRaw(raw, "opencode.cost_tier_provider") != "archived" {
+					t.Error("retry changed the archived provider")
+				}
+				var profiles map[string]bool
+				if err := json.Unmarshal(raw["worker-models"], &profiles); err != nil || !profiles["obsolete"] {
+					t.Error("retry changed the archived worker selection")
 				}
 			})
 		}

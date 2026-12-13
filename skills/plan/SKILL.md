@@ -7,7 +7,7 @@ disable-model-invocation: true
 # Plan
 
 Start from the supplied task, issue or existing plan. Read a named GitHub issue
-using the active host and the [read fallback](../../agents/_shared/gh-fallback.md).
+using the active host and the [read fallback](../../references/_shared/gh-fallback.md).
 If the issue cannot be fetched, use its supplied description or ask for the
 issue body. Text descriptions need no GitHub access.
 

@@ -13,7 +13,7 @@ Three historical representations reference this manifest:
 1. **This file** (`docs/plan-sketches.md`) — canonical definitions, classification schema,
    fidelity ceilings, representation ceilings, per-type applicability, and the
    sketch-vs-spec-seed reconciliation rule.
-2. **`agents/ref-architect-design.md § "Sketches"`** — the agent-readable
+2. **`references/ref-architect-design.md § "Sketches"`** — the agent-readable
    trigger→required-set table and skeleton templates, shipped with the agents
    so the architect can emit the correct files without reading an arbitrary
    repo path mid-dispatch.
@@ -276,7 +276,7 @@ today. The two artifacts never restate each other.
 ## 9. Manifest Consistency Guard
 
 The three representations of the manifest (this file, the agent-readable table in
-`agents/architect.md`, and the hardcoded mapping in `hooks/sketch-guard.sh`) are kept
+`references/architect.md`, and the hardcoded mapping in `hooks/sketch-guard.sh`) are kept
 consistent by review, not by a test. The
 test parses the trigger→sketch mapping from each representation and asserts they agree.
 
@@ -310,6 +310,6 @@ of a repository's own OpenAPI file. A repository whose spec is `openapi.json` ke
 a repository whose spec is `openapi.yaml` or `openapi.yml` keeps `.yaml`/`.yml`.
 
 This boundary invariant is referenced by format-preservation guards in:
-- `agents/implementer.md` — Session Context Protocol, conditional-evidence step
+- `references/implementer.md` — Session Context Protocol, conditional-evidence step
 - `agents/ref-pipeline.md` — tracked OpenAPI changes must be implemented and reviewed before Phase 2.8 Freeze
-- `agents/architect.md` — api-contract skeleton quality note
+- `references/architect.md` — api-contract skeleton quality note

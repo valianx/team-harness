@@ -15,7 +15,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
-        node: ['22.19.0', '24']
+        node: ['22.19.0', '24', '26']
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,15 +34,11 @@ jobs:
           echo "TH_PI_TEST_ROOT=$runtime_root/node_modules/@earendil-works/pi-coding-agent" >> "$GITHUB_ENV"
       - name: Verify native install, discovery, reload and removal without model requests
         run: node tests/test_pi_native.mjs
-      - run: node tests/test_pi_generation.mjs
+      - run: node tests/test_direct_development.mjs
       - run: node tests/test_pi_settings.mjs
-      - run: node tests/test_worker_models.mjs
-      - run: node tests/test_pi_worker_models.mjs
-      - name: Verify bounded RPC with immediate failure diagnostics
+      - name: Verify native workspace context
         timeout-minutes: 2
         run: node --test --test-reporter=tap --test-timeout=60000 tests/test_pi_runtime.mjs
-      - name: Verify native worker sessions, capabilities and synthetic usage attribution
-        run: node tests/test_pi_native_workers.mjs
 
   presentation-browser:
     name: meeting presentation template (Chromium)
@@ -424,12 +420,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Verify generated agent roster
+      - name: Verify generated skills and native model selection
         run: |
-          node tools/codex-runtime/generate.mjs --check
-          node tools/codex-runtime/test_generate.mjs
           node tools/codex-runtime/sync-skills.mjs --check
-          node tools/pi-runtime/generate.mjs --check
+          python3 tests/test_security_scan.py
       - name: Validate marketplace and plugin structure
         run: |
           node tools/codex-runtime/validate-marketplace.mjs

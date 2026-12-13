@@ -1,29 +1,11 @@
 
-Analyze the input: $ARGUMENTS
+# Spike
 
----
-name: spike
+Extract the hypothesis from the request and define the evidence needed to decide
+it. If no hypothesis is clear, ask which approach to test.
 
-## Mode 1 — Text description
-
-1. Pass to the `orchestrator` agent:
-   ```
-   Direct Mode Task:
-   - Mode: spike
-   - Description: {user's full text}
-   - Hypothesis: {what the user wants to prove or test — extract from description}
-   ```
-
-## Mode 2 — No input provided
-
-Ask the user: "Describe what you want to spike — what hypothesis or approach do you want to test quickly?"
-
----
-name: spike
-
-## Important
-
-- Always invoke the `orchestrator` agent — do NOT invoke agents directly
-- Spikes are fast, exploratory — no design phase, no tests, no delivery
-- The orchestrator will invoke the implementer directly and present results
-- After the spike, the user decides: formalize as feature, discard, or investigate further
+Use the current session to build the smallest reversible experiment. Isolate
+scratch files and preserve unrelated work. Run only the checks needed to
+observe the outcome. Report what the result establishes and what remains open.
+A request to formalize the prototype can continue through the normal
+implementation, validation and delivery skills.

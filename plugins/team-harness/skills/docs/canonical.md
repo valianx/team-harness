@@ -8,7 +8,8 @@ Otherwise use the bound [workspace](../workspace/SKILL.md). For a remote
 workspace, use the explicit documentation target or a declared local
 deliverable directory.
 
-Inspect original sources for each topic. Apply
+Inspect original sources for each topic. Use the [vault guide](../../references/documenter.md)
+when structuring Obsidian pages. Apply
 [write-documents](../write-documents/SKILL.md) to write only the pages and
 diagrams that help readers use the documented system. Group related topics
 and cite files or authoritative references for factual claims. Delegate

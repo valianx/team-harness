@@ -122,14 +122,14 @@ func TestBuildOpencodeManifests_StandaloneMethodDocuments(t *testing.T) {
 	}
 	var selected []string
 	for _, source := range []string{
-		"agents/gcp-infra.md",
+		"references/gcp-infra.md",
 		"installer-assets/opencode-skills/gcp-infra/canonical.md",
 		"docs/gcp-infra.md",
 		"docs/conventions.md",
 		"docs/voice-guide.md",
 		"docs/plan-shards.md",
 		"docs/permission-provisioning.md",
-		"agents/ref-architect-design.md",
+		"references/ref-architect-design.md",
 		"installer-assets/opencode-skills/spec/SKILL.md",
 		"installer-assets/opencode-skills/workspace/SKILL.md",
 		"installer-assets/opencode-skills/implement/SKILL.md",
@@ -173,7 +173,7 @@ func TestBuildOpencodeManifests_StandaloneMethodDocuments(t *testing.T) {
 	}
 	for _, pair := range [][2]string{
 		{"skills/gcp-infra/canonical.md", "docs/gcp-infra.md"},
-		{"agents/gcp-infra.md", "docs/conventions.md"},
+		{"th-references/agents/gcp-infra.md", "docs/conventions.md"},
 		{"th-references/docs/conventions.md", "docs/voice-guide.md"},
 	} {
 		data, err := os.ReadFile(filepath.Join(placer.ConfigRoot(), filepath.FromSlash(pair[0])))
@@ -380,14 +380,14 @@ func TestBuildOpencodeManifests_PresentationTemplateComplete(t *testing.T) {
 // reference silently degrades the coordinator and every specialist.
 func TestBuildOpencodeManifests_ReferenceDocsComplete(t *testing.T) {
 	expected := map[string]bool{}
-	err := fs.WalkDir(EmbeddedAssets(), "agents", func(path string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(EmbeddedAssets(), "references", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() {
 			return nil
 		}
-		rel := strings.TrimPrefix(path, "agents/")
+		rel := strings.TrimPrefix(path, "references/")
 		if isCopyableReferencePath(rel) {
 			expected["{config_root}/th-references/agents/"+rel] = false
 		}
@@ -427,23 +427,15 @@ func TestBuildOpencodeManifests_ReferenceDocsComplete(t *testing.T) {
 	}
 }
 
-// TestBuildOpencodeManifests_NoReferenceInAgentDir is the bogus-agent
-// regression guard: opencode auto-registers every .md in its agents directory
-// as a dispatchable agent by filename, so reference documents must never be
-// emitted under {config_root}/agents/.
-func TestBuildOpencodeManifests_NoReferenceInAgentDir(t *testing.T) {
+func TestBuildOpencodeManifests_InstallsNoAgents(t *testing.T) {
 	_, components, err := buildOpencodeManifests()
 	if err != nil {
-		t.Fatalf("buildOpencodeManifests: %v", err)
+		t.Fatal(err)
 	}
 	for _, component := range components {
 		for _, emitted := range component.Emits.Files {
-			rel, ok := strings.CutPrefix(emitted, "{config_root}/agents/")
-			if !ok {
-				continue
-			}
-			if strings.HasPrefix(rel, "ref-") || strings.Contains(rel, "/") {
-				t.Errorf("component %s emits %s into opencode's auto-registering agents dir", component.Component, emitted)
+			if component.Kind == "agent" || strings.HasPrefix(emitted, "{config_root}/agents/") {
+				t.Errorf("component %s registers an agent at %s", component.Component, emitted)
 			}
 		}
 	}
@@ -754,12 +746,9 @@ func TestOpencodeApply_Idempotent(t *testing.T) {
 	}
 
 	for _, resource := range []string{
-		"references/worker-models.md",
 		"scripts/manage_github_identities.py",
 		"scripts/setup_requirements.json",
 		"scripts/setup_status.py",
-		"scripts/worker-model-profiles.json",
-		"scripts/worker-models.mjs",
 	} {
 		name := "skills/setup/" + resource
 		want, err := fs.ReadFile(embeddedFS, name)

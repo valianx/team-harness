@@ -1,19 +1,17 @@
 # Troubleshooting
 
-## Codex plugin or agents do not appear
+## Codex plugin or skills do not appear
 
 Run Team Harness `reload` in the existing thread after install or upgrade. It
 refreshes supported plugin components and distinguishes unavailable activation
 evidence from a demonstrated need to reconnect. Confirm the marketplace and
-plugin with `codex plugin marketplace list` and `codex plugin list`. Plugin
-installation does not install `.codex/agents/*.toml`; run the separate agent
-installer when those roles are wanted.
+plugin with `codex plugin marketplace list` and `codex plugin list`. Team Harness 5 uses the active chat for all workflows.
 
-## Codex permissions or agents do not behave as expected
+## Codex permissions or skills do not behave as expected
 
 Codex action boundaries are owned by its native sandbox, permissions and
 approval reviewer. Team Harness does not install a Codex policy-hook layer.
-Run `reload` to refresh skills, commands and agents, then inspect the native
+Run `reload` to refresh skills and commands, then inspect the native
 runtime status. Missing evidence alone does not establish a restart
 requirement; reconnect only when the host reports a stale component that
 cannot be activated in place.
@@ -71,7 +69,7 @@ Then retry `/plugin install th`.
 
 ## 0 skills loaded after install
 
-**Symptom:** `/reload-plugins` shows `0 skills` even though agents load correctly.
+**Symptom:** `/reload-plugins` shows `0 skills`.
 
 **Cause:** Skills require YAML frontmatter with a `description` field to be discovered by the plugin system. If the SKILL.md files don't have frontmatter, the plugin loader skips them.
 
@@ -79,47 +77,11 @@ Then retry `/plugin install th`.
 
 ---
 
-## Selected pipeline remains inline instead of dispatching specialists
-
-**Symptom:** After explicitly selecting `/th:pipeline`, the native general agent
-continues the whole task inline instead of creating the configured workspace or
-dispatching a bounded specialist that the request needs.
-
-**Cause:** The dispatch rule may be missing from `~/.claude/CLAUDE.md`, or the
-selected workflow may not require specialist work. Direct conversation and
-small reversible changes are intentionally inline; the rule applies only after
-the operator selects a workflow that needs coordination.
-
-**Fix:** Run `/th:setup` to reconcile the managed dispatch block, then reload
-the plugin when the host supports it. Read the canonical block from
-skills/setup/managed-blocks/orchestrator-dispatch-rule.md; do not add a
-nested coordinator or a separate permission layer. If the selected workflow
-does not need a specialist, continuing inline is the expected result.
-
----
-
-## A specialist loses tools in a nested context
-
-**Symptom:** A bounded specialist cannot use a tool its own contract grants
-after the native host dispatches it.
-
-**Cause:** Tool access is controlled by the active native runtime and the
-current session context. Team Harness setup and update do not provision a
-machine-wide nesting-depth setting.
-
-**Fix:** Confirm that the selected workflow and specialist contract match the
-active host, then inspect the host's native permission/session diagnostics.
-Use the plugin reload path only when the host reports stale installed assets.
-Do not add `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, restart a session, or create
-a second coordinator solely from this symptom.
-
----
-
 ## Duplicate agents/skills after migrating from binary installer
 
-**Symptom:** After installing the plugin, you see both namespaced (`th:orchestrator`) and non-namespaced (`orchestrator`) versions of agents, or skills fire twice.
+**Symptom:** Old agent names still appear or skills fire twice.
 
-**Cause:** Files from the binary installer remain in `~/.claude/agents/`, `~/.claude/skills/`, and `~/.claude/commands/` while the plugin also registers the same agents.
+**Cause:** Files from the binary installer remain in `~/.claude/agents/`, `~/.claude/skills/`, and `~/.claude/commands/` after the upgrade.
 
 **Fix:** Inspect the retired installer's ownership ledger and preview each
 legacy path. Remove a file only when its recorded Team Harness ownership and

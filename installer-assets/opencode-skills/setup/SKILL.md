@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Configure or reconcile the native Team Harness opencode installation, preferences, agents, skills, and commands.
+description: Configure or reconcile the native Team Harness opencode installation, preferences, guides, skills, and commands.
 ---
 
 # Set up Team Harness in opencode
@@ -20,15 +20,11 @@ Never print raw settings or command output. Offer minimal setup or reuse first, 
 Skip unselected optional integrations and their surveys; prepare only capabilities the operator chose.
 Preserve unavailable Space bindings; alternatives apply only to explicitly selected new work.
 
-For an explicit `models` target, use [worker model profiles](references/worker-models.md)
-and the installed binary's `setup models --runtime opencode` action before ordinary
-reconciliation. Preview the draft and assignments; apply only the operator's confirmed
-selection. Use the JSON-file action for agent-guided choices, and return afterward.
-Do not change the native chat/primary model or fall back to legacy tiers for explicit inheritance.
+Choose models and reasoning effort in OpenCode. Existing worker preferences are inactive.
 
 For ordinary setup, inspect only the active opencode config root and `.team-harness.json`.
 Reconcile the installed Team
-Harness ledger, agents, skills, commands, and operator preferences through the
+Harness ledger, guides, skills, commands, and operator preferences through the
 native installer when it is available. Preserve unknown configuration keys,
 never print secret values, and ask before adding MCP credentials or performing
 machine-wide writes.
@@ -36,10 +32,7 @@ machine-wide writes.
 Report the config root, installed version, changed components, preserved
 settings, and whether a new opencode session is required for discovery.
 
-The native installer keeps the model-less baseline by default and leaves the
-active provider/model to opencode. Apply `--opencode-tier <provider>` only when
-the operator explicitly requests a curated provider projection; the option is
-provider-scoped and is not a setup default. Non-interactive installation uses
+Non-interactive installation uses
 matching canonical/legacy local selectors only when neither exists; configure a
 workspace destination explicitly through the selected runtime. Preserve
 existing MCP entries and configure Context7 only when selected. Team Harness

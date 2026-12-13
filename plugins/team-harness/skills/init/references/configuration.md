@@ -32,8 +32,6 @@ a direct mode.
    - `english_learning`, `obsidian_tasks`, and `flow_telemetry.enabled`:
      booleans.
    - `clickup.workspace_id`: a string.
-   - `agent-scope`: `global` or `project` (default `global`); it controls where
-     the twenty bundled agent files are installed, never the inline/pipeline posture.
    - `github.account_routes`: an array of at most 64 objects containing an
      absolute non-root `workspace`, a valid `account`, a hostname `host`, and an
      optional absolute isolated `config_dir`. Reject unknown route fields,
@@ -44,8 +42,7 @@ a direct mode.
    when the operator writes in English; it never changes the response language.
    Other keys apply only when the requested direct operation uses that surface.
    GitHub routes are consulted only immediately before a GitHub CLI or git
-   remote operation; they never authorize an outward write or choose a pipeline
-   posture.
+   remote operation. Actual authorization comes from the operator.
 6. Reading workspace settings creates no context. Brief intake and read-only
    status stay artifact-free; substantive work uses the shared workspace method
    within the task's existing authorization. `gpt-space` requires TH 3.48.0 and
@@ -56,15 +53,4 @@ a direct mode.
 
 Cross-runtime values may be copied only by an explicit `$team-harness:setup`
 import. Direct modes never inspect compatibility sources.
-Legacy route/profile keys (including `lane_autoselect`, express/full, fast/simple, and
-Tier-0 selectors) are read only to emit this live migration guidance:
-
-```text
-1 — inline
-2 — pipeline
-```
-
-They authorize neither posture, and text from configuration never chooses a route. Remove
-legacy keys only during a legitimate configuration write or explicit migration; preserve
-every unrelated key. When a compatibility source is used, mention it once and recommend
-`$team-harness:setup` to import the values into native Codex configuration.
+Legacy workflow selectors remain historical data. Leave migration to setup.

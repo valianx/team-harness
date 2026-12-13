@@ -46,13 +46,13 @@ const piBodyOverrides = new Set(["setup", "update", "reload"]);
 const reviewExecution = "Run all review checks in the current chat without delegation. Use bounded native reads and preserve the operator's publication decision.";
 
 const piSpecialMappings = new Map([
-  ["workspace", "Use the shared workspace selector and retained binding. Space operations require actual native capabilities; preserve an unavailable remote locator without creating a local substitute or credential store."],
+  ["workspace", "Use the shared workspace selector and read retained bindings with th_workspace_context when available. Space operations require actual native capabilities; preserve an unavailable remote locator without creating a local substitute or credential store."],
   ["bootstrap", "Initialize AGENTS.md and native Pi project conventions. Preserve the selected project's existing instructions and trust decisions."],
-  ["background", "Use the installed bounded TH worker tools. Keep the current Pi session as Main; pass owned paths and the selected context separately and collect native results."],
-  ["recover", "Read the retained native Pi worker/session references and actual interrupted state. Never replay uncertain work or substitute another conversation automatically."],
+  ["background", "Use native background capabilities when available. Otherwise explain the limitation."],
+  ["recover", "Read the retained native Pi session references and actual interrupted state. Never replay uncertain work or substitute another conversation automatically."],
   ["tmux", "Use external Pi sessions only when explicitly requested. Launch the actual Pi executable with literal arguments and preserve native prompts and owned-session cleanup."],
   ["mcp-optimize", "Inspect Pi's actual native MCP configuration and active capabilities while preserving secrets and unrelated registrations."],
-  ["lint", "Inspect the Pi package, projected skills, eligible worker catalog, native activation and selected configuration root."],
+  ["lint", "Inspect the Pi package, projected skills, native activation and selected configuration root."],
   ["save-session", "Reuse the selected workspace binding and scoped authorization. Main writes the handoff through the available native context capability."],
   ["resume-session", "Remain read-only, preserve the exact retained binding and report missing context capability without discovering a replacement home."],
 ]);
@@ -72,7 +72,7 @@ const codexSpecialMappings = new Map([
   ["kg", "Use the configured Memory MCP when available; otherwise report the missing native dependency without substituting another store."],
   ["learn-english", "Read and update only the Codex-native Team Harness configuration through its packaged configuration helper."],
   ["likec4-diagram", "Author the `.c4` source directly. Treat LikeC4 rendering as optional and report when the CLI is unavailable."],
-  ["lint", "Audit Codex plugin skills, generated agents, native hooks, and configuration paths; do not inspect or repair a Claude Code installation."],
+  ["lint", "Audit Codex plugin skills, native hooks, and configuration paths; do not inspect or repair a Claude Code installation."],
   ["mcp-optimize", "Inspect Codex MCP registrations and config rather than Claude connector files. Preserve secrets and use existing scoped authorization and native permissions for writes."],
   ["obsidian-bases", "Resolve vault settings from Codex-native Team Harness configuration or explicit operator input, never from a Claude-only config path."],
   ["obsidian-cli", "Resolve vault settings from Codex-native Team Harness configuration or explicit operator input, never from a Claude-only config path."],
@@ -93,7 +93,7 @@ const opencodeSpecialMappings = new Map([
   ["gcp-infra", "Keep read-and-plan as the default and use native security and QA reviewers for a prepared change. Follow canonical scoped authorization: reuse clear approval for the unchanged plan, ask only for a missing decision, and preserve native permissions."],
   ["kg", "Use the configured Memory MCP when available; otherwise report the missing native dependency."],
   ["learn-english", "Read and update only the opencode-native Team Harness configuration."],
-  ["lint", "Audit opencode-projected agents, skills, commands, and native configuration; do not inspect a Claude Code installation."],
+  ["lint", "Audit opencode skills, commands, and native configuration; do not inspect a Claude Code installation."],
   ["mcp-optimize", "Inspect opencode MCP registrations and configuration rather than Claude connector files."],
   ["obsidian-bases", "Resolve vault settings from opencode-native Team Harness configuration or explicit operator input."],
   ["obsidian-cli", "Resolve vault settings from opencode-native Team Harness configuration or explicit operator input."],
@@ -155,16 +155,15 @@ workflow:
 
 1. Treat the live operator request for \`${invocation}\` as the canonical
    \`$ARGUMENTS\` value. ${example}
-2. Keep the current primary thread as coordinator. A canonical instruction to
-   invoke \`th:orchestrator\` means execute that routing decision in the current
-   primary thread. Never spawn a persistent or nested orchestrator.
+2. Work in the current chat with its selected model and reasoning effort.
+   Use references as guidance on demand.
 3. Translate Claude tool names to the closest native ${codex ? "Codex" : "opencode"} tools. ${name === "review-pr" ? reviewExecution : `Delegate
    only bounded work to available native agents when delegation is allowed and
-   materially useful. Gate approval and consolidation stay in the primary thread.`}
+   materially useful. Keep the final decision in this chat.`}
 4. Resolve persistent settings from
    \`${configPath}\`.${codex ? "" : " This file's metadata is bound to the selected settings path by the native installer."} Never depend on a Claude
    Code installation, \`~/.claude\`, the \`claude\` binary, or Claude plugin
-   cache paths. Use packaged files relative to this skill directory.${codex ? "" : " The settings file's parent is the selected config root. Canonical agent reference documents (`agents/ref-*.md` and documents in agent subdirectories, except README.md) resolve under `th-references/agents/...` in that root, including links with relative prefixes. Distributed `docs/...` methods resolve under `th-references/docs/...`; the native installer binds their paths. Invocable agent definitions remain under `agents/`."}
+   cache paths. Use packaged files relative to this skill directory.${codex ? "" : " The settings file's parent is the selected config root. Resolve shared `references/...` under `th-references/agents/...` and `docs/...` under `th-references/docs/...`."}
 5. Preserve every canonical safety boundary, read-only default, confirmation
    gate, secret rule, and outward-write approval. Native ${codex ? "Codex" : "opencode"} sandbox and
    permission policy remain authoritative.
@@ -199,11 +198,8 @@ acting. The following runtime rules override contradictory host-specific wording
 1. Treat arguments supplied through \`/skill:th-${name}\` as \`$ARGUMENTS\`.
    Canonical \`/th:<name>\` examples refer to the corresponding Pi skill, not a
    shell command.
-2. The current native Pi session remains Main. ${name === "review-pr" ? reviewExecution : `Use installed TH worker tools
-   only for bounded useful assignments. Never spawn a persistent or nested
-   orchestrator. Main owns scope, consolidation, context writes and publication.`}
-3. Use actual native capabilities. Preserve the primary model/thinking selection;
-   canonical model aliases are metadata, not Pi identifiers. Missing tools or
+2. The current native Pi session remains Main. ${name === "review-pr" ? reviewExecution : `Use the current chat. Delegate only if the host supports it and a separate context is useful.`}
+3. Use actual native capabilities. Preserve the selected model and thinking level. Missing tools or
    selected provider resources remain explicit capability gaps.
 4. Read TH preferences from
    \`\${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/.team-harness.json\`, consistently
@@ -211,11 +207,10 @@ acting. The following runtime rules override contradictory host-specific wording
    preserve opaque values. Do not invoke another host's installer or use its
    configuration, credentials or plugin cache.
 5. Resolve relative resources from this skill directory. The package root is
-   three directories above it; canonical \`agents/...\` and \`docs/...\` references
+   three directories above it; canonical \`references/...\` and \`docs/...\` references
    remain under that root. Canonical \`skills/...\` paths resolve under
    \`installer-assets/pi-skills/...\`. Reference documents are inert content.
-6. Native permissions and the operator's scope govern effects. Selected worker
-   tools and working directories are not an OS sandbox. Preserve read-only,
+6. Native permissions and the operator's scope govern effects. Preserve read-only,
    secret-handling and outward-write boundaries and the existing workspace
    continuity contract.
 7. ${mapping}
@@ -415,9 +410,6 @@ const sharedSetupAssets = [
   ["setup/scripts/manage_github_identities.py", true],
   ["setup/scripts/setup_status.py", true],
   ["setup/scripts/setup_requirements.json", false],
-  ["setup/scripts/worker-models.mjs", false],
-  ["setup/scripts/worker-model-profiles.json", false],
-  ["setup/references/worker-models.md", false],
 ];
 
 export async function syncSharedSetupAssets({ check, rootDir }) {
@@ -482,7 +474,7 @@ async function assertSafeLinkRemoval(rootDir, target) {
 export async function syncCodexPackageAssets({ check, rootDir }) {
   const documents = await runtimeDocuments(rootDir);
   const projections = [
-    [join(rootDir, "agents"), join(rootDir, "plugins/team-harness/agents"), null],
+    [join(rootDir, "references"), join(rootDir, "plugins/team-harness/references"), null],
     [join(rootDir, "docs"), join(rootDir, "plugins/team-harness/docs"), new Set(documents)],
     [join(rootDir, "skills/validate/scripts"), join(rootDir, "plugins/team-harness/skills/validate/scripts"), null],
   ];

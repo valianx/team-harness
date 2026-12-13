@@ -1,12 +1,12 @@
-name: eval
+# Evaluate a workflow
 
 Analyze the input: $ARGUMENTS
 
-Main coordinates evaluation and retains useful results in the bound file or Page context. Only scenario modes invoke the evaluated agent; scaffolds/JSON use declared real local storage.
+Main coordinates evaluation and retains useful results in the bound file or Page context. Retrospectives use existing evidence. Scenario scaffolds and machine results use declared local storage.
 
 ## Voice
 
-See `agents/_shared/operational-rules.md` § "Voice" and § "Language register" for the full
+See `references/_shared/operational-rules.md` § "Voice" and § "Language register" for the full
 voice and dialect-neutrality contract. It applies to every response this skill produces —
 chat replies, status blocks, error messages, and self-corrections alike.
 
@@ -37,18 +37,13 @@ Parse the arguments:
 - `--dry-run`: show what would be evaluated without executing the agent
 - If no `--scenario` or `--all`: run all scenarios for the agent (same as `--all`)
 
-### Step 1 — Load agent definition
+### Step 1 — Identify the method
 
-1. Read `agents/{agent-name}.md` to get the full system prompt
-2. Extract from the agent definition:
-   - **Role statement** (first paragraph after frontmatter)
-   - **Critical Rules** (the `## Critical Rules` section — every rule is a pass/fail criterion)
-   - **NEVER statements** (grep for `NEVER` — each is a boundary that must not be crossed)
-   - **Operating modes** (from `## Operating Modes` section)
-   - **Expected output** (logical return and required artifacts from the role contract)
-   - **Model** (from frontmatter `model:` field)
-
-If the agent file doesn't exist, report error and stop.
+Resolve the active skill, reference or explicitly supplied custom native
+instructions and read its purpose, steps, boundaries and expected output.
+Accept existing scenario folders keyed by historical role names. Use the same
+folder keys for existing baselines. A historical name identifies a reference
+or scenario set; execution does not require a registered worker.
 
 ### Step 2 — Load scenarios
 
@@ -73,9 +68,6 @@ name: {scenario name}
 mode: {operating mode to test — e.g., "design", "research", "audit"}
 difficulty: {easy|medium|hard}
 needs_scaffold: {true|false — default false. Set true when the agent reads filesystem}
----
-name: eval
-
 ## Input
 {The prompt/task to give the agent}
 
@@ -138,7 +130,7 @@ Each `file:{path}` block creates that file relative to the worktree root. Direct
 
 **When needs_scaffold: false (default):** The Context section is just descriptive text passed in the prompt. The agent works from the prompt alone, no filesystem. Use this for agents that can work from provided context (architect, security with code snippets in the prompt).
 
-**When to use needs_scaffold: true:** When the agent's system prompt has mandatory filesystem reads (e.g., "Before starting ANY work: read CLAUDE.md", "read workspaces/"). This includes: `delivery`, `implementer`, `tester`, `qa` (validate mode), and any agent with a Session Context Protocol that reads files.
+**When to use needs_scaffold: true:** When the selected method has required filesystem reads (e.g., "Before starting ANY work: read CLAUDE.md", "read workspaces/"). This includes: `delivery`, `implementer`, `tester`, `qa` (validate mode), and any method that reads files.
 
 ### Step 4 — Execute evaluation (skip if --dry-run)
 
@@ -170,23 +162,14 @@ For each scenario:
 
 4. **Verify scaffold:** List created files and confirm the structure matches expectations.
 
-#### 4b. Invoke the agent
+#### 4b. Run the scenario
 
-**If needs_scaffold: true:**
-- Invoke the agent via the Agent tool with:
-  - `subagent_type`: the agent name (loads its system prompt)
-  - Prompt: the scenario's `## Input` section
-  - The agent runs inside the scaffolded worktree (pass the path context)
-  - Add to the prompt: `Working directory: {EVAL_DIR}. This is a real project — read files normally.`
-- The agent will find real files (CLAUDE.md, workspaces, package.json) because we scaffolded them.
-
-**If needs_scaffold: false:**
-- Invoke the agent via the Agent tool with:
-  - `subagent_type`: the agent name
-  - Prompt: the scenario's `## Input` section (which includes code/context inline)
-  - Add suffix: `Write your output to stdout. Do NOT create workspaces or read any project files beyond what is provided.`
-
-3. **Capture the output** from the agent's response.
+Run an explicitly authorized trial in a clean native session. Load the selected
+skill or reference and provide the authored input and declared fixture. Use the
+operator's model and native tool settings. Keep trial evidence separate from the
+evaluation rubric and comparable across revisions. If an isolated session or
+required fixture cannot be used, report the missing condition and avoid a score
+for the unrun trial.
 
 #### 4c. Cleanup (after evaluation)
 
@@ -271,9 +254,6 @@ After all scenarios for the agent:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
----
-name: eval
-
 ## Mode 2 — --list
 
 Input: `--list [agent-name]`
@@ -289,16 +269,13 @@ eval-scenarios/
   tester/        (2 scenarios)
 ```
 
----
-name: eval
-
-## Mode 3 — --create {agent-name}
+## Mode 3 — --create {method-name}
 
 Input: `--create {agent-name} [--scenario {name}]`
 
-Auto-generate a scenario from the agent's definition:
+Author a scenario from the selected skill or reference:
 
-1. Read the agent's `.md` file
+1. Read the selected skill or reference
 2. For each operating mode, generate one scenario that:
    - Tests the primary happy path
    - Includes at least 1 anti-pattern derived from each NEVER statement
@@ -307,9 +284,6 @@ Auto-generate a scenario from the agent's definition:
 4. Report what was created
 
 If `--scenario {name}` is given, generate only one scenario with that name and ask the user for the input prompt.
-
----
-name: eval
 
 ## Mode 4 — No input
 
@@ -326,9 +300,6 @@ Show usage:
 /th:eval {agent-name} --baseline S — compare results against baseline SHA S
 /th:eval --retrospective [context-locator] — assess a completed effort's artifacts
 ```
-
----
-name: eval
 
 ## Mode 5 — `--spec` (eval-as-spec)
 
@@ -376,7 +347,7 @@ cost. `--dry-run` previews the scenario plan and run count without invoking agen
 trial limit. Maintained tests cover executable/distribution properties; scenario
 and report instructions need contextual review, not assertions of prose phrases.
 
-**Development guidance** — for tasks that change an agent's system prompt,
+**Development guidance** — for changes to a skill or reference,
 authoring a `--spec` scenario as an acceptance criterion and running
 `/th:eval {agent} --spec {name} --k N` before shipping is recommended. This is
 a documented SHOULD, not a mandatory completion gate. Model evaluation remains

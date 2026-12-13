@@ -10,7 +10,7 @@
 
 ## 1. Why two layers
 
-`agents/implementer.md § Comments` and `§ Best Practices — Non-Negotiable → Reviewability`
+`references/implementer.md § Comments` and `§ Best Practices — Non-Negotiable → Reviewability`
 state the producer contract (WHY-only comments, no work-narration, explained cap exceptions).
 Until this gate existed, compliance depended entirely on the generator's own self-review — no downstream check ever
 re-verified it. This gate closes that loop with two complementary layers:
@@ -48,7 +48,7 @@ they require judgment a fixed pattern set cannot express.
 
 ## 3. Work-narration patterns (canonical set)
 
-The set the implementer contract already forbids (`agents/implementer.md § Comments`):
+The set the implementer contract already forbids (`references/implementer.md § Comments`):
 references to `workspaces/` paths, pipeline phase/stage/step tokens used as narration, task- or
 issue-ID narration, session-context phrasing, and plan-artifact identifier tags (`AC-{n}`,
 `TC-{n}`, `SEC-{n}`).
@@ -78,7 +78,7 @@ a correction to the candidate.
 
 ## 5. Layer 2 — `qa` Code Hygiene audit (judgment)
 
-**Owner:** `agents/qa.md`, Phase 3, validate mode — a mandatory `## Code Hygiene` section in
+**Owner:** `references/qa.md`, Phase 3, validate mode — a mandatory `## Code Hygiene` section in
 `reviews/04-validation.md`, in addition to the existing per-AC verdicts.
 
 **Scan target:** the same task-diff resolution `qa` already uses for AC evidence
@@ -87,7 +87,7 @@ a correction to the candidate.
 **What it audits (requires judgment; NOT expressible as a fixed grep pattern):**
 
 1. **Over-cap functions without a documented exception.** A function exceeding 40 lines, 4
-   parameters, or 3 nesting levels (`agents/implementer.md § Reviewability`) with no matching
+   parameters, or 3 nesting levels (`references/implementer.md § Reviewability`) with no matching
    entry in `02-implementation.md § Reviewability Exceptions` is a finding. A function that
    exceeds a cap **with** a matching entry is NOT a finding — the gate is **"explained or under
    cap"** (see § 6 below for the byte-consistency requirement).

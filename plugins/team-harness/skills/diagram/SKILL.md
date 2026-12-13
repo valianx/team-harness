@@ -18,12 +18,11 @@ workflow:
 
 1. Treat the live operator request for `$team-harness:diagram` as the canonical
    `$ARGUMENTS` value. Examples written as `/th:diagram` name the same capability; do not try to execute them as shell commands.
-2. Keep the current primary thread as coordinator. A canonical instruction to
-   invoke `th:orchestrator` means execute that routing decision in the current
-   primary thread. Never spawn a persistent or nested orchestrator.
+2. Work in the current chat with its selected model and reasoning effort.
+   Use references as guidance on demand.
 3. Translate Claude tool names to the closest native Codex tools. Delegate
    only bounded work to available native agents when delegation is allowed and
-   materially useful. Gate approval and consolidation stay in the primary thread.
+   materially useful. Keep the final decision in this chat.
 4. Resolve persistent settings from
    `${CODEX_HOME:-$HOME/.codex}/.team-harness.json`. Never depend on a Claude
    Code installation, `~/.claude`, the `claude` binary, or Claude plugin

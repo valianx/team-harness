@@ -67,8 +67,8 @@ and validation limits in the body and preserve existing completion conditions.
 Refresh the flag when the candidate or evidence changes. Keep template content above
 it; the footer contains only the flag. It adds no approval step or publication/merge authority.
 
-Main executes publication and Git writes. A delivery specialist may prepare
-materials from the same evidence and endpoint when useful.
+Use the [delivery guide](../../references/delivery.md) for release material.
+Carry out authorized Git writes and publication through the native client.
 
 ## Checkpoint 2: publish or resume
 

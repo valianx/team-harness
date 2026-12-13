@@ -2,8 +2,6 @@ package main
 
 import (
 	"bytes"
-	_ "embed"
-	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -18,113 +16,7 @@ var pollutionKeys = map[string]bool{
 	"prototype":   true,
 }
 
-// anthropicPrefix is the provider prefix prepended to bare model names.
-const anthropicPrefix = "anthropic/"
-
-//go:embed model-tiers.json
-var tierData []byte
-
-// Both consumers use the same catalog. The installer needs no checkout.
-type tierCatalog struct {
-	Aliases  map[string]string
-	Order    []string
-	Families map[string]map[string]string
-	Models   map[string]map[string]string
-}
-
-func loadTierCatalog() tierCatalog {
-	var catalog tierCatalog
-	if err := json.Unmarshal(tierData, &catalog); err != nil {
-		panic(err)
-	}
-	return catalog
-}
-
-var (
-	tiers                = loadTierCatalog()
-	providerTierFamily   = tiers.Families
-	providerTierConcrete = tiers.Models
-	tierOrder            = tiers.Order
-	ccModelAliasToTier   = tiers.Aliases
-)
-
-// resolveFamilyForTier resolves the model family for (provider, tier),
-// applying the nearest-cheaper-neighbor fallback when the provider's curated
-// map omits that tier (AC-3). Returns ok=false when the provider is unknown
-// or has no entry at or below the requested tier.
-func resolveFamilyForTier(provider, tier string) (string, bool) {
-	return resolveTierMap(providerTierFamily, provider, tier)
-}
-
-// resolveConcreteForTier resolves the pinned concrete model id for
-// (provider, tier), applying the same nearest-cheaper-neighbor fallback as
-// resolveFamilyForTier so the family and concrete-id results stay aligned.
-func resolveConcreteForTier(provider, tier string) (string, bool) {
-	return resolveTierMap(providerTierConcrete, provider, tier)
-}
-
-// resolveTierMap walks tierOrder from tier downward (cheaper) until it finds
-// a populated entry in tiers[provider]. When no cheaper tier is populated
-// either, it falls back to the nearest MORE expensive tier as a last resort
-// — this is the "worst case one model serves all tiers" guarantee (AC-3): a
-// provider with only its most expensive tier curated still serves every tier
-// request rather than leaving medium/low unresolved. Shared by
-// resolveFamilyForTier and resolveConcreteForTier so both stay aligned on the
-// same fallback rule.
-func resolveTierMap(tiers map[string]map[string]string, provider, tier string) (string, bool) {
-	byTier, ok := tiers[provider]
-	if !ok {
-		return "", false
-	}
-	startIdx := -1
-	for i, t := range tierOrder {
-		if t == tier {
-			startIdx = i
-			break
-		}
-	}
-	if startIdx < 0 {
-		return "", false
-	}
-	// Prefer the nearest cheaper neighbor (toward the end of tierOrder).
-	for i := startIdx; i < len(tierOrder); i++ {
-		if v, ok := byTier[tierOrder[i]]; ok {
-			return v, true
-		}
-	}
-	// No cheaper option exists — fall back to the nearest more expensive tier.
-	for i := startIdx - 1; i >= 0; i-- {
-		if v, ok := byTier[tierOrder[i]]; ok {
-			return v, true
-		}
-	}
-	return "", false
-}
-
-// resolveTieredModel resolves the provider-prefixed concrete model id to bake
-// for an agent whose CC source model: value is sourceModelAlias (e.g. "opus").
-// Returns ok=false when the source alias is unrecognized (e.g. the agent
-// omits model: or already carries a concrete id) — callers fall back to the
-// model-less baseline output in that case.
-func resolveTieredModel(provider, sourceModelAlias string) (string, bool) {
-	canonical := strings.TrimPrefix(sourceModelAlias, anthropicPrefix)
-	tier, ok := ccModelAliasToTier[canonical]
-	if !ok {
-		return "", false
-	}
-	concrete, ok := resolveConcreteForTier(provider, tier)
-	if !ok {
-		return "", false
-	}
-	return provider + "/" + concrete, true
-}
-
-// TransformKind identifies the surface a transform applies to.
-const (
-	TransformKindAgent   = "agent"
-	TransformKindCommand = "command"
-	TransformKindOther   = ""
-)
+const TransformKindCommand = "command"
 
 // TransformError is returned when a source file fails the security gates
 // (injection or pollution) or cannot be parsed. The component is failed-closed.
@@ -134,22 +26,10 @@ type TransformError struct {
 
 func (e *TransformError) Error() string { return e.Reason }
 
-// identityTransform returns src unchanged. Used by the claude-code runtime
-// (which does NOT apply the opencode frontmatter transform).
-func identityTransform(src []byte, _ string) ([]byte, error) { return src, nil }
-
-// transformToOpencode applies the CC→opencode frontmatter transform to src.
-// kind must be "agent", "command", or "" (identity for skill/hook).
-//
-// Security gates (fail-closed):
-//   - injection-form rejection over body, top-level string values,
-//     array-item strings, and nested object values (recursive, SEC-DR-4)
-//   - prototype-pollution key rejection over every object level (recursive)
-//
-// Named-key allowlist projection only (no spread/merge of parsed frontmatter).
-// Returns transformed bytes, or a *TransformError if the source is rejected.
+// Validate and project command frontmatter. Skills and reference files keep
+// their own formats.
 func transformToOpencode(src []byte, kind string) ([]byte, error) {
-	if kind != TransformKindAgent && kind != TransformKindCommand {
+	if kind != TransformKindCommand {
 		// skills, hooks → identity
 		return src, nil
 	}
@@ -169,360 +49,16 @@ func transformToOpencode(src []byte, kind string) ([]byte, error) {
 		return nil, &TransformError{Reason: err.Error()}
 	}
 
-	projected := map[string]interface{}{}
-
-	if kind == TransformKindAgent {
-		if v, ok := fm["name"]; ok {
-			projected["name"] = v
+	projected := map[string]interface{}{"th-origin": "opencode"}
+	for _, key := range []string{"name", "description", "agent"} {
+		if value, present := fm[key]; present {
+			projected[key] = value
 		}
-		if v, ok := fm["description"]; ok {
-			projected["description"] = v
-		}
-		// model: intentionally NOT emitted. opencode agents are model-less so the
-		// whole harness follows the operator's runtime /model pick on ANY provider
-		// (primary inherits the global model; subagents inherit the invoking primary).
-		// This avoids provider lock-in and ProviderModelNotFoundError from baked ids.
-		// The opt-in tiered transform adds the selected model after this step.
-		name, _ := fm["name"].(string)
-		if permission, restricted := restrictedAgentPermission(name); restricted {
-			projected["permission"] = permission
-		}
-		// mode: blanket "subagent" for the GENERIC transform (fixture-bound).
-		// The mode-by-role installer layer (orchestrator → primary) is applied
-		// as a post-projection step in manifest_registry.go, NOT here, to keep
-		// the parity fixture in lockstep with migrate.mjs.
-		projected["mode"] = "subagent"
-		// color: map CC color names → opencode named enums; pass through valid values.
-		// Unknown colors are dropped (omitted) to avoid emitting an invalid field.
-		if v, ok := fm["color"]; ok {
-			if mapped, ok := ccColorToOpencode(fmt.Sprintf("%v", v)); ok {
-				projected["color"] = mapped
-			}
-		}
-		// effort: NOT carried forward (S-4) — opencode has no effort field.
-		// th-origin marker
-		projected["th-origin"] = "opencode"
-	} else {
-		// command surface
-		if v, ok := fm["name"]; ok {
-			projected["name"] = v
-		}
-		if v, ok := fm["description"]; ok {
-			projected["description"] = v
-		}
-		// model: intentionally NOT emitted (model-less; see the agent-surface note above).
-		// Permissions are omitted so the host's native policy remains authoritative.
-		// argument-hint dropped (no opencode equivalent)
-		if v, ok := fm["agent"]; ok {
-			projected["agent"] = v
-		}
-		projected["th-origin"] = "opencode"
 	}
 
 	return serializeFrontmatterYAML(projected, body), nil
 }
 
-// transformToOpencodeTiered applies the generic, fixture-bound
-// transformToOpencode AND bakes a concrete model: line for provider, derived
-// from the agent's CC source model: tier. Used only when the operator has
-// opted into per-provider cost tiering (provider non-empty) — the model-less
-// default path (transformToOpencode) is untouched by this function (AC-5).
-//
-// kind values other than TransformKindAgent (commands, skills, hooks) are not
-// tiered — opencode commands/skills/hooks carry no model: field — so this
-// function returns the generic transform output unchanged for those kinds.
-func transformToOpencodeTiered(src []byte, kind, provider string) ([]byte, error) {
-	transformed, err := transformToOpencode(src, kind)
-	if err != nil {
-		return nil, err
-	}
-	if kind != TransformKindAgent {
-		return transformed, nil
-	}
-
-	fm, _, err := parseFrontmatterYAML(src)
-	if err != nil {
-		return nil, &TransformError{Reason: fmt.Sprintf("parse frontmatter: %v", err)}
-	}
-	sourceModel, _ := fm["model"].(string)
-	concrete, ok := resolveTieredModel(provider, sourceModel)
-	if !ok {
-		// No tier mapping for this agent's source model (omitted, or already a
-		// concrete id) — fall back to the model-less baseline output.
-		return transformed, nil
-	}
-
-	return insertModelLine(transformed, concrete), nil
-}
-
-// insertModelLine inserts a "model: <id>" line immediately before the
-// projected agent's mode line.
-func insertModelLine(transformed []byte, concrete string) []byte {
-	marker := []byte("\nmode:")
-	idx := bytes.Index(transformed, marker)
-	if idx < 0 {
-		// No mode line found (should not happen for agent kind) — leave
-		// output unchanged rather than risk corrupting it.
-		return transformed
-	}
-	out := make([]byte, 0, len(transformed)+len(concrete)+8)
-	out = append(out, transformed[:idx]...)
-	out = append(out, []byte("\nmodel: "+concrete)...)
-	out = append(out, transformed[idx:]...)
-	return out
-}
-
-// applyModeByRole promotes the installed orchestrator to primary with its
-// OpenCode display name and selects exact PR-review/research permissions by
-// filename. Original source tools bound recovery when a canonical writer has
-// conflicting restricted metadata; custom identities keep the metadata policy.
-func applyModeByRole(src []byte, agentName string, originalSource ...[]byte) ([]byte, error) {
-	// Restricted profiles follow the installed filename so conflicting metadata
-	// cannot change the role's capabilities.
-	permission, restricted := restrictedAgentPermission(agentName)
-	recoverWriter := !restricted && canonicalWriterAgents[agentName] && len(originalSource) > 0
-	if agentName != "orchestrator" && !restricted && !recoverWriter {
-		// No change needed — generic transform already set mode: subagent.
-		return src, nil
-	}
-
-	fm, body, err := parseFrontmatterYAML(src)
-	if err != nil {
-		return nil, fmt.Errorf("applyModeByRole parse: %v", err)
-	}
-	if recoverWriter {
-		sourceFM, _, err := parseFrontmatterYAML(originalSource[0])
-		if err != nil {
-			return nil, fmt.Errorf("applyModeByRole source parse: %v", err)
-		}
-		metadataName, _ := sourceFM["name"].(string)
-		if _, conflict := restrictedAgentPermission(metadataName); conflict {
-			tools, _ := sourceFM["tools"].(string)
-			permission = sourceToolsPermission(tools)
-			restricted = true
-		}
-	}
-	if agentName != "orchestrator" && !restricted {
-		return src, nil
-	}
-	if restricted {
-		fm["permission"] = permission
-	}
-	if agentName == "orchestrator" {
-		fm["mode"] = "primary"
-		fm["name"] = "TH-orchestrator"
-	}
-	return serializeFrontmatterYAML(fm, body), nil
-}
-
-// ---------------------------------------------------------------------------
-// Model and permission helpers (mirrors migrate.mjs)
-// ---------------------------------------------------------------------------
-
-func toProviderPrefixedModel(bare string) string {
-	if bare == "" {
-		return bare
-	}
-	// Strip any existing prefix to get the canonical bare form.
-	canonical := bare
-	if strings.HasPrefix(bare, anthropicPrefix) {
-		canonical = bare[len(anthropicPrefix):]
-	}
-	// Resolve bare alias to concrete model id; pass concrete ids through unchanged.
-	if tier, ok := ccModelAliasToTier[canonical]; ok {
-		if concrete, found := providerTierConcrete["anthropic"][tier]; found {
-			return anthropicPrefix + concrete
-		}
-	}
-	return anthropicPrefix + canonical
-}
-
-func agentToolsToPermissionAllow(toolsStr string) []string {
-	if toolsStr == "" {
-		return []string{}
-	}
-	parts := strings.Split(toolsStr, ",")
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		trimmed := strings.TrimSpace(p)
-		if trimmed != "" {
-			out = append(out, trimmed)
-		}
-	}
-	return out
-}
-
-// ccToolToOpencodePermKey maps a CC tool name to its opencode permission key.
-// Returns the mapped key and ok=true when the tool has a valid mapping.
-// MCP tools (mcp__*) and unrecognized tokens return ("", false) and are dropped.
-// Write and NotebookEdit both map to "edit" — callers must dedup the result set.
-func ccToolToOpencodePermKey(cc string) (string, bool) {
-	switch cc {
-	case "Read":
-		return "read", true
-	case "Edit":
-		return "edit", true
-	case "Write":
-		return "edit", true
-	case "NotebookEdit":
-		return "edit", true
-	case "Bash":
-		return "bash", true
-	case "Glob":
-		return "glob", true
-	case "Grep":
-		return "grep", true
-	case "Task":
-		return "task", true
-	case "WebFetch":
-		return "webfetch", true
-	case "WebSearch":
-		return "websearch", true
-	default:
-		// MCP tools (mcp__*) and any future unknown tool name are dropped.
-		return "", false
-	}
-}
-
-// ccColorToOpencode maps a CC color name to an opencode named enum.
-// Already-valid opencode enum values and hex colors pass through unchanged.
-// Unknown values are dropped (return "", false) — safer than emitting an invalid color.
-func ccColorToOpencode(cc string) (string, bool) {
-	// Pass through already-valid opencode enum values.
-	switch cc {
-	case "primary", "secondary", "accent", "success", "warning", "error", "info":
-		return cc, true
-	}
-	// Pass through valid hex colors (#rrggbb, case-insensitive).
-	if len(cc) == 7 && cc[0] == '#' {
-		allHex := true
-		for _, c := range cc[1:] {
-			if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
-				allHex = false
-				break
-			}
-		}
-		if allHex {
-			return cc, true
-		}
-	}
-	// Map CC color names → opencode named enums.
-	switch cc {
-	case "green":
-		return "success", true
-	case "red":
-		return "error", true
-	case "yellow", "orange":
-		return "warning", true
-	case "cyan", "blue", "teal":
-		return "info", true
-	case "purple", "magenta", "pink":
-		return "accent", true
-	default:
-		// Unknown color — drop to avoid emitting an invalid value.
-		return "", false
-	}
-}
-
-// orderedPermission holds a PermissionRuleConfig (key→"allow") with
-// deterministic key order preserved from the source tools: field.
-type orderedPermission struct {
-	keys   []string
-	values map[string]string
-}
-
-// Keep the same read-only projection for legacy review files passed explicitly
-// to the migration tooling. These aliases are no longer installed by TH.
-var readOnlyReviewAgents = map[string]bool{
-	"inline-reviewer": true,
-	"pr-review-qa":    true, "pr-review-security": true, "pr-review-verifier": true,
-	"reviewer": true, "reviewer-consolidator": true,
-}
-
-func readOnlyReviewPermission() orderedPermission {
-	return orderedPermission{
-		keys: []string{"*", "read", "glob", "grep"},
-		values: map[string]string{
-			"*": "deny", "read": "allow", "glob": "allow", "grep": "allow",
-		},
-	}
-}
-
-var researchAgents = map[string]bool{
-	"researcher": true, "code-researcher": true, "research-consolidator": true,
-}
-
-// Canonical sources declaring writing/execution tools. Keep the JS identities
-// aligned; source-roster behavior tests and shared fixtures cover this boundary.
-var canonicalWriterAgents = map[string]bool{
-	"adversary": true, "agent-builder": true, "architect": true, "cleaner": true,
-	"d2-diagrammer": true, "delivery": true, "diagrammer": true, "documenter": true,
-	"gcp-cost-analyzer": true, "gcp-infra": true, "implementer": true, "init-project": true,
-	"likec4-diagrammer": true, "mentor": true, "orchestrator": true, "qa": true,
-	"security": true, "tester": true, "translator": true, "ux-reviewer": true,
-}
-
-func researchPermission(name string) orderedPermission {
-	permission := orderedPermission{
-		keys: []string{"*", "read", "glob", "grep"},
-		values: map[string]string{
-			"*": "deny", "read": "allow", "glob": "allow", "grep": "allow",
-		},
-	}
-	if name == "researcher" {
-		permission.keys = append(permission.keys, "webfetch", "websearch")
-		permission.values["webfetch"] = "allow"
-		permission.values["websearch"] = "allow"
-	}
-	return permission
-}
-
-func restrictedAgentPermission(name string) (orderedPermission, bool) {
-	if readOnlyReviewAgents[name] {
-		return readOnlyReviewPermission(), true
-	}
-	if researchAgents[name] {
-		return researchPermission(name), true
-	}
-	return orderedPermission{}, false
-}
-
-func sourceToolsPermission(tools string) orderedPermission {
-	permission := agentToolsToOpencodePermission(tools)
-	permission.keys = append([]string{"*"}, permission.keys...)
-	permission.values["*"] = "deny"
-	return permission
-}
-
-// agentToolsToOpencodePermission converts a CC tools comma-string to an
-// ordered opencode permission object of the form {key: "allow"}.
-// Write+Edit collapse to a single "edit" key (dedup preserving first occurrence).
-// MCP tools and unrecognized tokens are silently dropped.
-func agentToolsToOpencodePermission(toolsStr string) orderedPermission {
-	perm := orderedPermission{values: map[string]string{}}
-	for _, raw := range strings.Split(toolsStr, ",") {
-		token := strings.TrimSpace(raw)
-		if token == "" {
-			continue
-		}
-		key, ok := ccToolToOpencodePermKey(token)
-		if !ok {
-			continue
-		}
-		if _, exists := perm.values[key]; !exists {
-			perm.values[key] = "allow"
-			perm.keys = append(perm.keys, key)
-		}
-	}
-	return perm
-}
-
-// ---------------------------------------------------------------------------
-// Security gates (SEC-DR-4)
-// ---------------------------------------------------------------------------
-
-// rejectPollutionKeysRecursive rejects __proto__, constructor, prototype at
-// every object level. Mirrors migrate.mjs rejectPollutionKeys, but RECURSIVE.
 func rejectPollutionKeysRecursive(obj map[string]interface{}) error {
 	for k, v := range obj {
 		if pollutionKeys[k] {
@@ -825,8 +361,7 @@ func unquoteYAML(s string) string {
 func serializeFrontmatterYAML(fm map[string]interface{}, body string) []byte {
 	// Deterministic key order (matches migrate.mjs's named-key projection order).
 	keyOrder := []string{
-		"name", "description", "model", "permission", "mode",
-		"color", "agent", "th-origin",
+		"name", "description", "agent", "th-origin",
 	}
 
 	var buf bytes.Buffer
@@ -864,23 +399,6 @@ func writeYAMLKeyValue(buf *bytes.Buffer, key string, value interface{}) {
 	switch v := value.(type) {
 	case string:
 		buf.WriteString(key + ": " + v + "\n")
-	case orderedPermission:
-		// Agent permission object: emit as a YAML flow mapping {key: value, ...}.
-		// Flow form is valid YAML, round-trips through our parser, and is byte-stable
-		// across the applyModeByRole re-serialization pass (block form would require
-		// parser support for nested block mappings, which parseFrontmatterYAML lacks).
-		buf.WriteString(key + ": {")
-		for i, k := range v.keys {
-			if i > 0 {
-				buf.WriteString(", ")
-			}
-			serializedKey := k
-			if k == "*" {
-				serializedKey = `"*"`
-			}
-			buf.WriteString(serializedKey + ": " + v.values[k])
-		}
-		buf.WriteString("}\n")
 	case map[string]interface{}:
 		// Detect opencode-format permission objects (keys like read/edit/bash) vs
 		// command-format permission objects (has "allow" key with an array value).
@@ -916,7 +434,7 @@ func isCommandPermissionMap(m map[string]interface{}) bool {
 
 // writeFlowPermissionMap emits an opencode agent permission object as a YAML
 // flow mapping {key: value, ...}. Keys are emitted in sorted order for
-// deterministic output across applyModeByRole round-trips.
+// deterministic output.
 // An empty map emits {}.
 func writeFlowPermissionMap(buf *bytes.Buffer, key string, m map[string]interface{}) {
 	buf.WriteString(key + ": {")

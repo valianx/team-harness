@@ -46,12 +46,11 @@ for (const directory of packages) {
     }
   }
 }
-for (const dir of [".codex/agents", "plugins/team-harness/skills/setup/assets/agents"]) {
-  const names = await readdir(join(root, dir));
-  assert.ok(names.includes("inline-reviewer.toml"), dir);
-  for (const oldRole of ["reviewer", "pr-review-qa", "pr-review-security", "pr-review-verifier", "reviewer-consolidator"]) {
-    assert.ok(!names.includes(oldRole + ".toml"), dir + "/" + oldRole);
-  }
-  assert.deepEqual(names.filter(name => name.startsWith("pipeline-")), [], dir);
+for (const dir of ["agents", ".codex/agents", "plugins/team-harness/agents", "plugins/team-harness/skills/setup/assets/agents"]) {
+  const entries = await readdir(join(root, dir)).catch(error => {
+    if (error.code !== "ENOENT") throw error;
+    return [];
+  });
+  assert.deepEqual(entries.filter(name => /\.(toml|md)$/.test(name)), [], dir);
 }
 console.log("Direct development entry points and Markdown plan assets passed");

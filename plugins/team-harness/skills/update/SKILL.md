@@ -89,7 +89,7 @@ argument. In this mode the helper permits a write only in that domain; it
 classifies the others read-only and fails if another domain would need a write.
 A rejected or failed retry is `partial-convergence`; do not repeat the failed
 action, ask the operator to run it manually, or grant persistent write access
-to the plugin cache, agent directory, or whole Codex home. Native execution
+to the plugin cache or whole Codex home. Native execution
 policy remains under host control and is never an update domain or authorized
 by convergence escalation.
 
@@ -180,16 +180,11 @@ Use only the validated helper under `NEW_PLUGIN`. Reuse the canonical
 PYTHON_BIN NEW_PLUGIN/skills/update/scripts/converge.py --old-plugin OLD_PLUGIN --old-version OLD_VERSION --new-plugin NEW_PLUGIN --new-version NEW_VERSION --codex-bin CODEX_BIN
 ```
 
-This is the only post-install convergence call before operator input. It validates and
-bridges the running snapshot path, attests every imported helper before
-execution, ensures native Team Harness settings, preserves native execution
-preferences, enables only missing multi-agent features, synchronizes agents
-only when stale, inspects MCP registrations without replacing them, verifies changed
-postconditions, and emits exactly one closed JSON receipt. It must use fixed
-native argv, bounded output and timeouts, preserve opaque/operator-owned
-configuration and custom agent defaults, reject unmanaged conflicts and unsafe
-files, and never read another runtime's config or alter another runtime.
-
+Use one post-install call. It checks helper identity, maintains the optional
+snapshot alias and Team Harness settings, removes unchanged legacy role files
+from the selected Codex home, inspects MCP and emits one JSON receipt. It
+preserves native features, models, permissions, other runtime settings and
+custom role files. Project-local legacy roles are outside the update scope.
 If Windows cannot create the optional snapshot alias because the symlink
 privilege is unavailable, the helper preserves the old path, verifies the
 remaining domains, and reports `bridgeStatus: skipped-symlink-privilege` with
@@ -203,8 +198,8 @@ Retired permission-hook assets are neither installation prerequisites nor a
 convergence domain. Their absence requires no repair or restart; preserve native
 permission settings and unrelated hooks.
 
-Accept a receipt only when it has `schemaVersion: 3`, the exact five domains
-`bridge`, `config`, `features`, `agents`, and `mcp`, one of
+The receipt uses `schemaVersion: 4` and four domains,
+`bridge`, `config`, `legacyAgents` and `mcp`. It has one of
 the overall statuses `current | converged | partial-convergence`, and all
 required identity, changed-domain, restart, nullable-pending, failure, and
 recovery fields. `pendingDecision` is always `null`; it remains only as a
@@ -219,13 +214,13 @@ tool calls.
 - `converged`: report the installed version and the receipt's changed domains.
 - `partial-convergence`: report the failed domain, old/new identities, completed
   changed domains, and `$team-harness:update` as the exact retry. Never roll
-  back a bridge, config, feature, agent, or other completed idempotent write.
+  back a bridge, config, or other completed idempotent write.
 
 After `current` or `converged`, load `../reload/SKILL.md` from the validated new
 snapshot and execute it for the current conversation, using its result contract
 for an update invocation. This activation pass does not repeat installation-domain
 inspections or alter the receipt. Keep installation and activation evidence
-distinct; a skill reread alone does not prove active agents or services.
+distinct. Verify affected services through the active host.
 `restartRequired` remains an internal activation signal for reload to assess.
 This pass applies on Linux, macOS and Windows, including equal-version runs;
 it is not conditional on creating a snapshot alias. Record the target conversation
@@ -253,7 +248,7 @@ Do not run reload after a partial result or invalid receipt.
 
 When returning to a setup request, read `NEW_PLUGIN/skills/setup/SKILL.md` before
 continuing setup. This instruction refresh is independent of the optional
-snapshot alias and of activation for agents, hooks or MCP; it needs no restart.
+snapshot alias and of runtime activation.
 Continue with the selected installation's setup procedure rather than replaying
 retired policy-repair steps from an older cached skill.
 

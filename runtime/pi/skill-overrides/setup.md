@@ -39,11 +39,8 @@ when it is already healthy.
 
 ## Preferences
 
-For an explicit `models` target, run native `/th-worker-models` and follow
-[worker model profiles](references/worker-models.md), then return. The command
-uses the native catalog and confirmed preview; the standalone settings CLI has
-no registry evidence and cannot assign `worker-models`. Saving applies only to
-future conversations and preserves the chat and existing workers.
+Pi owns model and thinking selection. For a request to change them, use Pi's
+native controls in the selected session and preserve unrelated preferences.
 
 Use the helper shipped in this validated package, under the same selected Pi
 environment. Replace `<package-root>` with its actual absolute path:
@@ -96,4 +93,4 @@ unrelated providers.
 Finish through [Pi reload](../reload/SKILL.md) when activation is required.
 Report the package identity/scope, settings path, changed preferences and
 remaining specific capability gaps. File presence alone does not prove live
-activation or successful specialist dispatch.
+activation.

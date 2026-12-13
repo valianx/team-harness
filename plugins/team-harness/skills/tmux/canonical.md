@@ -4,14 +4,14 @@ Orchestrate multiple Claude Code instances in parallel using tmux sessions. Use 
 
 ## Voice
 
-See `agents/_shared/operational-rules.md` § "Voice" and § "Language register" for the full
+See `references/_shared/operational-rules.md` § "Voice" and § "Language register" for the full
 voice and dialect-neutrality contract. It applies to every response this skill produces —
 chat replies, status blocks, error messages, and self-corrections alike.
 
 ## Environment Detection (MANDATORY FIRST STEP)
 
 Before using raw tmux for an agent registered by HerdR, read
-`agents/_shared/herdr-agent-messaging.md` and prefer the packaged
+`references/_shared/herdr-agent-messaging.md` and prefer the packaged
 `scripts/herdr-message.mjs` adapter from this skill. Its discovery → literal
 queued send → explicit pane Enter → read/verify transaction avoids text that
 is staged but never submitted and does not wait for an agent to become idle. HerdR is optional: an unavailable

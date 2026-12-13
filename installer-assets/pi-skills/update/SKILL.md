@@ -46,9 +46,10 @@ node <package-root>/runtime/pi/settings.mjs ensure --version <package-version>
 
 Verify the returned settings path is `<native-agent-dir>/.team-harness.json`.
 Maintenance preserves existing selectors, conflicts, destination IDs and
-opaque values. Existing invalid preferences receive diagnostics; update does
-not repair them or perform remote Page operations. A failed update or settings
-publication remains incomplete and must not be reported as activated.
+opaque values. Settings and sessions from the old TH worker feature remain on
+disk. Pi owns model preferences and any separately enabled delegation.
+Report invalid preferences and incomplete maintenance as diagnostics. The update
+leaves remote Pages untouched.
 
 When the operator selected an upstream provider update, use only its owner and
 Pi route from [upstream tools](../spec/references/upstream-tools.md), preserving

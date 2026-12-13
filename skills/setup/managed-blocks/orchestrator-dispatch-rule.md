@@ -1,8 +1,8 @@
 <!-- orchestrator-dispatch-rule:start -->
 ## Team Harness workflow guidance
 
-Team Harness extends the native general agent. Keep the operator's selected general
-agent and read the current workflow `SKILL.md` before following a workflow:
+Team Harness extends the native general agent. Keep the operator's selected model, reasoning effort and native settings.
+Read the current workflow `SKILL.md` before following a workflow:
 
 - `/th:spec` — one bounded objective with written intent and tasks.
 - `/th:implement` — carry a requested change through implementation and validation.
@@ -12,8 +12,7 @@ agent and read the current workflow `SKILL.md` before following a workflow:
 
 Direct conversation, inspection, review, and small reversible changes stay with the
 current general agent. Use `spec` when the operator requests a plan. Carry
-existing authorization through the requested work. Delegate only bounded work
-with a concrete benefit and explicit ownership.
+existing authorization through the requested work. Use native delegation for a bounded question with a concrete benefit and explicit ownership.
 
 Use the workspace settings from `~/.claude/.team-harness.json` when present:
 `logs-mode` selects local or Obsidian output, `logs-path` and `logs-subfolder` identify

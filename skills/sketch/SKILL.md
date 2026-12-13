@@ -63,8 +63,8 @@ create an index, fixed sketch set or empty files
 merely because this skill was selected.
 
 For an existing type's skeleton, read only its portion of the installed
-`agents/ref-architect-design.md` section **Sketches — triggers and skeletons**.
-From this skill, Claude Code and Codex use `../../agents/ref-architect-design.md`;
+`references/ref-architect-design.md` section **Sketches — triggers and skeletons**.
+From this skill, Claude Code, Codex and Pi use `../../references/ref-architect-design.md`;
 OpenCode uses `../../th-references/agents/ref-architect-design.md`. Its skeletons
 are examples; the applicability above governs current work, not historical
 classification booleans or gate instructions in that reference.

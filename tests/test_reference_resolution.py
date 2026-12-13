@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CITATION = re.compile(r'([A-Za-z0-9_./-]+\.md)\s*§+\s*"([^"]+)"')
 
 # Where a relative document reference may resolve from.
-SEARCH_PREFIXES = ("", "agents/", "agents/_shared/", "docs/", "skills/")
+SEARCH_PREFIXES = ("", "references/", "references/_shared/", "docs/", "skills/")
 
 # Generated or vendored trees: their sources are checked, so checking the copies duplicates.
 SKIP_PARTS = ("plugins/", "installer-assets/", "node_modules/", ".codex/")
@@ -57,7 +57,7 @@ def resolve(source: Path, relative: str) -> Path | None:
 
 def sources() -> list[Path]:
     found = []
-    for pattern in ("agents/**/*.md", "docs/**/*.md", "skills/**/*.md"):
+    for pattern in ("references/**/*.md", "docs/**/*.md", "skills/**/*.md"):
         found.extend(ROOT.glob(pattern))
     found.extend(path for path in (ROOT / "AGENTS.md", ROOT / "README.md") if path.exists())
     return sorted(path for path in found if not any(part in str(path) for part in SKIP_PARTS))

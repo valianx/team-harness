@@ -13,21 +13,12 @@ const source = join(rootDir, "skills/setup/scripts/manage_github_identities.py")
 const setup = join(rootDir, "plugins/team-harness/skills/setup");
 const helper = join(setup, "scripts/manage_github_identities.py");
 const content = "#!/usr/bin/env python3\nprint('fixture')\n";
-const referenceSource = join(rootDir, "skills/setup/references/worker-models.md");
-const referenceTarget = join(setup, "references/worker-models.md");
-const referenceBytes = "Opaque reference resource fixture.\n";
 const setupResources = [
   { name: "setup_status.py", content: "#!/usr/bin/env python3\nprint('status fixture')\n", mode: 0o755 },
   { name: "setup_requirements.json", content: '{"schema_version":1}\n', mode: 0o644 },
-  { name: "worker-models.mjs", content: await readFile(new URL("../skills/setup/scripts/worker-models.mjs", import.meta.url), "utf8"), mode: 0o644 },
-  { name: "worker-model-profiles.json", content: await readFile(new URL("../skills/setup/scripts/worker-model-profiles.json", import.meta.url), "utf8"), mode: 0o644 },
 ];
 
 try {
-  for (const file of [referenceSource, referenceTarget]) {
-    await mkdir(dirname(file), { recursive: true });
-    await writeFile(file, referenceBytes, { mode: 0o644 });
-  }
   for (const directory of [dirname(source), dirname(helper)]) {
     await mkdir(directory, { recursive: true });
     for (const asset of [{ name: "manage_github_identities.py", content, mode: 0o755 }, ...setupResources]) {
@@ -108,22 +99,11 @@ try {
     }
   }
 
-  const contract = await import(pathToFileURL(join(setup, "scripts/worker-models.mjs")).href);
-  assert.deepEqual(contract.resolveWorkerSelection(undefined, "architect"), {
-    selection: { mode: "inherit" }, profile: "reasoning", source: "inherit",
-  }, "installed shared consumers load their adjacent neutral category data");
-
-  await writeFile(referenceTarget, "stale reference fixture\n");
-  await assert.rejects(syncSharedSetupAssets({ check: true, rootDir }), /shared setup assets are stale/);
-  assert.equal(await readFile(referenceTarget, "utf8"), "stale reference fixture\n");
-  await syncSharedSetupAssets({ check: false, rootDir });
-  assert.equal(await readFile(referenceTarget, "utf8"), referenceBytes);
-
   // Cross-repository analysis is a shared domain workflow. Its OpenCode
   // projection must follow source changes instead of retaining a manual fork.
   const fixtureRoot = join(rootDir, "projection");
   const repository = fileURLToPath(new URL("..", import.meta.url));
-  for (const directory of ["skills", "plugins", "installer-assets", ".claude-plugin", "agents", "hooks", "docs", "runtime"]) {
+  for (const directory of ["skills", "plugins", "installer-assets", ".claude-plugin", "references", "hooks", "docs", "runtime"]) {
     await cp(join(repository, directory), join(fixtureRoot, directory), {
       recursive: true,
       filter: path => !path.split(/[\\/]/).some(part => ["node_modules", "__pycache__", ".venv"].includes(part)),
@@ -205,18 +185,18 @@ try {
       "import contextlib, io, json, runpy, sys",
       "sys.argv = sys.argv[1:]",
       "scanner = runpy.run_path(sys.argv[0])",
-      "with contextlib.redirect_stdout(io.StringIO()): failures = scanner['check_0_roster_reachability']()",
+      "with contextlib.redirect_stdout(io.StringIO()): failures = scanner['check_0_package']()",
       "print(json.dumps({'root': str(scanner['REPO_ROOT']), 'failures': failures}))",
     ].join("\n"), scanner, ...args],
     { encoding: "utf8" },
   ));
   // Python resolves directory aliases, including Windows 8.3 TEMP paths.
-  // Compare physical roots while retaining the exact roster-root assertion.
+  // Compare physical roots while retaining the exact asset-root assertion.
   assert.deepEqual(resolveScanner(packagedScanner), { root: await realpath(packagedRoot), failures: 0 },
-    "the packaged scanner must audit the actual roster above per-skill agents/openai.yaml metadata");
+    "the packaged scanner must audit the actual asset above per-skill agents/openai.yaml metadata");
   const explicitRoot = join(rootDir, "explicit-assets");
-  await mkdir(join(explicitRoot, "agents"), { recursive: true });
-  await cp(join(packagedRoot, "agents"), join(explicitRoot, "agents"), { recursive: true });
+  await mkdir(join(explicitRoot, "references"), { recursive: true });
+  await cp(join(packagedRoot, "references"), join(explicitRoot, "references"), { recursive: true });
   assert.deepEqual(resolveScanner(packagedScanner, ["--root", explicitRoot]), { root: await realpath(explicitRoot), failures: 0 },
     "an explicit asset root remains authoritative outside the package ancestry");
   assert.ok(Array.isArray(piGenerated), "Pi must have an explicit native projection result");
@@ -246,8 +226,6 @@ try {
       await readFile(join(fixtureRoot, "skills/setup/scripts", asset.name)),
       "Pi lifecycle projects the canonical diagnostic resources");
   }
-  const piModels = await import(pathToFileURL(join(piRoot, "setup/scripts/worker-models.mjs")).href);
-  assert.equal(piModels.resolveWorkerSelection(undefined, "cleaner").profile, "mechanical");
   assert.ok(opencodeGenerated.includes("cross-repo"), "cross-repo must receive a generated OpenCode projection");
   assert.ok(opencodeGenerated.includes("full-audit") && codexGenerated.includes("full-audit"), "full-audit must be discovered on both runtimes");
   const projectedRouting = join(fixtureRoot, "installer-assets/opencode-skills/full-audit/canonical.md");
@@ -265,7 +243,7 @@ try {
   const resourceAlias = "cross-repo/references/fixture.bin";
   const initialIndex = await readFile(sharedResources, "utf8");
   const aliases = JSON.parse(initialIndex);
-  for (const key of ["setup/references/worker-models.md", "setup/scripts/manage_github_identities.py",
+  for (const key of ["setup/scripts/manage_github_identities.py",
     ...setupResources.map(asset => `setup/scripts/${asset.name}`)]) {
     assert.equal(aliases[key], `skills/${key}`);
     await assert.rejects(lstat(join(fixtureRoot, "installer-assets/opencode-skills", key)), { code: "ENOENT" });

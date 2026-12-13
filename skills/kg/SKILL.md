@@ -8,7 +8,7 @@ Manage the Knowledge Graph (cross-project memory). Search, inspect, prune, and c
 
 ## Voice
 
-See `agents/_shared/operational-rules.md` § "Voice" and § "Language register" for the full
+See `references/_shared/operational-rules.md` § "Voice" and § "Language register" for the full
 voice and dialect-neutrality contract. It applies to every response this skill produces —
 chat replies, status blocks, error messages, and self-corrections alike.
 
@@ -253,4 +253,4 @@ If a candidate observation violates the policy, drop the violating part. Do not 
 
 ## Output Discipline
 
-See `agents/_shared/output-template.md` § "Output Discipline" for the full contract. MCP search and graph-read calls are silent on success. A failed MCP call surfaces as one-line error + suggestion before the action result is reported.
+See `references/_shared/output-template.md` § "Output Discipline" for the full contract. MCP search and graph-read calls are silent on success. A failed MCP call surfaces as one-line error + suggestion before the action result is reported.

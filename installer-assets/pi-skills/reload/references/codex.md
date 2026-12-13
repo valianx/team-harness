@@ -13,7 +13,6 @@ active host and supported by its installed protocol:
 | --- | --- | --- |
 | Skills and commands | `skills/list` with the current `cwds` and `forceReload: true`; native command refresh if separately supported | Check all returned Team Harness paths against the target and have the host refresh discovery/inject the active workflow. Already refreshed native discovery is evidence for this component only. |
 | MCP | `config/mcpServer/reload`, when its scope is compatible with this task | This queues refresh for loaded threads. Inspect coverage before use; do not disrupt unrelated services. Wait for completion and inspect the affected Team Harness server/tool status; acknowledgement alone is pending. |
-| Config and agents | Host-supported runtime config reload, if available | Check its version-specific coverage and effective thread role settings. A config file or installed TOML does not prove a loaded role changed. Preserve custom settings; do not write dummy config edits to trigger a reload. |
 | Hooks | Applicable legacy activation only | The current Codex distribution has no TH permission hooks. Their absence is not applicable, not a missing component. If actual execution still invokes a retired TH hook, use supported refresh and report that stale activation specifically. Preserve unrelated hooks. |
 
 Do not fabricate `codex plugin reload` or assume that every host exposes App
@@ -37,13 +36,8 @@ app, use its conversation history after restarting the affected backend.
 Do not ask the operator to trust, recreate or repair retired TH hooks. Any
 unrelated native hook trust remains outside this reload's scope.
 
-For local inline reviews, verify the selected installed reviewer definition and
-use the native read-only role. Report limited loaded-profile visibility without
-requiring a session marker or an in-memory byte attestation. Installing another
-agent does not invalidate this role. If stale activation is observed, attempt
-supported refresh. A documented session-static setting can justify a reconnect
-proposal; an unavailable observation cannot. A new conversation ID is not an
-acceptance criterion.
+If instructions still resolve to an older package after native discovery refresh,
+report the stale asset and use the host's reconnect option when it is available.
 
 Sources checked 2026-09-07:
 

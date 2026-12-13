@@ -94,13 +94,14 @@ func bindOpencodeResources(placer Placer, transform func([]byte, string, string)
 		if kind == "skill" && strings.HasSuffix(sourcePath, "/SKILL.md") {
 			out = bytes.ReplaceAll(out, []byte(opencodeSettingsBinding), settings)
 		}
+		canonicalSource := strings.Replace(sourcePath, "installer-assets/opencode-skills/", "skills/", 1)
 		out = runtimeMarkdownLinkPattern.ReplaceAllFunc(out, func(match []byte) []byte {
 			target := string(runtimeMarkdownLinkPattern.FindSubmatch(match)[1])
 			if strings.Contains(target, ":") || strings.HasPrefix(target, "/") {
 				return match
 			}
 			file, fragment, hasFragment := strings.Cut(target, "#")
-			canonical := path.Clean(path.Join(path.Dir(sourcePath), file))
+			canonical := path.Clean(path.Join(path.Dir(canonicalSource), file))
 			relative := ""
 			switch {
 			case documents[canonical]:
@@ -113,14 +114,10 @@ func bindOpencodeResources(placer Placer, transform func([]byte, string, string)
 				if _, err := fs.Stat(EmbeddedAssets(), "installer-assets/opencode-skills/"+rel); err == nil {
 					relative = "skills/" + rel
 				}
-			case strings.HasPrefix(canonical, "agents/"):
-				rel := strings.TrimPrefix(canonical, "agents/")
-				if _, err := fs.Stat(EmbeddedAssets(), canonical); err == nil {
-					if isCopyableReferencePath(rel) {
-						relative = "th-references/" + canonical
-					} else if !strings.Contains(rel, "/") && isInvocableAgent(rel, false) {
-						relative = canonical
-					}
+			case strings.HasPrefix(canonical, "references/"):
+				rel := strings.TrimPrefix(canonical, "references/")
+				if _, err := fs.Stat(EmbeddedAssets(), canonical); err == nil && isCopyableReferencePath(rel) {
+					relative = "th-references/agents/" + rel
 				}
 			}
 			if relative == "" {

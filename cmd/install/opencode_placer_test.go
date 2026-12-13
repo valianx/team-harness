@@ -150,11 +150,11 @@ func TestOpencodeSettingsBindingPreservesPathData(t *testing.T) {
 	}
 }
 
-func TestOpencodeSettingsBindingCoversModelTransforms(t *testing.T) {
+func TestOpencodeSettingsBindingIgnoresLegacyModelPreferences(t *testing.T) {
 	for _, tc := range []struct{ name, settings string }{
 		{"baseline", `{}`},
 		{"legacy cost tier", `{"opencode.cost_tier_provider":"anthropic"}`},
-		{"worker profiles", `{"worker-models":` + string(workerPreferenceForTest(`{"mode":"inherit"}`)) + `}`},
+		{"worker profiles", `{"worker-models":{"previousFormat":true}}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := t.TempDir()
@@ -170,11 +170,11 @@ var settingsBindingSource = []byte("---\nname: learn-english\ndescription: Fixtu
 
 func settingsBindingTransformForTest(t *testing.T, placer Placer) func([]byte, string, string) ([]byte, error) {
 	t.Helper()
-	previousRuntime, previousTier, previousTierSet := runtimeFlag, opencodeTierFlag, opencodeTierFlagSet
+	previousRuntime := runtimeFlag
 	t.Cleanup(func() {
-		runtimeFlag, opencodeTierFlag, opencodeTierFlagSet = previousRuntime, previousTier, previousTierSet
+		runtimeFlag = previousRuntime
 	})
-	runtimeFlag, opencodeTierFlag, opencodeTierFlagSet = "opencode", "", false
+	runtimeFlag = "opencode"
 	transform, err := selectTransform(placer)
 	if err != nil {
 		t.Fatal(err)

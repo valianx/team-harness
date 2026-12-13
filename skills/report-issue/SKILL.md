@@ -14,7 +14,7 @@ name: report-issue
 
 ## Voice
 
-See `agents/_shared/operational-rules.md` § "Voice" and § "Language register" for the full
+See `references/_shared/operational-rules.md` § "Voice" and § "Language register" for the full
 voice and dialect-neutrality contract. It applies to every response this skill produces —
 chat replies, status blocks, error messages, and self-corrections alike.
 
@@ -281,7 +281,7 @@ Target: `valianx/team-harness` (fixed — this skill always reports to the team-
 
 Use the **active** `gh` account. Do NOT run `gh auth switch` — this skill is distributed and an automatic account switch would interfere with the operator's own repository operations.
 
-**Detection + fallback:** see `agents/_shared/gh-fallback.md` § "Tier B — create an issue" for the canonical pattern. The adaptation for this skill follows below.
+**Detection + fallback:** see `references/_shared/gh-fallback.md` § "Tier B — create an issue" for the canonical pattern. The adaptation for this skill follows below.
 
 ### Tier 1 — gh CLI (preferred)
 
@@ -350,4 +350,4 @@ name: report-issue
 
 ## Output Discipline
 
-See `agents/_shared/output-template.md` § "Output Discipline" for the full contract. Individual tool calls (Bash, Read, Grep) produce no intermediate chat output. Only the dedup candidates, the confirmation gate render, and the final creation result are surfaced to the operator.
+See `references/_shared/output-template.md` § "Output Discipline" for the full contract. Individual tool calls (Bash, Read, Grep) produce no intermediate chat output. Only the dedup candidates, the confirmation gate render, and the final creation result are surfaced to the operator.

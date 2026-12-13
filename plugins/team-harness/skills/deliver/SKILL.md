@@ -20,17 +20,12 @@ Use [workspace](../workspace/SKILL.md) to reuse the bound file home or verified
 gpt-space effort. Main retains remote delivery status and handoff in that Page;
 required PR body/build files use separate scoped operational storage. Do not
 treat a local path as a portable attachment, create a Markdown mirror or replace
-an unavailable remote identity. Main coordinates with native tools and
-permissions. Reuse authorization for unchanged work and ask only for a missing
-decision. Specialists provide evidence and recommendations; Main judges them.
+an unavailable remote identity. Use native tools and permissions. Reuse authorization for unchanged work.
 
 Inspect the candidate, existing validation and unresolved findings. Resolve a
 specific effort through the workspace skill; ask only if the target is ambiguous.
 Use [create-pr](../create-pr/SKILL.md) for PR preparation and publication.
-Keep transient evidence outside the candidate. A delivery specialist may draft
-release material; Main performs authorized outward actions with native tools.
+Keep transient evidence outside the candidate. Perform authorized outward actions
+with native tools.
 Report the PR URL and observed CI/merge state. Continue waiting or merging only
 when that belongs to the user's request. No separate TH ship token is required.
-
-Use Codex's native agent and task tools. Never require a Claude executable or
-configuration.

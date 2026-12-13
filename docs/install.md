@@ -9,15 +9,7 @@ codex plugin marketplace add valianx/team-harness
 codex plugin add team-harness@team-harness
 ```
 
-Plugin installation is separate from generated-agent placement for
-specialists and independent reviewers. Use `$team-harness:setup` and bundled
-native helpers for those TOML agents. The current principal can use `init` for
-lightweight intake, `spec` for development with written intent and independent
-review, or `implement` for direct work. Plugin-only skills can run
-without additional executors. Use `reload` to refresh supported components and
-report any actual activation gap. See
-[`codex-runtime.md`](./codex-runtime.md) for the contributor/offline
-flow, upgrade, and removal.
+Use `$team-harness:setup` for preferences and `reload` to check activation. See the [Codex runtime guide](./codex-runtime.md) for upgrades and removal.
 
 Detailed installation reference. For the **canonical install**, see the [README](../README.md#install).
 
@@ -42,18 +34,12 @@ assets with `/reload-plugins`; reconnect only for a demonstrated activation need
 
 ## Native-runtime installer (contributors / offline / CI)
 
-The Go binary installs agents and skills for OpenCode or Codex through explicit
-subcommands. Claude Code uses the marketplace path above. The bootstrap scripts
-`bin/install.sh`, `bin/install.ps1`, and `bin/install.cmd` print the native
-Claude Code commands and exit without downloading when called with no
-subcommand. They download and forward arguments for `plan`, `apply`, `update`,
-`uninstall`, or the explicit `setup models` action.
+The Go binary installs OpenCode skills and references. Use the native plugin for Codex. The legacy Codex installer path is for cleaning up earlier installations.
 
 Examples:
 
 ```text
 install apply --runtime opencode --scope global
-install apply --runtime codex --scope project
 install update --runtime opencode --scope global --non-interactive
 ```
 
@@ -75,13 +61,7 @@ permission settings remain operator-owned.
 ### Native model selection
 
 Choose the chat model and reasoning effort with the active runtime's native controls.
-OpenCode and Pi offer [guided worker model profiles](../skills/setup/references/worker-models.md)
-for reasoning, general and mechanical work, with role overrides and inheritance
-by default. Existing OpenCode provider tiers remain compatible when profiles are
-absent; see [OpenCode model configuration](./opencode-model-config.md). Codex's role
-projection and ephemeral model override are documented in the
-[Codex runtime guide](./codex-runtime.md#roles-and-model-projection). Claude Code
-and OpenCode retain their native approval settings.
+Team Harness leaves provider settings and model preferences under client control. See [Codex model selection](./codex-runtime.md#native-models-and-optional-review).
 
 ### Non-interactive install (CI / scripts)
 
@@ -90,7 +70,6 @@ configuration separate and does not require Memory or Context Harness values.
 
 ```bash
 install apply --runtime opencode --scope global --non-interactive
-install update --runtime codex --scope project --non-interactive
 ```
 
 `CONTEXT7_API_KEY` is read only when Context7 is explicitly configured by the
@@ -110,7 +89,7 @@ go run ./cmd/install apply --runtime opencode --scope global
 `go run ./cmd/install` builds from local source. With no subcommand it prints
 the native Claude marketplace path; pass `apply`, `plan`, `update`, or
 `uninstall` with `--runtime opencode|codex` for a native engine. The
-`//go:embed` directive snapshots `agents/`, `skills/`, and `hooks/` at compile
+`//go:embed` directive snapshots `references/`, `skills/`, and `hooks/` at compile
 time, including shared resources from canonical skills, so a clean checkout builds
 a self-contained binary. The bootstrap scripts
 always download the released binary — they do not use the local clone.
@@ -146,12 +125,7 @@ After install, the native general agent discovers TH skills and coordinates the 
 | `/deliver` | Routes to delivery direct mode |
 | `/recover <feature>` | Resumes work from a saved context |
 
-**No nested-coordinator dispatch exists to trip an anti-recursion limit.** The native
-general agent remains the coordinator; an orchestrator instruction is translated
-to that current Main thread by the runtime adapter. It may dispatch bounded
-specialists when the selected workflow needs them, using native permissions and
-proportionate review. There is no second coordinator or TH gate handoff
-(docs/subagent-orchestration.md).
+The current chat reads the selected skill and any specialist guides it needs. Native delegation is optional.
 
 ---
 
@@ -180,7 +154,7 @@ then configure only chosen optional capabilities. The shared
 [requirements catalog](../skills/setup/scripts/setup_requirements.json) identifies prerequisites by operation.
 
 - Claude Code uses its marketplace plugin; Node enables its context/observation hooks.
-- Codex uses its native plugin and bundled setup helpers; agent configuration needs Python 3.11+, not the Go installer.
+- Codex uses its native plugin and bundled setup helpers; setup requires Python 3.11+, not the Go installer.
 - OpenCode's published installer places assets without a Python or Go toolchain requirement.
 - Pi uses its native package lifecycle and [documented Pi/Node minimum](./pi-runtime.md#install-and-maintain), without Python or Go for basic installation.
 

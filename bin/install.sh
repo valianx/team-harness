@@ -51,7 +51,7 @@ if [ "$has_subcommand" != true ]; then
         echo "  /plugin install th"
         echo "  /th:setup"
         echo
-        echo "For opencode or Codex, pass plan, apply, update, uninstall, or setup models (OpenCode)."
+        echo "For opencode or Codex, pass plan, apply, update, or uninstall."
         exit 0
 fi
 

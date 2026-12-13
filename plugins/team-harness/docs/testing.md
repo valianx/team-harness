@@ -7,15 +7,15 @@
 
 ## Testing principles
 
-Normative for every agent that authors a test here (primarily `tester`, also `qa` and `security`). Codified after issue #298 — a permission-widening bug in the now-retired dev-guard hook that shipped despite a green suite.
+Use these principles when selecting or updating checks. Issue #298 describes a permission regression that passed the former suite.
 
-### (i) The oracle is the spec, not the implementation output
+### (i) Assert documented behavior
 
 The expected value in an assertion must be derived from the contract, specification, or documented intent — NEVER from running the code under test and recording what it emits. A test whose expected value is "what the code currently does" is a snapshot of present behaviour: it cannot catch a defect already present when the snapshot is taken, and it turns red when that defect is later fixed. It actively defends the bug.
 
 **Historical #298 case study.** The retired `tests/test_dev_guard.sh` asserted `assert_allow` on exactly the buggy default paths of the former dev-guard hook. The oracle was "the script outputs `allow`", which was true, and which was the bug. Its contract required the non-covered default to *defer / no-decision* (exit 0, empty stdout), so the correct assertion was `assert_nodecision`. The hook and its exclusive suite have since been removed; the lesson about deriving expectations from intent still applies.
 
-### (ii) Config-dependent behaviour is validated in an isolated environment
+### (ii) Test configuration in isolation
 
 A config-dependent hook or integration test uses temporary configuration and controlled payloads, without depending on the developer's personal settings. Two masks make personal-config testing unreliable:
 
@@ -24,13 +24,13 @@ A config-dependent hook or integration test uses temporary configuration and con
 
 The retained session, language and subagent suites exercise context and observation behavior. OpenCode installer tests exercise native-guide registration, deduplication and preservation of user instructions and agent selection. `tests/test_hook_registration.mjs` checks the shipped wiring and retirement of the disconnected context adapter. These checks do not prove how a host's native permission dialog renders or what a live user's policy allows.
 
-### (iii) A failing test names a defect in code, not a missing sentence
+### (iii) Exercise behavior and machine-readable contracts
 
 A test in this repo asserts a property of executable code or a machine-readable artifact, evaluated by running it. If a failure could be cleared by adding or rewording prose, the assertion is measuring the wrong thing. The full rule, the diagnostic question, and the enumerated shapes that may not be registered are in [README.md § "What gets a test"](../README.md#what-gets-a-test).
 
 A prior corpus of ~46,000 lines violated this and was deleted: seven suites asserting the presence, wording, byte-shape, or count of prose across `agents/` and `skills/`, plus behavioral tests whose pass condition was a model self-reporting compliance, plus tests pinned to architectures that no longer ship. The failure mode was not that they were useless — it was that they inverted authority. A failing literal search made adding a sentence the cheapest fix, so the specification stopped governing the prose and the prose started serving the check, and a contradiction could sit in a file with every check green because presence was the only thing measured.
 
-**Consequence, stated plainly:** agent and skill prose has no mechanical guard. Its correctness rests on review — the agent's own file states its contract, a reviewer agent reads the artifact, the operator reads the result. Prose elsewhere in this repo that claims a test "pins", "asserts", or "cross-checks" a wording is stale unless it names a suite in the inventory below.
+Review the meaning of skills and reference guides directly. Keep wording, length and headings flexible.
 
 ## Selected test evidence
 
@@ -86,23 +86,19 @@ host's native permission and approval UI remains outside the repository's headle
 test boundary. Retired policy, outward-action and process-hook suites are not a
 current Team Harness enforcement surface and are not listed as required checks.
 
-Repository behavior suites continue to cover installer preservation, agent and skill
-frontmatter, installed resources, evidence handling and other machine-readable
-contracts listed below.
-**Structure that is machine-readable, not prose.**
+Repository checks cover installer preservation, skill frontmatter, installed
+resources and executable evidence handling.
 
 | Suite | Covers |
 |---|---|
 | `cmd/install/bootstrap_integrity_test.go`, `cmd/install/lifecycle_help_test.go` | Actual POSIX bootstraps with local downloads, integrity failures, literal argv, exit status and cleanup; native lifecycle help preserves assets, settings and ownership. |
 | `test_install_bootstrap_windows.py` | Native CMD and PowerShell 5.1/7 bootstraps with inert release fixtures, checksum gating, literal argv, exit status, cleanup and OpenCode custom-root selection; runs in Windows CI. |
-| `test_pi_generation.mjs` | Canonical eligible role catalog, native tool projection, inert references and deterministic generated freshness. |
 | `test_pi_settings.mjs`, `test_pi_shared_routes.py` | Pi settings preservation and atomic validation, shared workspace representations, custom roots and narrowly shared runtime selectors. |
-| `test_pi_runtime.mjs` | Public RPC transport, bounded worker lifecycle, owned sessions, cancellation and usage receipts with deterministic child fixtures. |
-| `test_worker_models.mjs`, `test_pi_worker_models.mjs` | Neutral worker profiles, exact identities, precedence, native catalog/UI and preservation; aggregate and native Pi platform matrix. Go/JS transforms share independently expected `fixtures/worker-models.json`. |
-| `test_pi_native.mjs`, `test_pi_native_workers.mjs` | Isolated Pi 1.3.0 package lifecycle and actual native worker/session/accounting integration with a canned provider, no external model requests. CI provisions `TH_PI_TEST_ROOT` for Linux/Windows and Node 22.19/24; native suites are separate from the hermetic aggregate. |
-| `test_agent_frontmatter.py` | YAML frontmatter parses for every `agents/*.md`, via PyYAML. Catches the silent-agent-drop class: an unquoted `": "` in a description breaks parsing, and Claude Code then drops the agent from the registered `subagent_type` list with no error surfaced |
-| `test_opencode_agent_frontmatter.sh` | The same, for the opencode transform |
-| `test_security_scan.py` | Agent tool boundaries, optional Codex projections, secrets and roster reachability. A chained-command fixture exercises the manifest reader without adding findings to the project report. |
+| `test_pi_runtime.mjs` | Retained native workspace bindings, precedence over preferences and unavailable native Space operations. |
+| `test_pi_native.mjs` | Isolated Pi 1.3.0 install, discovery, reload, update and removal. CI provisions `TH_PI_TEST_ROOT` on Linux and Windows with Node 22.19, 24 and 26. No model requests. |
+| `test_skill_frontmatter.py` | Discoverable names and descriptions, YAML parsing and supported skill metadata. |
+| `test_opencode_agent_frontmatter.sh` | OpenCode skill installation, guide registration, migration and preservation of user settings. |
+| `test_security_scan.py` | Packaged hook wiring and command diagnostics, shell hazards and secret checks with synthetic inputs. |
 | `test_review_fan.mjs` | Committed scope, independent reviewer coverage and delta findings with mixed, invalid or missing locations |
 | `test_hook_registration.mjs` | Retained context/observation hook registration, launcher bundles and OpenCode integration; retired enforcement wiring is absent. |
 | `test_direct_development.mjs` | Check the installed workflow surface, shared helpers and retired entry points across clients. |
@@ -111,9 +107,6 @@ contracts listed below.
 | `test_test_dashboard_batch.mjs` | Offline API/frontend/mixed batch validation, stable IDs, dependency graphs, request/assertion shapes and sanitized CLI errors; no application or model calls. |
 | `test_workspace_config.py` | Isolated native settings writes, cross-name imports, default/update preservation and remote destination validation. |
 | `test_codex_binary_resolution.py` | Resolves a real Windows directory junction or POSIX directory symlink, executes the pinned binary with an empty PATH, and rejects relative, missing, traversal, control-character, directory and non-executable candidates. |
-
-The Pi RPC EOF fixture requires Python 3 to close stdout while keeping stdin open;
-the native Pi CI matrix provisions Python 3.13 explicitly.
 
 **Installer, runtime, and tooling.**
 
@@ -134,7 +127,7 @@ behavior remains covered by its executable suites.
 | `test_plan_review_benchmark.py`, `test_plan_review_analysis.py` | Maintained plan-review A/B preparation, bounded execution adapters, resume, provenance, native usage and study-bound adjudication with hermetic Git/process/event fixtures; no model calls. |
 | `tools/harness-migrate/test_harness_migrate.mjs`, `test_transform_conformance.mjs` | The bidirectional transform and its cross-language conformance |
 
-**Runners.** `tests/run-all.sh` runs ordinary development verification and exits non-zero if any behavioral or structural check fails; `TH_REQUIRE_RUNTIMES=1` (set in CI) converts a missing-runtime SKIP into a FAIL. `TH_RELEASE_TESTS=1` adds release-only version coordination. `tests/run-behavioral.sh` runs slower end-to-end tests that need environment the default run cannot guarantee.
+**Runners.** `tests/run-all.sh` runs ordinary development verification and exits non-zero if any behavioral or structural check fails; `TH_REQUIRE_RUNTIMES=1` (set in CI) converts a missing-runtime SKIP into a FAIL. Version coordination runs in the aggregate. `tests/run-behavioral.sh` runs slower end-to-end tests that need environment the default run cannot guarantee.
 
 Install the locked hook build tooling before running the full suite. The hook
 scripts use local compilers and perform no dependency download during a build:
@@ -230,15 +223,16 @@ readability still require assessment of the actual authored artifact.
 
 ## When to add a test
 
-Add one when you change code that has an exit code. A new runtime behavior needs an observable test case. A new installer behaviour needs a Go test. A new agent file is picked up automatically by `test_agent_frontmatter.py` — no manual registration.
+Add or update a focused test when a change adds observable behavior or fixes
+an uncovered regression. Reuse existing checks that exercise the same contract.
 
 Use review for changes to prose. Test observable behavior and executable boundaries.
 
 ## What the tests do NOT cover
 
-- **Agent prompt behaviour.** Whether a model actually applies a contract it has been given is a behavioural question no assertion here answers.
+- **Model behavior.** Evaluate how a model applies a skill in a separately scoped live comparison.
 - **Agent and skill prose.** Review wording in context. Keep size and phrasing advisory.
-- **Native host activation.** Repository suites do not prove how the host presents permission prompts or reloads a running session; report that boundary explicitly and use the host's own evidence.
+- **Native host activation.** Pi has an isolated package lifecycle fixture. For personal settings, live permission prompts and other session activation, use evidence from the selected host.
 
 For host activation limits, reconnect only when the host demonstrates that a
 specific changed component cannot be refreshed in place.

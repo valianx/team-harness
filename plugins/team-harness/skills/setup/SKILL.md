@@ -1,6 +1,6 @@
 ---
 name: setup
-description: "Configure or reconfigure the complete Team Harness Codex installation: native settings, bundled specialist agents, workspace preferences, and integration verification. Use when the operator invokes Team Harness setup or asks to configure any Codex integration."
+description: "Configure or reconfigure the complete Team Harness Codex installation: workspace preferences and integration verification. Use when the operator invokes Team Harness setup or asks to configure any Codex integration."
 ---
 
 # Team Harness setup for Codex
@@ -23,7 +23,7 @@ Invoke its verified executable/prefix with this skill's absolute `scripts/setup_
 `--runtime codex --root ABS_CONFIG_ROOT --package-root ABS_PACKAGE_ROOT --scope SCOPE`.
 Retain that literal argv prefix for every Python helper below; `<verified-python-argv>` is notation for it, including launcher arguments such as `py -3`, never a replacement `python3` lookup.
 Only explicit `--all` inventories other hosts; never borrow their settings or configure a detected host.
-Use `scripts/setup_requirements.json` for capability prerequisites; Codex agent configuration still requires Python 3.11+.
+Use `scripts/setup_requirements.json` for capability prerequisites.
 Keep CLI, package, configuration and activation separate; manifests or convergence receipts leave activation unknown.
 If the helper interpreter is unavailable, inspect native evidence and report a partial diagnostic with recovery,
 not failed plugin installation. Do not download the Go installer or expose raw settings/command output.
@@ -95,8 +95,7 @@ write:
 
 - `scripts/manage_config.py` validates, backs up, and atomically writes native
   settings with mode `0o600`.
-- `scripts/manage_agents.py` reconciles the bundled agent catalog and removes retired
-  Team Harness-owned aliases while preserving unrelated files.
+- `scripts/retire_agents.py` removes unchanged role files shipped by earlier versions.
 - `scripts/manage_github_identities.py` validates and atomically manages the
   runtime-neutral GitHub workspace/account routes without reading token bytes.
 
@@ -107,7 +106,7 @@ only that concern. A requested workspace change must pass destination verificati
 before any settings write; failure preserves existing configuration bytes.
 Provider targets `superpowers`, `tea`, and explicit quality capabilities use the route above and do
 not enter this settings flow. TH settings targets are `workspace`, `language`, `english-learning`, `context7`,
-`agents`, `features`, `github-accounts`, `clickup`, and `obsidian-tasks`.
+`github-accounts`, `clickup`, and `obsidian-tasks`.
 
 `lane-autoselect` is legacy migration metadata. Remove it only during a
 legitimate configuration write or explicit migration.
@@ -173,7 +172,7 @@ legitimate configuration write or explicit migration.
    sources silently or add another import authorization ceremony.
 
 2. Reconcile owned native metadata. For full setup or a `workspace` target,
-   defer this write until step 5 validates the complete selected destination.
+   defer this write until the selected settings step validates the complete selected destination.
    Other targets may ensure metadata immediately. This seeds matching local
    selectors only when both are absent, preserves existing representation,
    conflicts, IDs and incomplete destinations, and reports diagnostics:
@@ -196,36 +195,7 @@ legitimate configuration write or explicit migration.
    continue with that version's procedure instead of remembered setup steps. An
    unavailable network is non-blocking when the installed snapshot is usable.
 
-4. Only for a full setup or an explicit `features` target, enable Codex
-   multi-agent V2 with Codex's native feature writer; do not hand-rewrite the
-   global `config.toml`:
-
-   ```bash
-   codex features enable multi_agent
-   codex features enable multi_agent_v2
-   ```
-
-   For every other targeted setup, skip both feature-writer commands and do not
-   change global Codex feature state. Confirm both flags with
-   `codex features list` only when this step runs. The generated project config
-   also enables both flags and supplies the generic `gpt-6.2-sol` / `max`
-   subagent fallback under `[agents]`. It also sets
-   `project_doc_fallback_filenames = ["CLAUDE.md"]`, so Codex reads `CLAUDE.md`
-   only at directory levels where `AGENTS.md` is absent; it never overrides
-   Main's selected model. Global installation applies both defaults narrowly:
-   agent sync
-   installs a missing fallback and migrates only the exact formerly managed
-   `gpt-5.6-terra` / `medium`, `gpt-5.6-luna` / `max`, `gpt-6-luna` / `max`,
-   and `gpt-6.1-sol` / `max` pairs to `gpt-6.2-sol` / `max`. It preserves other
-   complete operator-selected pairs as `custom-preserved`. Standard named
-   specialists explicitly pin
-   Sol 6.2 with their generated per-role `max` or `xhigh` effort. A supported
-   live-session override remains dispatch metadata and never changes Main's model.
-   For project-document
-   fallbacks, sync preserves their order and appends `CLAUDE.md` once when it is
-   absent.
-
-5. Gather only requested values, showing current values as defaults. Apply all
+4. Gather only requested values, showing current values as defaults. Apply all
    selected settings in one `manage_config.py set` command.
 
    - Resolve workspace selection through [workspace](../workspace/SKILL.md).
@@ -274,8 +244,6 @@ legitimate configuration write or explicit migration.
      `always-stop`) are migration-only and non-authoritative; never set or use
      them to route.
    - ClickUp stores only a workspace ID, never a token.
-   - Agent scope is `global` (default, available to every project) or `project`.
-     Persist it as `agent-scope`.
 
    For a full setup or the explicit `github-accounts` target, configure the
    runtime-neutral `github.account_routes` array with
@@ -308,36 +276,17 @@ legitimate configuration write or explicit migration.
    directory with `GH_CONFIG_DIR=<dir> gh auth login` remains an operator action;
    never read, print, copy, or store token bytes.
 
-6. Preserve native execution policy after applying any selected workspace
-   values. Setup does not inspect or reconcile global sandbox, approval,
-   network, or writable-root settings.
+5. Keep native model, feature and permission preferences untouched.
 
-7. Reconcile bundled specialists in the persisted scope on every full
-   setup, and whenever `agents` is targeted:
+6. On full setup, remove unchanged legacy Team Harness roles with
+   `<verified-python-argv> scripts/retire_agents.py --scope global` if the
+   update in this invocation did not already do so. The helper leaves
+   customized roles and native configuration in place. On a separate request
+   to clean a previously configured project, use `--scope project` from
+   that project after checking the files are free to remove.
+   Use [reload](../reload/SKILL.md) for observed stale activation.
 
-   First verify the retained interpreter meets Python 3.11; if not, repeat native discovery with that minimum and retain the successful prefix. If none is verified, skip agent inspection/synchronization, preserve installed agents and report the unavailable/unverified capability with recovery.
-
-   ```bash
-   <verified-python-argv> scripts/manage_agents.py inspect --scope SCOPE
-   <verified-python-argv> scripts/manage_agents.py sync --scope SCOPE
-   ```
-
-   The independent local review role is `inline-reviewer`. PR review runs in
-   the current session. Missing files are installed and stale Team Harness-managed
-   files are refreshed automatically. Remove retired aliases only when marked
-   as Team Harness-generated. A same-name unmanaged file is a blocking
-   conflict: report it and do not overwrite it. Writes outside the repository
-   use Codex's native permission prompt. Do not use or download the separate Go
-   installer; the marketplace snapshot is the source of these agent bytes.
-   Inspect and sync output includes `runtimeConfig`, `runtimeConfigChanged`, and
-   `restartRequired`. When sync changes a role or fallback, use the installed
-   `../reload/SKILL.md` activation procedure after setup finishes. Verify affected
-   components before declaring them ready; reconnect and resume this conversation
-   when the host cannot reload them. No-op sync or updates to other roles do not
-   invalidate an already verified reviewer profile. Never require a new chat
-   solely because setup ran.
-
-8. Inspect MCP registrations with `codex mcp list --json`. Preserve every
+7. Inspect MCP registrations with `codex mcp list --json`. Preserve every
    existing registration and credential. Context7 remains an independent,
    explicit option: only when the operator selects the `context7` target,
    require `CONTEXT7_API_KEY` in the launch environment without printing it,
@@ -345,21 +294,17 @@ legitimate configuration write or explicit migration.
    `codex mcp add context7 --env DEFAULT_MINIMUM_TOKENS=10000 -- npx -y @upstash/context7-mcp@3.2.5`.
    Team Harness setup never registers Memory or Context Harness servers.
 
-9. The Codex distribution has no TH permission-hook manifest or launcher.
+8. The Codex distribution has no TH permission-hook manifest or launcher.
    Treat those retired assets as unnecessary; do not recreate them or request
    hook trust, repair, or restart because they are absent. Preserve the
    operator's native permissions and unrelated hooks. Native policies are not
    claimed to duplicate the checks removed from TH.
 
-10. Re-run the applicable helper inspections and `codex mcp list --json`; re-run
-    `codex features list` only when step 4 ran. Report one compact result:
-    native config path, workspace/language, agent scope and twenty agent statuses,
-    GitHub route count when configured, feature-flag status when checked, MCP registrations,
-    workspace destination and diagnostics, separate remote configuration/access/
-    read/write outcomes, pending activation or same-conversation reconnect,
-    and any exact native access failure observed while writing there. Report
-    that native execution policy was preserved; never print
-    imported opaque values, secrets, or environment-variable values.
+9. Report the native settings path, workspace and language, GitHub route
+   count when configured, and observed MCP registrations. Include any legacy
+   roles preserved for manual review, relevant workspace diagnostics and
+   concrete activation or access failures. Report remote configuration, access,
+   read and write results separately. Keep imported opaque values and secrets private.
 
 The flow is idempotent. Blank input preserves current values; unrelated native
-keys remain untouched; unchanged config and agent files are not rewritten.
+keys remain untouched; unchanged settings are not rewritten.

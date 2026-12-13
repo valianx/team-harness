@@ -8,7 +8,7 @@ Analyze the input: `$ARGUMENTS`.
 ## Entry
 
 When a PR number (`#123` or `123`) or URL is supplied, Main loads the current PR comments and
-the exact candidate diff, then applies the shared [author-side disposition](../../agents/_shared/apply-review-disposition.md)
+the exact candidate diff, then applies the shared [author-side disposition](../../references/_shared/apply-review-disposition.md)
 to each comment. A PR reference identifies the object to inspect; the requested action selects
 this skill. Reuse the PR identity already established in the conversation; ask
 for a number or URL only when the target is missing or ambiguous. If the user
@@ -17,7 +17,7 @@ candidate and findings without requiring publication of that review first.
 
 This is a direct mode owned by the active general agent. It does not invoke a nested orchestrator
 or depend on an automatic lifecycle trigger. Main may use `gh` or the documented
-[fallback transport](../../agents/_shared/gh-fallback.md), preserving the native runtime's
+[fallback transport](../../references/_shared/gh-fallback.md), preserving the native runtime's
 permissions and any explicit authorization for external replies or thread updates.
 
 ## Disposition

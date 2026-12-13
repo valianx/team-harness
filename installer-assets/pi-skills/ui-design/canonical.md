@@ -19,7 +19,7 @@ primary task, real content, constraints and requested endpoint from that context
   truth, function, constraints and pinned brand commitments.
 - **Audit:** evaluate actual roles/tasks and loading, empty, error, success and
   recovery states. Use relevant upstream critique/audit and existing
-  [UI testing guidance](../../agents/testing-refs/_index.md), including keyboard/
+  [UI testing guidance](../../references/testing-refs/_index.md), including keyboard/
   focus, responsive/browser/device and manual accessibility limits. Distinguish
   expert hypotheses from participant-observed usability. Keep findings in the
   caller's report; this analysis endpoint ends before redesign or product edits.

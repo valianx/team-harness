@@ -333,7 +333,7 @@ projection field is needed.
 
 ## 11. Initiative detection — multi-project grouping (opt-in)
 
-This section supplies initiative context for `agents/ref-intake-flows.md § "Initiative Detection and Confirm"`, invoked during Design workspace resolution before binding the workspace identity.
+This section supplies initiative context for `references/ref-intake-flows.md § "Initiative Detection and Confirm"`, invoked during Design workspace resolution before binding the workspace identity.
 
 ### 11.1 Purpose and gating
 
@@ -385,7 +385,7 @@ using the **date-agnostic glob + frontmatter-confirm** rule:
 2. For each candidate, confirm `initiative: {slug}` in frontmatter — the frontmatter slug is the
    authoritative join key for the descriptive overview, not pipeline authority.
 
-- **CREATE** — if no candidate confirms: write it from the template in `agents/ref-dispatch-machinery.md § "overview.md — you are the sole writer"`; the new folder carries today's date prefix (`{YYYY-MM-DD}_{slug}`).
+- **CREATE** — if no candidate confirms: write it from the template in `references/ref-dispatch-machinery.md § "overview.md — you are the sole writer"`; the new folder carries today's date prefix (`{YYYY-MM-DD}_{slug}`).
 - **JOIN** — on first confirmed match: read-modify-write, replacing this project's row in-place if it exists, appending a new row if absent. Rows are keyed by `project` slug; no row is ever duplicated.
 
 The join is idempotent: running the same project's pipeline twice updates its single row.
@@ -398,15 +398,15 @@ The join is idempotent: running the same project's pipeline twice updates its si
 - **Single-project default.** No initiative binding preserves the single-project path.
 - **Best-effort overview writes.** A write failure on `overview.md` logs a WARN and continues. The per-project pipeline never fails on an overview error.
 - **One coordinator root.** Both local and Obsidian initiative paths follow
-  `agents/ref-dispatch-machinery.md § Initiative path composition`; service children hold
+  `references/ref-dispatch-machinery.md § Initiative path composition`; service children hold
   evidence under that root and do not create independent state or Gate streams.
 
 ### 11.6 Repo-identity eligibility test — separate services vs same-repo batch (deterministic)
 
 Before Main treats candidate paths as separate service bindings, it runs a deterministic repo-identity
 test so one repository is never counted twice. One coordinator owns the initiative root, consolidated
-Gate 1, and serial service order; no second coordinator is spawned (`agents/ref-dispatch-machinery.md
-§ "Multi-project sequencing"`). Full contract: `agents/ref-dispatch-machinery.md § "Repo-identity verification"`.
+Gate 1, and serial service order; no second coordinator is spawned (`references/ref-dispatch-machinery.md
+§ "Multi-project sequencing"`). Full contract: `references/ref-dispatch-machinery.md § "Repo-identity verification"`.
 
 For each candidate project path `{p}`, read two signals:
 
@@ -451,13 +451,13 @@ When the trigger conditions hold:
 - The sweep is NOT an advance signal and never auto-advances the pipeline.
 - The sweep NEVER runs for code-location questions or any question answerable from the codebase.
 - The sweep NEVER blocks the dialogue. If the fan-out is slow, the coordinator continues the conversation; the findings are opportunistically available at Phase 1.
-- **The sweep is single-pass.** The gap-closure loop (bounded multi-round follow-up dispatch governed by the round counter and gap gate in `agents/ref-special-flows.md § Research Flow`) applies ONLY to the primary `/th:research` flow, never to the background sweep. The sweep runs its researcher fan-out once, produces one `research/research-findings-discover.md`, and stops — no structured gaps block is evaluated, no follow-up rounds are dispatched, and no round counter is incremented.
+- **The sweep is single-pass.** The gap-closure loop (bounded multi-round follow-up dispatch governed by the round counter and gap gate in `references/ref-special-flows.md § Research Flow`) applies ONLY to the primary `/th:research` flow, never to the background sweep. The sweep runs its researcher fan-out once, produces one `research/research-findings-discover.md`, and stops — no structured gaps block is evaluated, no follow-up rounds are dispatched, and no round counter is incremented.
 
 ### 12.4 Availability at Phase 1
 
 When the advance signal fires and the architect is dispatched for Phase 1, th:orchestrator checks for `research.background_sweep.complete: true` in `{events_file}`. When found:
 - The architect dispatch prompt includes the path `workspaces/{feature}/research/research-findings-discover.md`.
-- The architect reads the pre-digested findings as its primary external evidence base (same as the primary research flow path per `agents/architect.md § Research Mode — Process § Step 2`).
+- The architect reads the pre-digested findings as its primary external evidence base (same as the primary research flow path per `references/architect.md § Research Mode — Process § Step 2`).
 - The architect may spot-fetch to fill specific gaps the consolidator flagged but does not re-run broad WebSearch passes over already-covered angles.
 
 ---

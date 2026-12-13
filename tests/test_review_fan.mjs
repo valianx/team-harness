@@ -146,8 +146,8 @@ await check("never runs consumer scripts to decide which files to skip", async (
   await commit(root, {
     "skills/verify/scripts/review-surface.mjs": marker,
     "tools/codex-runtime/sync-skills.mjs": marker,
-    "agents/a.md": "source\n",
-    "plugins/team-harness/agents/a.md": "source\n",
+    "references/a.md": "source\n",
+    "plugins/team-harness/references/a.md": "source\n",
   }, "consumer files");
   const result = await runReviewFan({ subcommand: "package", repoRoot: root, range: "HEAD~1..HEAD", lens: "qa" });
   assert.equal(result.verdict, "pass");

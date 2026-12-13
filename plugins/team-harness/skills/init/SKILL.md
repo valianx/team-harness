@@ -7,11 +7,9 @@ description: Discover Team Harness workflows and begin lightweight intake.
 
 Use [workspace](../workspace/SKILL.md) to reuse the effort's bound context before
 consulting defaults: a file home in local/Obsidian mode or a verified native
-Space effort in `gpt-space` mode. Main coordinates with native tools and
-permissions and persists specialist returns in that context. Pass repository
-and optional local operational storage separately. Reuse authorization for
-unchanged work and ask only for a missing decision. Specialists provide
-evidence and recommendations; Main judges them.
+Space effort in `gpt-space` mode. Use native tools and permissions. Keep useful
+evidence with the effort and pass the repository and any local operational
+storage separately.
 
 Stay in the native general agent. Discover current skills: spec for written
 intent and tasks, implement for direct delivery, review-pr
@@ -20,6 +18,5 @@ preview. Brief intake needs no new artifacts. For a local independent review,
 use the installed verify skill and shared inline-review contract rather than
 duplicating its protocol here. Honor the user's language and voice preferences.
 
-Use Codex's native agent and task tools. Never require a Claude executable or
-configuration. Resolve preferences read-only through
+Resolve preferences read-only through
 [configuration resolution](references/configuration.md).

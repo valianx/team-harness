@@ -396,7 +396,7 @@ It shares the one coordinator root with `00-state.md` and the lifecycle stream.
 - Obsidian: `{logs-path}/{logs-subfolder}/{repo_base}/{YYYY-MM-DD}_{initiative}/overview.md`
 - Local: `{common-parent-of-sibling-repos}/{YYYY-MM-DD}_{initiative}/overview.md`
 
-Full template and section-ownership map: `agents/ref-dispatch-machinery.md § "overview.md — you are the sole writer"`.
+Full template and section-ownership map: `references/ref-dispatch-machinery.md § "overview.md — you are the sole writer"`.
 
 ## Initiative-level trace (serial multi-service sequencing)
 
@@ -404,7 +404,7 @@ Full template and section-ownership map: `agents/ref-dispatch-machinery.md § "o
 fan-out with its consolidator and the parallel multi-project dispatch that spawned one
 orchestrator instance per project — `agents/ref-pipeline.md` #2 forbids
 dispatching any coordinator, including another copy of itself, with no exception clause, and
-`agents/ref-dispatch-machinery.md § "Multi-project sequencing"` names serial execution as the
+`references/ref-dispatch-machinery.md § "Multi-project sequencing"` names serial execution as the
 derived consequence of that invariant, not an independent policy. Design joins the writable
 services before one Gate 1; approved service execution is serial in the recorded order. The
 `00-leader-roster.md` file, the `fanout.*`

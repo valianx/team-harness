@@ -69,7 +69,8 @@ test("native Pi installs, discovers, reloads and removes TH in a custom root wit
   const baseline = { packages: [unrelated], provider: "unchanged-fixture", model: "unchanged-fixture", customValue: { preserve: true } };
   await writeFile(nativeSettings, JSON.stringify(baseline));
   const thSettings = path.join(agentDir, ".team-harness.json");
-  const preferences = { "workspace-mode": "local", opaque: { preserve: true } };
+  const preferences = { "workspace-mode": "local", "worker-models": { profiles: { general: { mode: "inherit" } } },
+    "pi-workers": { max_workers: 2 }, opaque: { preserve: true } };
   await writeFile(thSettings, JSON.stringify(preferences));
   const env = { ...process.env, PI_CODING_AGENT_DIR: agentDir, PI_OFFLINE: "1" };
   for (const key of Object.keys(env)) if (/API_KEY|AUTH_TOKEN|ACCESS_TOKEN/.test(key)) delete env[key];
@@ -94,13 +95,16 @@ test("native Pi installs, discovers, reloads and removes TH in a custom root wit
   try {
     const first = await snapshot(client);
     assert.ok(first.probe);
-    for (const name of ["th_worker_dispatch", "th_worker_control"]) assert.ok(first.probe.allTools.includes(name), `${name}: ${client.diagnostics()}`);
-    for (const name of ["skill:th-spec", "skill:th-workspace", "skill:th-setup"]) assert.ok(first.commands.some((command) => command.name === name), name);
+    assert.ok(first.probe.allTools.includes("th_workspace_context"), client.diagnostics());
+    assert.ok(!first.probe.allTools.some((name) => name.startsWith("th_worker_")));
+    assert.ok(!first.commands.some((command) => command.name === "th-worker-models"));
+    for (const name of ["skill:th-spec", "skill:th-workspace", "skill:th-setup", "skill:th-review-pr", "skill:th-verify"]) assert.ok(first.commands.some((command) => command.name === name), name);
     assert.ok(first.commands.some((command) => command.name === "th-native-reload"));
     assert.equal((await client.request("prompt", { message: "/th-native-reload" })).disposition, "handled");
     const second = await snapshot(client);
     assert.notEqual(second.probe.generation, first.probe.generation, "reload must replace the extension factory");
-    for (const name of ["th_worker_dispatch", "th_worker_control"]) assert.ok(second.probe.allTools.includes(name), name);
+    assert.ok(second.probe.allTools.includes("th_workspace_context"), client.diagnostics());
+    assert.ok(!second.probe.allTools.some((name) => name.startsWith("th_worker_")));
     assert.equal((await client.request("get_state")).isStreaming, false);
   } finally { assert.equal((await client.close()).code, 0); }
   packageCommand("update", repo);
@@ -113,7 +117,7 @@ test("native Pi installs, discovers, reloads and removes TH in a custom root wit
   client = start();
   try {
     const removed = await snapshot(client);
-    assert.ok(!removed.probe.allTools.some((name) => name.startsWith("th_worker_")));
+    assert.ok(!removed.probe.allTools.includes("th_workspace_context"));
     assert.ok(!removed.commands.some((command) => command.name === "skill:th-spec"));
   } finally { assert.equal((await client.close()).code, 0); }
   t.diagnostic("Pi 1.3.0 native package lifecycle and handled commands; external model requests: 0");
