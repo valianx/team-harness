@@ -2420,6 +2420,7 @@ class ReviewContextTests(unittest.TestCase):
 
         self.assertEqual(comparison["status"], "invalid-context")
         self.assertEqual(comparison["next_action"], "recover-context")
+        self.assertTrue(comparison["code_changed"])
         self.assertFalse(comparison["technical_results_reusable"])
         self.assertTrue(comparison["context_integrity_changed"])
         self.assertEqual(comparison["changed_fields"], ["head_oid"])
@@ -2508,6 +2509,12 @@ class ReviewContextTests(unittest.TestCase):
             "reconcile-review",
         )
         self.assertTrue(MODULE.compare_contexts(original, moved)["technical_results_reusable"])
+        combined = MODULE.compare_contexts(
+            original, context(head_oid=NEW_HEAD_OID, pr={"body": "New requirements"})
+        )
+        self.assertTrue(combined["conversation_changed"])
+        self.assertEqual(combined["status"], "code-changed")
+        self.assertEqual(combined["next_action"], "reconcile-review")
         edited_body = context(pr={"title": "Title", "body": "New requirements"})
         self.assertEqual(
             MODULE.compare_contexts(original, edited_body)["status"],
@@ -2913,6 +2920,9 @@ class ReviewContextTests(unittest.TestCase):
             self.assertNotEqual(capture_targets[0], capture_targets[1])
             self.assertEqual(first_result.get("latest_snapshot"), str(first_snapshot))
             self.assertEqual(second_result.get("latest_snapshot"), str(second_snapshot))
+            self.assertEqual(second_result["next_action"], "reconcile-review")
+            self.assertEqual(second_result["expected_head_oid"], original["head_oid"])
+            self.assertEqual(second_result["actual_head_oid"], second_context["head_oid"])
             self.assertNotEqual(first_snapshot, second_snapshot)
             self.assertEqual(snapshot_tree_bytes(initial_snapshot), initial_snapshot_bytes)
             self.assertEqual(snapshot_tree_bytes(first_snapshot), first_snapshot_bytes)
@@ -2923,6 +2933,10 @@ class ReviewContextTests(unittest.TestCase):
             self.assertEqual(
                 MODULE.load_context(root / "pr-review-latest-context.json")["context_hash"],
                 second_context["context_hash"],
+            )
+            self.assertEqual(
+                (root / "pr-review-latest-conversation.md").read_bytes(),
+                MODULE.render_context(second_context).encode("utf-8"),
             )
             for name, expected in preserved.items():
                 self.assertEqual((root / name).read_bytes(), expected)
@@ -3221,6 +3235,27 @@ class ReviewContextTests(unittest.TestCase):
         self.assertLess(rendered.index("Thread `open`"), rendered.index("[resolved]"))
         self.assertIn("This still fails.", rendered)
         self.assertIn("Please retain this discussion.", rendered)
+
+    def test_render_bounds_recent_conversation_and_preserves_ties(self):
+        humans = [
+            {"id": day, "author": "alice", "created_at": f"2026-01-{day:02d}", "body": "Human note"}
+            for day in range(1, 22)
+        ]
+        humans[19]["updated_at"] = "2026-01-21"
+        bots = [
+            {"id": 100 + day, "author": "helper[bot]", "updated_at": f"2026-01-{day:02d}", "body": "Bot note"}
+            for day in (15, 18, 19, 20, 21, 22)
+        ]
+        noise = [
+            {"id": 201, "author": "alice", "updated_at": "2026-01-23", "body": "@helper review"},
+            {"id": 202, "author": "helper[bot]", "updated_at": "2026-01-23", "body": "Bot status: queued"},
+        ]
+
+        rendered = MODULE.render_context(context(issue_comments=bots + noise + humans))
+        conversation = rendered.split("## Recent PR conversation\n", 1)[1]
+        ids = [int(line.split()[2]) for line in conversation.splitlines() if line.startswith("- ID ")]
+
+        self.assertEqual(ids, [122, 20, 21, 121, 120, 19, 119, 18, 118, *range(17, 1, -1)])
 
     def test_capture_threads_paginates_comments_within_a_thread(self):
         first_page = {

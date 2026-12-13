@@ -1,11 +1,10 @@
 import path from "node:path";
 import { isWorkspaceIdentity } from "../../pipeline/scripts/workspace-identity.mjs";
 import { isFileDirectory, isOpaqueId, isRecord, normalizeSourceAssociations } from "./context-values.mjs";
+import { isFileMode, isWorkspaceMode } from "./workspace-preference.mjs";
 
 export { selectWorkspacePreference } from "./workspace-preference.mjs";
 
-const FILE_MODES = ["local", "obsidian"];
-const MODES = [...FILE_MODES, "gpt-space"];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const outcome = (status, reason_code, binding = null) => ({ status, binding, reason_code });
@@ -18,7 +17,7 @@ export function validateContextBinding(binding) {
   }
   const context = binding.context;
   if (context.kind === "file") {
-    if (!FILE_MODES.includes(context.mode) || !isFileDirectory(context.path)
+    if (!isFileMode(context.mode) || !isFileDirectory(context.path)
       || (context.identity !== null && (!isWorkspaceIdentity(context.identity)
         || context.identity.logs_mode !== context.mode
         || path.resolve(context.identity.coordinator_root) !== path.resolve(context.path)))) {
@@ -54,7 +53,7 @@ export function resolveContextBinding({ boundContext = null, preference, fileIde
   if (boundContext !== null) {
     return validateContextBinding(isWorkspaceIdentity(boundContext) ? wrapFile(boundContext) : boundContext);
   }
-  if (!isRecord(preference) || preference.status !== "selected" || !MODES.includes(preference.mode)) {
+  if (!isRecord(preference) || preference.status !== "selected" || !isWorkspaceMode(preference.mode)) {
     return outcome("invalid", preference?.reason_code ?? "workspace_preference_invalid");
   }
   if (preference.mode === "gpt-space") {

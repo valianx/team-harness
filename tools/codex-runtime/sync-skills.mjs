@@ -413,10 +413,7 @@ async function syncProjection({ check, rootDir, names, runtime, targetRoot, over
 
   if (runtime === "opencode") {
     // The manual setup adapter shares the same resource overlay as generated skills.
-    for (const [name, , directory = "scripts"] of sharedSetupAssets) {
-      const key = `setup/${directory}/${name}`;
-      aliases[key] = `skills/${key}`;
-    }
+    for (const [key] of sharedSetupAssets) aliases[key] = `skills/${key}`;
     const index = join(rootDir, "installer-assets/opencode-resources.json");
     await assertSafeDestinationPath(rootDir, index, "file");
     const expected = `${JSON.stringify(aliases, Object.keys(aliases).sort(), 2)}\n`;
@@ -438,29 +435,29 @@ async function syncProjection({ check, rootDir, names, runtime, targetRoot, over
 }
 
 const sharedSetupAssets = [
-  ["manage_github_identities.py", true],
-  ["setup_status.py", true],
-  ["setup_requirements.json", false],
-  ["worker-models.mjs", false],
-  ["worker-model-profiles.json", false],
-  ["worker-models.md", false, "references"],
+  ["setup/scripts/manage_github_identities.py", true],
+  ["setup/scripts/setup_status.py", true],
+  ["setup/scripts/setup_requirements.json", false],
+  ["setup/scripts/worker-models.mjs", false],
+  ["setup/scripts/worker-model-profiles.json", false],
+  ["setup/references/worker-models.md", false],
 ];
 
 export async function syncSharedSetupAssets({ check, rootDir }) {
-  for (const [name, executable, directory = "scripts"] of sharedSetupAssets) {
-    await syncSetupAsset({ check, rootDir, name, executable, directory });
+  for (const [key, executable] of sharedSetupAssets) {
+    await syncSetupAsset({ check, rootDir, key, executable });
   }
 }
 
-async function syncSetupAsset({ check, rootDir, name, executable, directory }) {
-  const source = join(rootDir, "skills/setup", directory, name);
+async function syncSetupAsset({ check, rootDir, key, executable }) {
+  const source = join(rootDir, "skills", key);
   const [bytes, sourceStat] = await Promise.all([readFile(source), lstat(source)]);
   // Git records the owner execute bit; other permission bits depend on umask.
   // Windows does not expose that bit, so content remains its portable check.
   if (executable && process.platform !== "win32" && (sourceStat.mode & 0o100) === 0) {
     throw new Error(`shared setup asset source is not executable: ${relative(rootDir, source)}`);
   }
-  const target = join(rootDir, "plugins/team-harness/skills/setup", directory, name);
+  const target = join(rootDir, "plugins/team-harness/skills", key);
   let current;
   let currentMode;
   try {

@@ -145,6 +145,23 @@ test("rejects missing, self and repeated dependencies", async () => {
   }
 });
 
+test("a shared prerequisite releases each dependent once regardless of input order", async () => {
+  const batch = api();
+  batch.cases.unshift(
+    { ...frontend(), id: "finish", dependsOn: ["left", "right"] },
+    { ...frontend(), id: "left" },
+    { ...frontend(), id: "right" },
+  );
+  const before = structuredClone(batch);
+  assert.deepEqual(await validate(batch), []);
+  assert.deepEqual(batch, before);
+  batch.cases[0].dependsOn = ["missing", "missing"];
+  assert.deepEqual(await validate(batch), [
+    "batch.cases[0].dependsOn[1]: invalid, self or duplicate dependency",
+    "case(finish).dependsOn: unknown dependency identity",
+  ]);
+});
+
 test("rejects dependency cycles", async () => {
   const batch = api();
   batch.cases.push(frontend());

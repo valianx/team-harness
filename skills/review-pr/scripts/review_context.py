@@ -1480,16 +1480,16 @@ def compare_contexts(expected: dict[str, Any], actual: dict[str, Any]) -> dict[s
     code_changed = bool(changed_fields) or commits_changed or expected_code_hash != actual_code_hash
     context_integrity_changed = not expected_hash_consistent or not actual_hash_consistent
     invalid_context = context_integrity_changed or target_changed
+    if invalid_context:
+        status, next_action = "invalid-context", "recover-context"
+    elif code_changed:
+        status, next_action = "code-changed", "reconcile-review"
+    elif conversation_changed:
+        status, next_action = "conversation-changed", "reconcile-conversation"
+    else:
+        status, next_action = "current", "continue"
     return {
-        "status": (
-            "invalid-context"
-            if invalid_context
-            else "code-changed"
-            if code_changed
-            else "conversation-changed"
-            if conversation_changed
-            else "current"
-        ),
+        "status": status,
         "code_changed": code_changed,
         "conversation_changed": conversation_changed,
         "conversation_change_kind": (
@@ -1499,15 +1499,7 @@ def compare_contexts(expected: dict[str, Any], actual: dict[str, Any]) -> dict[s
             if review_state_changed
             else "none"
         ),
-        "next_action": (
-            "recover-context"
-            if invalid_context
-            else "reconcile-review"
-            if code_changed
-            else "reconcile-conversation"
-            if conversation_changed
-            else "continue"
-        ),
+        "next_action": next_action,
         # Reuse describes the captured snapshot, never automatic coverage of a newer head.
         "technical_results_reusable": not invalid_context,
         "context_integrity_changed": context_integrity_changed,
@@ -1618,31 +1610,25 @@ def render_context(context: dict[str, Any]) -> str:
     if not recent_threads:
         lines.append("- None")
 
-    all_issue_comments = sorted(
-        [
+    issue_comments = sorted(
+        (
             comment
             for comment in context.get("issue_comments", [])
             if (comment.get("body") or "").strip() and not is_noise_issue_comment(comment)
-        ],
-        key=lambda comment: comment.get("updated_at") or comment.get("created_at") or "",
+        ),
+        key=lambda comment: (
+            comment.get("updated_at") or comment.get("created_at") or "",
+            not is_bot(comment.get("author") or ""),
+        ),
         reverse=True,
     )
-    issue_comments = [
-        comment for comment in all_issue_comments if not is_bot(comment.get("author") or "")
-    ][:20]
-    issue_comments.extend(
-        [
-            comment
-            for comment in all_issue_comments
-            if is_bot(comment.get("author") or "")
-        ][:5]
-    )
-    issue_comments.sort(
-        key=lambda comment: comment.get("updated_at") or comment.get("created_at") or "",
-        reverse=True,
-    )
+    remaining_comments = {"human": 20, "bot": 5}
     lines.extend(["", "## Recent PR conversation"])
     for comment in issue_comments:
+        kind = "bot" if is_bot(comment.get("author") or "") else "human"
+        if remaining_comments[kind] == 0:
+            continue
+        remaining_comments[kind] -= 1
         lines.append(
             f"- ID {comment.get('id')} @{comment.get('author')} "
             f"({comment.get('updated_at') or comment.get('created_at')}):"

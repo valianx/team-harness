@@ -10,12 +10,11 @@ import { syncSharedSetupAssets, syncSkills } from "../tools/codex-runtime/sync-s
 
 const rootDir = await mkdtemp(join(tmpdir(), "th-sync-skills-platform-"));
 const source = join(rootDir, "skills/setup/scripts/manage_github_identities.py");
-const targets = [
-  join(rootDir, "plugins/team-harness/skills/setup/scripts/manage_github_identities.py"),
-];
+const setup = join(rootDir, "plugins/team-harness/skills/setup");
+const helper = join(setup, "scripts/manage_github_identities.py");
 const content = "#!/usr/bin/env python3\nprint('fixture')\n";
 const referenceSource = join(rootDir, "skills/setup/references/worker-models.md");
-const referenceTargets = targets.map(target => join(dirname(dirname(target)), "references/worker-models.md"));
+const referenceTarget = join(setup, "references/worker-models.md");
 const referenceBytes = "Opaque reference resource fixture.\n";
 const setupResources = [
   { name: "setup_status.py", content: "#!/usr/bin/env python3\nprint('status fixture')\n", mode: 0o755 },
@@ -25,23 +24,16 @@ const setupResources = [
 ];
 
 try {
-  await mkdir(join(rootDir, "skills/setup/scripts"), { recursive: true });
-  for (const target of targets) await mkdir(join(target, ".."), { recursive: true });
-  for (const file of [referenceSource, ...referenceTargets]) {
+  for (const file of [referenceSource, referenceTarget]) {
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, referenceBytes, { mode: 0o644 });
   }
-  await writeFile(source, content, { mode: 0o755 });
-  await chmod(source, 0o755);
-  for (const target of targets) {
-    await writeFile(target, content, { mode: 0o755 });
-    // Fixture modes must not inherit a developer's restrictive umask.
-    await chmod(target, 0o755);
-  }
-  for (const asset of setupResources) {
-    for (const directory of [dirname(source), ...targets.map(dirname)]) {
+  for (const directory of [dirname(source), dirname(helper)]) {
+    await mkdir(directory, { recursive: true });
+    for (const asset of [{ name: "manage_github_identities.py", content, mode: 0o755 }, ...setupResources]) {
       const file = join(directory, asset.name);
-      await writeFile(file, asset.content, { mode: asset.mode });
+      await writeFile(file, asset.content);
+      // Fixture modes must not inherit a developer's restrictive umask.
       await chmod(file, asset.mode);
     }
   }
@@ -56,10 +48,10 @@ try {
     // A normal checkout under umask 0002 creates 0775 executable files.
     for (const mode of [0o775, 0o755, 0o700]) {
       await chmod(source, mode);
-      for (const target of targets) await chmod(target, mode);
+      await chmod(helper, mode);
       await syncSharedSetupAssets({ check: true, rootDir });
       await syncSharedSetupAssets({ check: false, rootDir });
-      for (const path of [source, ...targets]) {
+      for (const path of [source, helper]) {
         assert.equal((await lstat(path)).mode & 0o777, mode, "valid checkout permissions must remain unchanged");
       }
     }
@@ -76,26 +68,26 @@ try {
       assert.equal((await lstat(source)).mode & 0o777, mode, "source validation must not repair permissions");
     }
     await chmod(source, 0o755);
-    for (const target of targets) await chmod(target, 0o755);
+    await chmod(helper, 0o755);
   }
 
-  await writeFile(targets[0], "changed fixture\n");
+  await writeFile(helper, "changed fixture\n");
   await assert.rejects(
     syncSharedSetupAssets({ check: true, rootDir }),
     /shared setup assets are stale/,
     "content drift must remain visible on every platform",
   );
-  await writeFile(targets[0], content);
+  await writeFile(helper, content);
 
   if (process.platform !== "win32") {
     for (const mode of [0o644, 0o655]) {
-      await chmod(targets[0], mode);
+      await chmod(helper, mode);
       await assert.rejects(
         syncSharedSetupAssets({ check: true, rootDir }),
         /shared setup assets are stale/,
         "POSIX executable-bit drift must remain visible",
       );
-      assert.equal((await lstat(targets[0])).mode & 0o777, mode, "check mode must not repair permissions");
+      assert.equal((await lstat(helper)).mode & 0o777, mode, "check mode must not repair permissions");
     }
   }
 
@@ -105,32 +97,27 @@ try {
   // optional diagnostic; checking drift must never repair these resources.
   await syncSharedSetupAssets({ check: false, rootDir });
   for (const asset of setupResources) {
-    const target = join(dirname(targets[0]), asset.name);
+    const target = join(dirname(helper), asset.name);
     await writeFile(target, "stale diagnostic resource\n");
     await assert.rejects(syncSharedSetupAssets({ check: true, rootDir }), /shared setup assets are stale/);
     assert.equal(await readFile(target, "utf8"), "stale diagnostic resource\n");
     await syncSharedSetupAssets({ check: false, rootDir });
-    for (const directory of targets.map(dirname)) {
-      const projected = join(directory, asset.name);
-      assert.equal(await readFile(projected, "utf8"), asset.content);
-      if (process.platform !== "win32") {
-        assert.equal((await lstat(projected)).mode & 0o100, asset.mode & 0o100);
-      }
+    assert.equal(await readFile(target, "utf8"), asset.content);
+    if (process.platform !== "win32") {
+      assert.equal((await lstat(target)).mode & 0o100, asset.mode & 0o100);
     }
   }
 
-  for (const directory of targets.map(dirname)) {
-    const contract = await import(pathToFileURL(join(directory, "worker-models.mjs")).href);
-    assert.deepEqual(contract.resolveWorkerSelection(undefined, "architect"), {
-      selection: { mode: "inherit" }, profile: "reasoning", source: "inherit",
-    }, "installed shared consumers load their adjacent neutral category data");
-  }
+  const contract = await import(pathToFileURL(join(setup, "scripts/worker-models.mjs")).href);
+  assert.deepEqual(contract.resolveWorkerSelection(undefined, "architect"), {
+    selection: { mode: "inherit" }, profile: "reasoning", source: "inherit",
+  }, "installed shared consumers load their adjacent neutral category data");
 
-  await writeFile(referenceTargets[0], "stale reference fixture\n");
+  await writeFile(referenceTarget, "stale reference fixture\n");
   await assert.rejects(syncSharedSetupAssets({ check: true, rootDir }), /shared setup assets are stale/);
-  assert.equal(await readFile(referenceTargets[0], "utf8"), "stale reference fixture\n");
+  assert.equal(await readFile(referenceTarget, "utf8"), "stale reference fixture\n");
   await syncSharedSetupAssets({ check: false, rootDir });
-  for (const file of referenceTargets) assert.equal(await readFile(file, "utf8"), referenceBytes);
+  assert.equal(await readFile(referenceTarget, "utf8"), referenceBytes);
 
   // Cross-repository analysis is a shared domain workflow. Its OpenCode
   // projection must follow source changes instead of retaining a manual fork.

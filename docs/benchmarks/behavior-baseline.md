@@ -86,6 +86,15 @@ evidence to Main. Neither grants authority to publish.
 | Head, base or relevant commit moves | Keep results scoped to the captured revision. Reconcile before claiming current coverage. |
 | Different PR or invalid stored identity | Recover context before reusing evidence. |
 
+If several changes occur together, recover an invalid context first.
+Otherwise, code changes take precedence over conversation updates. The
+recent conversation includes at most 20 human and five bot comments.
+The most recent updates appear first, with humans first for equal timestamps.
+
+For a local delta review, a finding of blocking severity can move to the
+advisory list only when every location is valid and outside the change.
+Missing, ambiguous or mixed in-scope locations keep the finding blocking.
+
 An authorized historical comment can identify the original commit. Follow
 the [publication procedure](../../skills/review-pr/references/publication.md)
 when an inline anchor no longer applies. Test stale anchors and uncertain
@@ -149,6 +158,11 @@ Verify installation and active-session behavior separately under the
 [reload contract](../../openspec/specs/runtime-reload/spec.md). A generated
 file can be necessary for an independent package. A copy on disk alone
 cannot establish which client registered or loaded it.
+
+Workspace selection and binding use the same [mode definitions](../../skills/workspace/scripts/workspace-preference.mjs).
+The legacy selector accepts only local and Obsidian files. A Space
+preference needs a verified remote identity. A retained binding takes
+precedence over a newly selected preference.
 
 ## Maintaining this guide
 

@@ -498,12 +498,6 @@ function normalizeLenses(value) {
   return [...new Set(requested)].sort();
 }
 
-function resolveRequiredLenses(requested) {
-  // Reviewer selection is an explicit Main/operator decision. Risk signals may
-  // recommend another lens, but never turn it into a hidden requirement.
-  return [...new Set(requested)].sort();
-}
-
 function resolveScope(priorAnchor, requestedScope) {
   if (requestedScope !== undefined && !["full", "delta"].includes(requestedScope)) fail("ARGUMENT_INVALID");
   if (priorAnchor === undefined) {
@@ -534,7 +528,6 @@ async function buildPackage(input) {
   );
   const requested = normalizeLenses(input.lens);
   const coordinateBlock = { commit_or_range: range, base: coordinates.base, head: coordinates.head, source: "derived" };
-  const required = resolveRequiredLenses(requested);
   const draft = {
     mode: "inline-review",
     repository_root: root,
@@ -550,7 +543,8 @@ async function buildPackage(input) {
     criteria: await bindWrittenIntent(root, coordinates.head, input.change),
     changed_surface: changedSurface,
     requested_lenses: requested,
-    required_lenses: required,
+    // Risk signals are advisory. Only the requested lenses are required.
+    required_lenses: requested.slice(),
     risk_signals: riskSignals,
     review_surface: verified.surface,
     read_only: true,
@@ -645,17 +639,13 @@ function rawFindingLocations(entry) {
 
 /** Return locations that cannot be interpreted as canonical repository-relative paths. */
 export function findingLocationIssues(entry) {
-  return rawFindingLocations(entry).filter((location) => {
-    const file = locationPath(location);
-    return file === null || !isCanonicalRepoRelativePath(file);
-  });
+  return rawFindingLocations(entry).filter((location) => !isCanonicalRepoRelativePath(locationPath(location)));
 }
 
 /** Read the current locations format and older file/files/path/evidence returns. */
 export function findingFiles(entry) {
-  return rawFindingLocations(entry)
-    .map(locationPath)
-    .filter((file, index, files) => file !== null && files.indexOf(file) === index);
+  const paths = rawFindingLocations(entry).map(locationPath).filter((file) => file !== null);
+  return [...new Set(paths)];
 }
 
 /**
@@ -670,16 +660,22 @@ export function belowFloor(entry) {
   return typeof entry?.severity === "string" && SUB_FLOOR_SEVERITIES.has(entry.severity);
 }
 
+function isOutsideRange(entry, inScope) {
+  const locations = rawFindingLocations(entry);
+  // Empty or malformed locations cannot establish that a finding is out of scope.
+  return locations.length > 0 && locations.every((location) => {
+    const file = locationPath(location);
+    return isCanonicalRepoRelativePath(file) && !inScope.has(file);
+  });
+}
+
 /** A finding below the floor, or outside a delta package's range, is a concern, never a blocker. */
 export function partitionFindings(pkg, findings) {
-  const inScope = new Set(pkg.scope.range_paths ?? pkg.scope.paths);
+  const inScope = pkg.scope.kind === "delta" ? new Set(pkg.scope.range_paths ?? pkg.scope.paths) : null;
   const blockers = [];
   const concerns = [];
   for (const entry of findings) {
-    const files = findingFiles(entry);
-    const malformed = findingLocationIssues(entry).length > 0;
-    const outside = !malformed && pkg.scope.kind === "delta" && files.length > 0 && files.every((file) => !inScope.has(file));
-    if (outside || belowFloor(entry)) concerns.push(entry);
+    if (belowFloor(entry) || (inScope !== null && isOutsideRange(entry, inScope))) concerns.push(entry);
     else blockers.push(entry);
   }
   return { blockers, concerns, blocking_severities: [...BLOCKING_SEVERITIES] };
@@ -787,9 +783,9 @@ export function reviewSummary(pkg, returns) {
   const observations = [];
   const byLens = new Map();
   const extra = [];
-  const selected = new Set(selectedLenses(pkg));
+  const selected = selectedLenses(pkg);
   for (const entry of returns) {
-    if (!selected.has(entry.lens)) extra.push(entry);
+    if (!selected.includes(entry.lens)) extra.push(entry);
     const group = byLens.get(entry.lens) ?? [];
     group.push(entry);
     byLens.set(entry.lens, group);
@@ -822,7 +818,7 @@ export function reviewSummary(pkg, returns) {
     }
     if (split.blockers.length > 0) observations.push(`lens ${lens} returned ${split.blockers.length} blocker(s)`);
   }
-  const missing = selectedLenses(pkg).filter((lens) => !byLens.has(lens));
+  const missing = selected.filter((lens) => !byLens.has(lens));
   for (const lens of missing) observations.push(`selected lens ${lens} returned nothing`);
   return {
     lens_results: lensResults.sort((left, right) => left.lens.localeCompare(right.lens)),

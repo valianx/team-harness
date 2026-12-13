@@ -39,7 +39,7 @@ export function validateBatch(batch) {
     fail("batch.cases", "expected a nonempty array");
     return errors;
   }
-  const ids = new Map();
+  const graph = new Map();
   batch.cases.forEach((item, index) => {
     const at = `batch.cases[${index}]`;
     const common = ["id", "name", "flow", "service", "type", "dependsOn", "timeoutMs"];
@@ -48,9 +48,10 @@ export function validateBatch(batch) {
     text(item.id, `${at}.id`, true);
     for (const field of ["name", "flow"]) text(item[field], `${at}.${field}`);
     text(item.service, `${at}.service`, true);
+    const dependencies = new Set();
     if (isId(item.id)) {
-      if (ids.has(item.id)) fail(`${at}.id`, "duplicate case identity");
-      else ids.set(item.id, item);
+      if (graph.has(item.id)) fail(`${at}.id`, "duplicate case identity");
+      else graph.set(item.id, { dependencies, pending: 0, dependents: [] });
     }
     if (item.timeoutMs !== undefined && (!Number.isSafeInteger(item.timeoutMs) || item.timeoutMs <= 0)) {
       fail(`${at}.timeoutMs`, "expected a positive integer");
@@ -58,12 +59,11 @@ export function validateBatch(batch) {
     if (item.dependsOn !== undefined) {
       if (!Array.isArray(item.dependsOn)) fail(`${at}.dependsOn`, "expected an array of case identifiers");
       else {
-        const seen = new Set();
         item.dependsOn.forEach((id, dependencyIndex) => {
-          if (!isId(id) || id === item.id || seen.has(id)) {
+          if (!isId(id) || id === item.id || dependencies.has(id)) {
             fail(`${at}.dependsOn[${dependencyIndex}]`, "invalid, self or duplicate dependency");
           }
-          seen.add(id);
+          dependencies.add(id);
         });
       }
     }
@@ -104,26 +104,25 @@ export function validateBatch(batch) {
     } else fail(`${at}.type`, "expected api or frontend");
   });
 
-  const pending = new Map([...ids.keys()].map(id => [id, 0]));
-  const dependents = new Map([...ids.keys()].map(id => [id, []]));
-  for (const [id, item] of ids) {
-    if (!Array.isArray(item.dependsOn)) continue;
-    for (const dependency of new Set(item.dependsOn)) {
-      if (!ids.has(dependency)) fail(`case(${id}).dependsOn`, "unknown dependency identity");
+  const ready = [];
+  for (const [id, node] of graph) {
+    for (const dependency of node.dependencies) {
+      const parent = graph.get(dependency);
+      if (!parent) fail(`case(${id}).dependsOn`, "unknown dependency identity");
       else {
-        pending.set(id, pending.get(id) + 1);
-        dependents.get(dependency).push(id);
+        node.pending++;
+        parent.dependents.push(node);
       }
     }
+    if (node.pending === 0) ready.push(node);
   }
-  const ready = [...pending.keys()].filter(id => pending.get(id) === 0);
   for (let index = 0; index < ready.length; index++) {
-    for (const id of dependents.get(ready[index])) {
-      pending.set(id, pending.get(id) - 1);
-      if (pending.get(id) === 0) ready.push(id);
+    for (const child of ready[index].dependents) {
+      child.pending--;
+      if (child.pending === 0) ready.push(child);
     }
   }
-  if (ready.length !== ids.size) fail("batch.cases.dependsOn", "dependency cycle");
+  if (ready.length !== graph.size) fail("batch.cases.dependsOn", "dependency cycle");
   return errors;
 }
 

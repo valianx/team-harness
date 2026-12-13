@@ -21,6 +21,10 @@ assert.equal(fixture.schema_version, 1);
 for (const { name, config, expected } of fixture.cases) {
   const before = JSON.stringify(config);
   assert.deepEqual(selectWorkspacePreference(config), expected, name);
+  if (expected.status === "selected") {
+    const reason = expected.mode === "gpt-space" ? "remote_identity_required" : "file_identity_required";
+    assert.equal(resolveContextBinding({ preference: expected }).reason_code, reason, name);
+  }
   assert.equal(JSON.stringify(config), before, `${name} must not repair configuration`);
 }
 assert.deepEqual(selectWorkspacePreference(Object.create({ "workspace-mode": "gpt-space", "logs-mode": "obsidian" })), {
@@ -50,6 +54,10 @@ const selectedLocal = selectWorkspacePreference({ "workspace-mode": "local" });
 const invalidPreference = selectWorkspacePreference({ "workspace-mode": null, "logs-mode": "local" });
 
 const mismatchedFileIdentity = { kind: "file", mode: "local", path: "/tmp/th-wrong-kind", identity: null };
+assert.equal(resolveContextBinding({ preference: { status: "selected", mode: "unknown" } }).reason_code,
+  "workspace_preference_invalid");
+assert.equal(validateContextBinding({ context: { ...mismatchedFileIdentity, mode: "gpt-space" },
+  operational_directory: null }).reason_code, "file_context_invalid");
 assert.deepEqual(resolveContextBinding({ preference: selectedRemote, remoteIdentity: mismatchedFileIdentity }), {
   status: "invalid", binding: null, reason_code: "remote_kind_mismatch",
 }, "an unbound remote preference cannot accept a file context through remoteIdentity");
