@@ -22,6 +22,7 @@ const DISTRIBUTED_PREFIXES = [
   "runtime/",
   "tools/codex-runtime/",
   "tools/pi-runtime/",
+  "tools/skill-sync/",
 ];
 const CHANGELOG_PATH = "CHANGELOG.md";
 
