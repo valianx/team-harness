@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Build the anchored inline review package from repository state, and summarize review evidence. */
+/** Compatibility commands for older package and summary consumers. */
 
 import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -7,16 +7,17 @@ import process from "node:process";
 import { promisify } from "node:util";
 import { isDirectExecution } from "../../validate/scripts/cli-entrypoint.mjs";
 
+import { computeReviewSurface, isCanonicalRepoRelativePath, splitRange } from "./review-surface.mjs";
+export { classifyRiskSignals, classifyRiskSignals as classifyFloor, readChangedContentByFile, readUnscannablePaths } from "./review-surface.mjs";
+
 export const REVIEW_FAN_SCHEMA_VERSION = 1;
 
 const run = promisify(execFile);
 
 const MAX_DIFF_BYTES = 4 * 1024 * 1024;
 const MAX_CHANGED_PATHS = 4096;
-const MAX_CRITERIA = 256;
 const MAX_RETURNS = 32;
 const SHA = /^[0-9a-f]{7,40}$/;
-const RANGE = /^([^\s.]+(?:\.[^\s.]+)*)(\.{2,3})([^\s.]+(?:\.[^\s.]+)*)$/;
 
 export const LENSES = ["tester", "qa", "security", "adversary"];
 
@@ -36,42 +37,6 @@ export const ERROR_CODES = new Set([
   "RETURNS_INVALID",
   "INTERNAL_ERROR",
 ]);
-
-/**
- * Identifier-aware boundaries: `_` is a word character, so `\b` fails to see `jwt` inside
- * `issue_jwt`. Separator classes also admit the spaced spelling contract prose actually uses.
- */
-const OPEN = "(?<![a-z0-9])";
-const CLOSE = "(?![a-z0-9])";
-const SEP = "[\\s_-]?";
-
-function signal(alternatives) {
-  return new RegExp(`${OPEN}(?:${alternatives.join("|")})${CLOSE}`, "i");
-}
-
-/** Path signals: a changed path under these contributes advisory risk context. */
-const RISK_PATHS = [
-  [/(^|\/)\.github\/workflows\//i, "executable-code handling"],
-  [/(^|\/)(auth|authn|authz|oauth|permission)[^/]*\.[a-z]+$/i, "authentication, authorization or permissions"],
-  [/(^|\/)(session|login|identity)[^/]*\.[a-z]+$/i, "identity or session handling"],
-  [/(^|\/)(crypto|tls|ssl|cert)[^/]*\.[a-z]+$/i, "cryptography or transport security"],
-  [/(^|\/)(secrets?|credentials?|keystore)[^/]*(\.[a-z]+)?$/i, "credentials or secrets"],
-  [/(^|\/)hooks\//i, "security policy/audit enforcement"],
-  [/(^|\/)(Dockerfile|entrypoint\.sh)$/i, "executable-code handling"],
-];
-
-/** Content signals: matched against every line the change touches, added and removed alike. */
-const RISK_CONTENT = [
-  [signal(["authenticate", "authoriz\\w*", "permission", "rbac", `access${SEP}control`]), "authentication, authorization or permissions"],
-  [signal(["session", "jwt", "bearer", `cookie${SEP}secret`]), "identity or session handling"],
-  [signal([`api${SEP}key`, "secret", "credential", "password", "token"]), "credentials or secrets"],
-  [signal(["encrypt\\w*", "decrypt\\w*", "cipher", "hmac", "tls", "certificate"]), "cryptography or transport security"],
-  [signal(["deserializ\\w*", "unpickle", "sanitiz\\w*", "untrusted"]), "untrusted-input validation or deserialization"],
-  [signal(["upload"]), "file upload"],
-  [signal([`(?:export|download|dump)${SEP}(?:data|table|records)`]), "data access or export"],
-  [signal(["subprocess", `child${SEP}process`, "os\\.system"]), "executable-code handling"],
-  [signal([`security${SEP}floor`, "adversary", `audit${SEP}trail`, `policy${SEP}block`, `dev${SEP}guard`]), "security policy/audit enforcement"],
-];
 
 function fail(code) {
   throw new Error(ERROR_CODES.has(code) ? code : "INTERNAL_ERROR");
@@ -105,239 +70,17 @@ async function assertCleanTree(root) {
   if (status.trim().length > 0) fail("WORKTREE_NOT_CLEAN");
 }
 
-function splitRange(range) {
-  const match = RANGE.exec(range ?? "");
-  if (!match) fail("ARGUMENT_INVALID");
-  return { left: match[1], separator: match[2], right: match[3] };
-}
-
-async function resolveCommitted(root, range) {
-  const { left, separator, right } = splitRange(range);
-  const resolved = [];
-  for (const endpoint of [left, right]) {
-    try {
-      resolved.push((await git(root, ["rev-parse", "--verify", `${endpoint}^{commit}`])).trim());
-    } catch {
-      return fail("RANGE_NOT_COMMITTED");
-    }
-  }
-  let [base, head] = resolved;
-  if (separator === "...") {
-    let mergeBases;
-    try {
-      mergeBases = (await git(root, ["merge-base", "--all", base, head])).trim().split(/\r?\n/).filter(Boolean);
-    } catch {
-      return fail("RANGE_MERGE_BASE_UNSUPPORTED");
-    }
-    if (mergeBases.length !== 1) fail("RANGE_MERGE_BASE_UNSUPPORTED");
-    [base] = mergeBases;
-  }
-  return { base, head };
-}
-
-function parseNameStatus(stdout) {
-  const surface = [];
-  for (const line of stdout.split("\n")) {
-    if (line.trim().length === 0) continue;
-    const [status, ...rest] = line.split("\t");
-    const target = rest.at(-1);
-    if (!status || !target) continue;
-    surface.push({ path: target, change: status[0].toLowerCase() });
-  }
-  return surface;
-}
-
 async function readChangedSurface(root, range) {
-  const surface = parseNameStatus(await git(root, ["diff", "--name-status", range]));
-  if (surface.length === 0) fail("CHANGED_SURFACE_EMPTY");
+  const fields = (await git(root, ["diff", "--no-ext-diff", "--no-textconv", "--find-renames", "--name-status", "-z", range, "--"])).split("\0");
+  const surface = [];
+  for (let i = 0; i < fields.length - 1; i++) {
+    const change = fields[i][0].toLowerCase();
+    if (change === "r" || change === "c") i++;
+    surface.push({ path: fields[++i], change });
+  }
+  if (!surface.length) fail("CHANGED_SURFACE_EMPTY");
   if (surface.length > MAX_CHANGED_PATHS) fail("CHANGED_SURFACE_TOO_LARGE");
   return surface;
-}
-
-/**
- * A path a green checker proves byte-identical to its canonical source carries no information the
- * source does not, so reviewing it twice buys nothing. Withheld eligibility keeps everything.
- */
-async function readVerifiedExclusions(root, range, head) {
-  try {
-    const { computeReviewSurface } = await import("./review-surface.mjs");
-    const result = await computeReviewSurface({ repoRoot: root, range });
-    if (result.verdict !== "pass" || result.reviewed_head !== head) return { paths: new Set(), surface: null };
-    return {
-      paths: new Set(result.excluded.map((entry) => entry.path)),
-      surface: {
-        excluded_file_count: result.excluded.length,
-        excluded_line_count: result.excluded_line_count,
-        excluded: result.excluded,
-        pathspec: result.pathspec,
-        fully_verified: result.fully_verified,
-        reviewed_head: result.reviewed_head ?? null,
-        checkers: result.checkers,
-        withheld_by: result.withheld_by,
-      },
-    };
-  } catch {
-    return { paths: new Set(), surface: null };
-  }
-}
-
-/**
- * Every line a change touches, per file, so a content signal is attributed to its own file.
- *
- * Removals count as much as additions: removing an authentication check changes the security
- * posture exactly as adding one does, and a scan that reads only `+` lines fails open on
- * control removal — the case a benign-looking path would otherwise hide entirely.
- *
- * Header recognition is positional, never a match on the line's text. A removed line whose own
- * content is a `--`-style comment produces the diff line `--- foo`, byte-identical to a real
- * `--- a/path` header; no single-line pattern separates them. Tracking position instead closes
- * that collision structurally: `---`/`+++` count as headers only between a `diff --git` line and
- * that file's first `@@`, and after the first `@@` every `+`/`-` line is content.
- */
-export async function readChangedContentByFile(root, range) {
-  const diff = await git(root, ["diff", "--unified=0", "--no-color", range]);
-  const changed = new Map();
-  let current = null;
-  let previousPath = null;
-  let inHunks = false;
-  for (const line of diff.split("\n")) {
-    if (line.startsWith("diff --git ")) {
-      current = null;
-      previousPath = null;
-      inHunks = false;
-      continue;
-    }
-    if (line.startsWith("@@")) {
-      inHunks = true;
-      continue;
-    }
-    if (!inHunks) {
-      if (line.startsWith("--- ")) {
-        previousPath = line.startsWith("--- a/") ? line.slice("--- a/".length).trim() : null;
-      } else if (line.startsWith("+++ ")) {
-        // A whole-file deletion reads `+++ /dev/null`. Attributing its removed lines to the path
-        // the file had is what keeps deleting a control from being quieter than editing it out.
-        current = line.startsWith("+++ b/") ? line.slice("+++ b/".length).trim() : previousPath;
-      }
-      continue;
-    }
-    if (current !== null && (line.startsWith("+") || line.startsWith("-"))) {
-      changed.set(current, `${changed.get(current) ?? ""}\n${line}`);
-    }
-  }
-  return changed;
-}
-
-/**
- * Prose files carry contract text, so a code-level lexicon hit inside one is a word, not a control.
- * Only the policy category is derivable from prose; every other category needs a non-prose file.
- */
-const PROSE = /\.(md|markdown|txt|rst|adoc)$/i;
-const PROSE_CATEGORY = "security policy/audit enforcement";
-
-function contentCategories(filePath, addedText) {
-  const prose = PROSE.test(filePath);
-  const found = [];
-  for (const [pattern, category] of RISK_CONTENT) {
-    if (prose && category !== PROSE_CATEGORY) continue;
-    if (pattern.test(addedText)) found.push(category);
-  }
-  return found;
-}
-
-/** Paths whose content cannot be scanned, so no content signal can be ruled out for them. */
-export async function readUnscannablePaths(root, range) {
-  const numstat = await git(root, ["diff", "--numstat", range]);
-  const unscannable = [];
-  for (const line of numstat.split("\n")) {
-    const [added, deleted, ...rest] = line.split("\t");
-    const target = rest.at(-1);
-    if (added === "-" && deleted === "-" && target) unscannable.push(target);
-  }
-  return unscannable;
-}
-
-/**
- * Classify risk signals from changed paths and touched content.
- *
- * This is advisory context for Main's reviewer choice. It never adds a lens,
- * grants authority, or decides whether a change may ship.
- */
-export function classifyRiskSignals(changedSurface, addedByFile, unscannable = []) {
-  const categories = new Set();
-  for (const entry of changedSurface) {
-    for (const [pattern, category] of RISK_PATHS) {
-      if (pattern.test(entry.path)) categories.add(category);
-    }
-  }
-  for (const [filePath, addedText] of addedByFile) {
-    for (const category of contentCategories(filePath, addedText)) categories.add(category);
-  }
-  const reasons = [...categories].sort();
-  const ambiguous = unscannable.length > 0;
-  const parts = ambiguous
-    ? [...reasons, `unscannable content in ${unscannable.length} path(s)`]
-    : reasons;
-  return {
-    applies: parts.length > 0,
-    reason: parts.length > 0 ? parts.join("; ") : null,
-    categories: reasons,
-    ambiguous,
-    unscannable_paths: unscannable.slice(0, 32),
-  };
-}
-
-// Kept as a source-compatible alias for callers that used the old helper name.
-// The returned value is a recommendation signal only; it is not an approval rule.
-export const classifyFloor = classifyRiskSignals;
-
-// Direct Markdown plans list acceptance criteria as one top-level item per line.
-function acceptanceCriteria(markdown) {
-  const criteria = [];
-  let fence = null;
-  let inSection = false;
-  for (const line of markdown.split(/\r?\n/)) {
-    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-    if (fence !== null) {
-      if (marker && marker[1].startsWith(fence) && marker[2].trim() === "") fence = null;
-      continue;
-    }
-    if (marker) {
-      fence = marker[1];
-      continue;
-    }
-    if (/^ {0,3}#{1,2}[ \t]+/.test(line)) {
-      if (inSection) break;
-      inSection = /^ {0,3}##[ \t]+Acceptance criteria(?:[ \t]+#+)?[ \t]*$/i.test(line);
-      continue;
-    }
-    if (!inSection) continue;
-    const item = /^(?:[-+*]|\d+[.)])[ \t]+(.+)$/.exec(line);
-    const text = item?.[1].trim().replace(/^\[[ xX]\](?:[ \t]+|$)/, "");
-    if (text) criteria.push(text);
-    if (criteria.length > MAX_CRITERIA) fail("CRITERIA_TOO_MANY");
-  }
-  return criteria;
-}
-
-/** Read only a regular Markdown blob from the immutable target being reviewed. */
-async function bindWrittenIntent(root, head, relative) {
-  if (relative === undefined) return [];
-  if (!isCanonicalRepoRelativePath(relative) || !relative.toLowerCase().endsWith(".md") || /[\r\n\t]/.test(relative)) {
-    fail("ARGUMENT_INVALID");
-  }
-  let markdown;
-  try {
-    const entry = await git(root, ["--literal-pathspecs", "ls-tree", "-rz", "--full-tree", head, "--", relative]);
-    const blob = /^100(?:644|755) blob ([a-f0-9]{40,64})\t([^\0]+)\0$/.exec(entry);
-    if (blob?.[2] !== relative) fail("CRITERIA_FILE_UNAVAILABLE");
-    markdown = await git(root, ["cat-file", "blob", blob[1]]);
-  } catch {
-    return fail("CRITERIA_FILE_UNAVAILABLE");
-  }
-  const criteria = acceptanceCriteria(markdown);
-  if (criteria.length === 0) fail("CRITERIA_EMPTY");
-  return criteria.map((text) => ({ text, provenance: "written-intent", source: relative }));
 }
 
 function normalizeLenses(value) {
@@ -364,19 +107,15 @@ async function buildPackage(input) {
   await assertCleanTree(root);
   const scope = resolveScope(input.priorAnchor, input.scope);
   const requestedRange = scope.kind === "delta" ? `${scope.prior_anchor}..${splitRange(input.range).right}` : input.range;
-  const coordinates = await resolveCommitted(root, requestedRange);
-  const criteria = await bindWrittenIntent(root, coordinates.head, input.criteriaPath);
-  const range = `${coordinates.base}..${coordinates.head}`;
+  const evidence = await computeReviewSurface({ repoRoot: root, range: requestedRange, criteriaPath: input.criteriaPath });
+  if (evidence.verdict !== "pass") fail(evidence.error_code);
+  const { reviewed_base: base, reviewed_head: head, criteria, risk_signals: riskSignals, ...surface } = evidence;
+  const range = `${base}..${head}`;
   const allChanged = await readChangedSurface(root, range);
-  const verified = await readVerifiedExclusions(root, range, coordinates.head);
-  const changedSurface = allChanged.filter((entry) => !verified.paths.has(entry.path));
-  const riskSignals = classifyRiskSignals(
-    allChanged,
-    await readChangedContentByFile(root, range),
-    await readUnscannablePaths(root, range),
-  );
+  const excluded = new Set(surface.excluded.map(entry => entry.path));
+  const changedSurface = allChanged.filter(entry => !excluded.has(entry.path));
   const requested = normalizeLenses(input.lens);
-  const coordinateBlock = { commit_or_range: range, base: coordinates.base, head: coordinates.head, source: "derived" };
+  const coordinateBlock = { commit_or_range: range, base, head, source: "derived" };
   const draft = {
     mode: "inline-review",
     repository_root: root,
@@ -395,7 +134,7 @@ async function buildPackage(input) {
     // Risk signals are advisory. Only the requested lenses are required.
     required_lenses: requested.slice(),
     risk_signals: riskSignals,
-    review_surface: verified.surface,
+    review_surface: { ...surface, reviewed_head: head, excluded_file_count: excluded.size },
     read_only: true,
   };
   return {
@@ -434,17 +173,6 @@ function locationPath(location) {
   // colon in a repository path is not lost.
   const match = /^(.*?):\d+(?::\d+)?$/.exec(location);
   return (match ? match[1] : location).trim() || null;
-}
-
-/**
- * Findings name repository locations, not paths from the reviewer's machine. Keep the
- * check independent of the host OS so a Windows absolute path cannot be mistaken for an
- * out-of-scope repository file when the helper runs on Unix (or the reverse).
- */
-function isCanonicalRepoRelativePath(file) {
-  if (typeof file !== "string" || file.length === 0) return false;
-  if (file.startsWith("/") || /^[A-Za-z]:/.test(file) || file.includes("\\") || file.includes("\0")) return false;
-  return file.split("/").every((segment) => segment.length > 0 && segment !== "." && segment !== "..");
 }
 
 function validLocationLine(line) {

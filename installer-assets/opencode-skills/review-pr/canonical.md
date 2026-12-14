@@ -33,7 +33,9 @@ suggestions. Respect `verification: all`, `blocking-only` or `off` and
 Use linked issues and operator-supplied acceptance criteria. For `workspaces path:`
 or a selected Page, read only the relevant authorized material and cite its source.
 
-Check correctness and affected callers. `--reviewers` selects general, architecture
+Use the [shared review method](../../references/_shared/inline-review-contract.md)
+for the committed range, applicable checks and CI evidence. Check correctness
+and affected callers. `--reviewers` selects general, architecture
 or security checks. `--multi` and `--converge` add architecture.
 Use the [security guide](../../references/security.md)
 when requested or when changes affect trust boundaries, permissions, sensitive

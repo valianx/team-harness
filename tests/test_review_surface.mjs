@@ -2,11 +2,11 @@
 
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { CHECKERS, canonicalSourceFor, computeReviewSurface, mirrorFor, provenMirrors } from "../skills/verify/scripts/review-surface.mjs";
 
@@ -45,6 +45,54 @@ async function check(name, callback) {
 }
 
 console.log("=== Review surface ===");
+
+await check("counts only edited lines when a verified mirror moves", async () => withRepository(async root => {
+  const script = "skills/verify/scripts/review-surface.mjs";
+  for (const file of [script, "skills/validate/scripts/cli-entrypoint.mjs"]) {
+    await write(root, file, await readFile(path.join(REPO_ROOT, file)));
+  }
+  await write(root, "tools/codex-runtime/sync-skills.mjs", "process.exitCode = 0;");
+  const body = "unchanged example line\n".repeat(20);
+  await write(root, "old.md", body + "before\n");
+  await write(root, "references/guía.md", body + "after\n");
+  await git(root, ["add", "-A"]);
+  await git(root, ["commit", "-qm", "before move"]);
+  await rm(path.join(root, "old.md"));
+  const mirror = "plugins/team-harness/references/guía.md";
+  await write(root, mirror, body + "after\n");
+  await git(root, ["add", "-A"]);
+  await git(root, ["commit", "-qm", "move and edit"]);
+  const helper = await import(pathToFileURL(path.join(root, script)));
+  const result = await helper.computeReviewSurface({ repoRoot: root, range: "HEAD^...HEAD" });
+  assert.equal(result.excluded_line_count, 2);
+  assert.equal(result.excluded[0].path, mirror);
+  assert.equal(result.fully_verified, true);
+}));
+
+await check("suggests focused checks from committed evidence without running project code", async () => withRepository(async root => {
+  await write(root, "package.json", '{"scripts":{"test":"exit 1"}}');
+  await write(root, ".github/workflows/build.yml", "name: build\n");
+  await write(root, "src/session.ts", "const token = 'fixture-private-value';\n");
+  await write(root, "asset.bin", Buffer.from([0, 1, 2]));
+  await git(root, ["add", "-A"]);
+  await git(root, ["commit", "-qm", "change"]);
+  await write(root, "README.md", "local edits\n");
+  const result = await computeReviewSurface({ repoRoot: root, range: "HEAD^...HEAD" });
+  assert.equal(result.changed_path_count, 4);
+  assert.deepEqual(result.suggested_checks, ["dependencies", "project-tests", "secrets", "security", "static-analysis", "workflows"]);
+  assert.deepEqual(result.risk_signals.unscannable_paths, ["asset.bin"]);
+  assert.doesNotMatch(JSON.stringify(result), /fixture-private-value/);
+}));
+
+await check("uses the old path for routing when a workflow moves out of scope", async () => withRepository(async root => {
+  await write(root, ".github/workflows/ci.yml", "name: ci\n");
+  await git(root, ["add", "-A"]);
+  await git(root, ["commit", "-qm", "workflow"]);
+  await git(root, ["mv", ".github/workflows/ci.yml", "old.yml"]);
+  await git(root, ["commit", "-qm", "move"]);
+  const result = await computeReviewSurface({ repoRoot: root, range: "HEAD^..HEAD" });
+  assert.ok(result.suggested_checks.includes("workflows"));
+}));
 
 await check("maps every projection family to its canonical source", () => {
   const cases = [

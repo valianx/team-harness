@@ -142,7 +142,10 @@ delegation without maintaining separate feature lists.
 
 The native general agent selects the current skill. `init` helps frame the task;
 `spec` retains written intent and tasks. `implement` can start directly.
-Use `verify` for independent review of a local commit. For an existing PR,
+Use `verify` for a local commit and request an independent opinion when needed.
+`verify`, `security` and `review-pr` share a [review method](references/_shared/inline-review-contract.md)
+that compares committed changes, reuses CI evidence and suggests focused checks.
+The helper runs without a reviewer package or extra model requests. For an existing PR,
 `review-pr` runs the [review checklist](skills/review-pr/references/checks.md)
 in this chat. Fetch the remote PR head and check findings against that commit.
 No review workspace or setup is needed. Save a Markdown draft on request.

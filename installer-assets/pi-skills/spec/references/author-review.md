@@ -12,33 +12,15 @@ deployment follow separate authority. Use `review-pr` for existing PRs.
 
 ## Review and report
 
-Use `../../verify/SKILL.md` and its shared inline-review guidance to package the
-committed candidate with the applicable acceptance criteria and selected lenses. Reuse an
-applicable review and provider assessments. Give each native read-only reviewer
-the specific question, relevant intent and existing test evidence, including named
-relevant skips. Risk signals inform Main's selection without adding a mandatory
-lens. A checker-verified empty surface needs no dispatch; an unavailable reviewer
-is a disclosed limit, never a pass.
+Use [verify](../../verify/SKILL.md) and its shared review method to inspect the
+committed candidate against the applicable acceptance criteria. Reuse current
+checks and independent assessments. When a separate opinion is needed, supply
+the focused question, commit IDs, relevant intent, available evidence and gaps.
 
-Preserve reused native assessments with their original target, scope, evidence,
-findings and limits; do not send a formatting-only re-review. For a packaged fan,
-collect its returns and run `review-fan.mjs summary` (`gate` remains a compatibility alias).
-Main accounts for reused and newly requested coverage together in the existing
-report without inventing helper returns or a new reviewer pass.
-Main consolidates duplicate findings and checks their supporting evidence against the anchored candidate before changing code. Preserve unresolved
-disagreements and coverage limits. Main retains the decisions and links to
-evidence in the bound context. Read-only reviewers receive pinned excerpts or
-captures from declared local operational storage.
-
-For a failed reviewer, diagnose the observed cause and preserve useful work. Use a
-supported focused recovery when likely to help; a separate CLI run is optional.
-Do not restart the same review across execution paths without new evidence. Keep
-native permissions, the original target and precise remaining coverage limits.
-
-A complete review requires trusted, correctly anchored returns for every selected lens. Failed,
-unavailable, malformed, stale or incomplete returns never become a pass through patches or a
-publication decision. Preserve their coverage limits and original outcomes. The `fully_verified:
-true` checker-only path reports checker evidence without empty dispatch.
+Compare each claim with the changed behavior and affected consumers. Keep the
+original evidence and reconcile duplicate findings. If the reviewer cannot
+finish, attempt a focused recovery when useful. State the missing coverage and
+avoid claiming independence for a second look in this chat.
 
 Main decides publication from confirmed defects, relevant validation and explicit coverage limits
 under the operator's existing authorization. An unavailable lens or non-pass verdict alone does
@@ -51,7 +33,7 @@ and `corrected_head`, inspect their entire diff, and hold publication if it cont
 changes; only verified repairs and authorized spec amendments are in scope. Record each finding's
 disposition and, when fixed or closed, its targeted written-intent criterion or regression check
 plus relevant suite evidence at `corrected_head`. Residual nonblocking concerns may remain in the
-PR. The helper summary is evidence for Main's decision, not a separate publication authority.
+PR. Review evidence informs the publication decision.
 
 Security and adversary findings are evaluated like other selected lens findings. Main may choose
 those lenses when the operator requests them or when a concrete risk signal makes their evidence
@@ -98,7 +80,7 @@ context and preserve history; no upstream reopen command is assumed. Neither a
 reviewer finding nor the workspace report grants scope authority.
 
 Repair dependencies first and then consumers, updating canonical tasks and the common plan.
-Preserve original lens verdicts and the helper summary as evidence: deterministic closure does
+Preserve the original findings and evidence. Deterministic closure does
 not manufacture a reviewer pass or rewrite an unchanged return; it can support Main's closure
 decision above without changing the review's recorded completeness. Record concerns, per-finding
 dispositions, targeted checks, suite results and final commit references before resuming authorized

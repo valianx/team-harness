@@ -6,7 +6,10 @@ Use the [defensive review guide](../../references/security.md) in this chat.
 Reuse relevant [workspace](../workspace/SKILL.md) context. For an independent
 check, use native read-only review with evidence pinned to the same revision.
 
-Select methods by the requested surface, depth and available capabilities.
+Use the [shared review method](../../references/_shared/inline-review-contract.md)
+to select and reuse evidence. For a change, distinguish introduced risks from
+pre-existing ones. For a project audit, cover the requested surface even if it
+has no recent changes. Report which controls and components were examined.
 [Cloudflare security](../cloudflare-security/SKILL.md) is an optional upstream
 method when it fits the security question or the operator selects it. Reuse a
 usable installation and follow that entry's official preparation route only
