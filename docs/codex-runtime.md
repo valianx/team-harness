@@ -37,7 +37,8 @@ Use `$team-harness:update` for the normal update flow. It refreshes the
 marketplace, compares versions, refreshes the installed plugin through an
 idempotent native `codex plugin add` under native permissions, then runs one
 versioned convergence helper for the optional snapshot alias, Team Harness
-settings, legacy role cleanup and MCP inspection. Equal-version updates can
+settings and legacy role cleanup. Updates and their automatic reload leave MCP
+services untouched and do not query them. Equal-version updates can
 repair an incomplete installation.
 
 After a successful update, `$team-harness:reload` attempts session activation
@@ -48,7 +49,7 @@ Without suitable controls, affected components remain unverified. A reconnect
 is warranted only for a demonstrated activation requirement, preserving the
 same conversation. See [reload](../skills/reload/SKILL.md) for runtime procedures.
 
-The update receipt describes four domains and leaves native execution policy
+The update receipt describes three domains and leaves native execution policy
 to Codex. Read the installed update skill for the current receipt schema.
 A real active old snapshot is preserved so its already-known skill and resource
 paths remain operational, while a missing or previously bridged path may follow

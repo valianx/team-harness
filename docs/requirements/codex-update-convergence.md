@@ -27,7 +27,11 @@ Before a marketplace or plugin mutation, the flow SHALL verify that its pinned P
 - **THEN** update stops before marketplace or plugin changes and identifies the supported interpreter prerequisite
 
 ### Requirement: Post-install convergence uses one bounded pass
-After snapshot selection, the update flow SHALL reconcile and verify TH-owned snapshot bridging, workflow settings, retirement of unchanged legacy role definitions and inspection of expected MCP registrations in one bounded pass. Native execution preferences SHALL NOT be an installation domain or a reason to require another approval. The coordinator SHALL reuse the receipt instead of repeating successful installation checks.
+After snapshot selection, the update flow SHALL reconcile and verify TH-owned snapshot bridging, workflow settings and retirement of unchanged legacy role definitions in one bounded pass. Native execution preferences SHALL NOT be an installation domain or a reason to require another approval. The coordinator SHALL reuse the receipt instead of repeating successful installation checks.
+
+#### Scenario: MCP services change or are unavailable
+- **WHEN** Codex updates Team Harness or automatically reloads the updated plugin
+- **THEN** the workflow skips MCP discovery and validation and preserves existing registrations
 
 #### Scenario: Native settings differ from former TH defaults
 - **WHEN** the operator uses different models, features, sandbox, approval, reviewer, network or writable-root settings

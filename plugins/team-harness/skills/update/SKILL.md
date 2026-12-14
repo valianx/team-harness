@@ -112,15 +112,15 @@ by convergence escalation.
    ```
 
    Require success and one JSON object containing `pythonBin` and `codexBin`;
-   pin them as `PYTHON_BIN` and `CODEX_BIN` throughout both stages. The resolver
+   pin them as `PYTHON_BIN` and `CODEX_BIN` for marketplace and plugin commands. The resolver
    checks Python 3.11 before loading update dependencies or selecting a binary.
    A `PYTHON_VERSION_UNSUPPORTED` failure stops before any native Codex command,
    marketplace refresh or plugin installation. Install or select Python 3.11+
    and rerun update with its canonical executable; do not continue with the
    unsupported interpreter. The resolver follows parent-directory
    junctions as well as file links. PowerShell's `Source`, `FullName`, or an empty
-   leaf `Target` does not prove a canonical path. Do not pass the candidate
-   directly to convergence or repeat PATH discovery later. Resolution failure
+   leaf `Target` does not prove a canonical path. Use the resolved executable
+   for native commands without repeating PATH discovery. Resolution failure
    stops before any marketplace or installation mutation.
 
 3. Refresh only the Team Harness marketplace, then resolve its refreshed root:
@@ -160,6 +160,9 @@ by convergence escalation.
 
 ## Stage B — converge once
 
+Leave MCP services and registrations alone throughout update and automatic
+reload. Skip discovery, connectivity probes and validation of MCP servers.
+
 The running prose may still come from the old snapshot. Read
 `NEW_PLUGIN/skills/update/SKILL.md` from the validated installation before
 continuing Stage B. Use that version's helper arguments, receipt schema and
@@ -173,16 +176,16 @@ instructions requires neither another convergence call nor a restart. This
 handoff cannot replace instructions already held in memory by an older agent;
 that agent must read the installed skill to adopt the current contract.
 
-Use only the validated helper under `NEW_PLUGIN`. Reuse the canonical
-`PYTHON_BIN` and `CODEX_BIN` already pinned in Stage A:
+Use only the validated helper under `NEW_PLUGIN`. Reuse the Python
+interpreter selected in Stage A.
 
 ```text
-PYTHON_BIN NEW_PLUGIN/skills/update/scripts/converge.py --old-plugin OLD_PLUGIN --old-version OLD_VERSION --new-plugin NEW_PLUGIN --new-version NEW_VERSION --codex-bin CODEX_BIN
+PYTHON_BIN NEW_PLUGIN/skills/update/scripts/converge.py --old-plugin OLD_PLUGIN --old-version OLD_VERSION --new-plugin NEW_PLUGIN --new-version NEW_VERSION
 ```
 
 Use one post-install call. It checks helper identity, maintains the optional
 snapshot alias and Team Harness settings, removes unchanged legacy role files
-from the selected Codex home, inspects MCP and emits one JSON receipt. It
+from the selected Codex home and emits one JSON receipt. It
 preserves native features, models, permissions, other runtime settings and
 custom role files. Project-local legacy roles are outside the update scope.
 If Windows cannot create the optional snapshot alias because the symlink
@@ -198,8 +201,8 @@ Retired permission-hook assets are neither installation prerequisites nor a
 convergence domain. Their absence requires no repair or restart; preserve native
 permission settings and unrelated hooks.
 
-The receipt uses `schemaVersion: 4` and four domains,
-`bridge`, `config`, `legacyAgents` and `mcp`. It has one of
+The receipt uses `schemaVersion: 5` with three domains named
+`bridge`, `config` and `legacyAgents`. It has one of
 the overall statuses `current | converged | partial-convergence`, and all
 required identity, changed-domain, restart, nullable-pending, failure, and
 recovery fields. `pendingDecision` is always `null`; it remains only as a
