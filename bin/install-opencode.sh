@@ -5,7 +5,7 @@
 # NOT deprecated — this is the live opencode install path.
 #
 # The downloaded binary is verified against the published SHA256SUMS before
-# it runs. See README.md for the env-var contract.
+# it runs. See docs/install.md for optional integrations.
 set -eu
 
 REPO="valianx/team-harness"
@@ -105,5 +105,6 @@ fi
 echo "Checksum verified."
 
 # ---------------------------------------------------------------------------
-# Forward only explicitly selected options.
+# Make the verified download executable and forward only explicit options.
+chmod +x "$TMP/install"
 "$TMP/install" apply --runtime opencode --scope global "$@"
