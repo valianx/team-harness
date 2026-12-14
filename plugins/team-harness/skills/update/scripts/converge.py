@@ -11,33 +11,21 @@ import json
 import os
 from pathlib import Path
 import re
-import signal
 import stat
-import subprocess
 import sys
-import threading
-import time
 from types import ModuleType
-from typing import BinaryIO, Callable
+from typing import Callable
 
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 PLUGIN_NAME = "team-harness"
-DOMAIN_NAMES = ("bridge", "config", "legacyAgents", "mcp")
+DOMAIN_NAMES = ("bridge", "config", "legacyAgents")
 OVERALL_STATUSES = {"current", "converged", "partial-convergence"}
 RECOVERY_INVOCATION = "$team-harness:update"
-MAX_NATIVE_OUTPUT = 256 * 1024
-NATIVE_TIMEOUT_SECONDS = 30
 MAX_RECEIPT_BYTES = 128 * 1024
 MAX_LIST_ITEMS = 128
-WINDOWS_CREATE_NEW_PROCESS_GROUP = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
-WINDOWS_CTRL_BREAK_EVENT = getattr(signal, "CTRL_BREAK_EVENT", 1)
 SAFE_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 SEMVER_RE = re.compile(r"\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?")
-NON_FATAL_ALIAS_WARNING = (
-    "WARNING: proceeding, even though we could not create PATH aliases: "
-    "Read-only file system (os error 30)"
-)
 WORKSPACE_DIAGNOSTICS = frozenset({
     "selector_conflict", "invalid_workspace_mode", "invalid_logs_mode",
     "incomplete_space_destination", "invalid_space_destination",
@@ -55,9 +43,6 @@ class ConvergenceError(RuntimeError):
         super().__init__(code)
         self.code = code
         self.retry_with_escalation = retry_with_escalation
-
-
-NativeRunner = Callable[[list[str]], str]
 
 
 def lexical_path(value: str) -> Path:
@@ -107,149 +92,6 @@ def validate_codex_binary(value: str) -> Path:
     if binary != resolved or not stat.S_ISREG(mode) or mode & 0o111 == 0:
         raise ConvergenceError("CODEX_BINARY_INVALID")
     return resolved
-
-
-def safe_native_env() -> dict[str, str]:
-    root = codex_home_path()
-    return {
-        "CODEX_HOME": str(root),
-        "HOME": str(root.parent),
-        "PATH": "/usr/bin:/bin",
-        "LANG": "C.UTF-8",
-    }
-
-
-def stop_process(process: subprocess.Popen[bytes]) -> None:
-    if os.name == "nt":
-        try:
-            process.send_signal(WINDOWS_CTRL_BREAK_EVENT)
-            return
-        except OSError:
-            pass
-    try:
-        os.killpg(process.pid, signal.SIGKILL)
-    except (AttributeError, OSError):
-        try:
-            process.kill()
-        except OSError:
-            pass
-
-
-def terminate_process(process: subprocess.Popen[bytes]) -> None:
-    stop_process(process)
-    try:
-        process.wait(timeout=1)
-    except subprocess.TimeoutExpired:
-        try:
-            process.kill()
-            process.wait(timeout=1)
-        except (OSError, subprocess.TimeoutExpired):
-            pass
-
-
-def close_process_streams(process: subprocess.Popen[bytes]) -> None:
-    if process.stdout is not None:
-        process.stdout.close()
-    if process.stderr is not None:
-        process.stderr.close()
-
-
-def process_group_options(platform: str | None = None) -> dict[str, object]:
-    if (platform or os.name) == "nt":
-        return {"creationflags": WINDOWS_CREATE_NEW_PROCESS_GROUP}
-    return {"start_new_session": True}
-
-
-def run_native(argv: list[str]) -> str:
-    process: subprocess.Popen[bytes] | None = None
-    try:
-        process = subprocess.Popen(
-            argv,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            env=safe_native_env(),
-            **process_group_options(),
-        )
-    except OSError as exc:
-        retry = exc.errno in {errno.EACCES, errno.EPERM, errno.EROFS}
-        raise ConvergenceError(
-            "NATIVE_COMMAND_WRITE_PROTECTED" if retry else "NATIVE_COMMAND_UNAVAILABLE",
-            retry_with_escalation=retry,
-        ) from exc
-    assert process.stdout is not None and process.stderr is not None
-    captured = {"stdout": bytearray(), "stderr": bytearray()}
-    capture_lock = threading.Lock()
-    output_too_large = threading.Event()
-    stream_failed = threading.Event()
-
-    def drain(name: str, stream: BinaryIO) -> None:
-        try:
-            while True:
-                chunk = stream.read(64 * 1024)
-                if not chunk:
-                    return
-                with capture_lock:
-                    total = sum(len(value) for value in captured.values())
-                    if total + len(chunk) > MAX_NATIVE_OUTPUT:
-                        output_too_large.set()
-                        return
-                    captured[name].extend(chunk)
-        except OSError:
-            stream_failed.set()
-
-    readers = [
-        threading.Thread(target=drain, args=("stdout", process.stdout), daemon=True),
-        threading.Thread(target=drain, args=("stderr", process.stderr), daemon=True),
-    ]
-    for reader in readers:
-        reader.start()
-    deadline = time.monotonic() + NATIVE_TIMEOUT_SECONDS
-    while process.poll() is None or any(reader.is_alive() for reader in readers):
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            terminate_process(process)
-            close_process_streams(process)
-            raise ConvergenceError("NATIVE_COMMAND_TIMEOUT")
-        if output_too_large.is_set():
-            terminate_process(process)
-            close_process_streams(process)
-            raise ConvergenceError("NATIVE_COMMAND_OUTPUT_TOO_LARGE")
-        if stream_failed.is_set():
-            terminate_process(process)
-            close_process_streams(process)
-            raise ConvergenceError("NATIVE_COMMAND_OUTPUT_INVALID")
-        time.sleep(min(remaining, 0.01))
-    if output_too_large.is_set():
-        close_process_streams(process)
-        raise ConvergenceError("NATIVE_COMMAND_OUTPUT_TOO_LARGE")
-    if stream_failed.is_set():
-        close_process_streams(process)
-        raise ConvergenceError("NATIVE_COMMAND_OUTPUT_INVALID")
-    remaining = deadline - time.monotonic()
-    if remaining <= 0:
-        terminate_process(process)
-        close_process_streams(process)
-        raise ConvergenceError("NATIVE_COMMAND_TIMEOUT")
-    try:
-        return_code = process.wait(timeout=remaining)
-    except subprocess.TimeoutExpired as exc:
-        terminate_process(process)
-        close_process_streams(process)
-        raise ConvergenceError("NATIVE_COMMAND_TIMEOUT") from exc
-    for reader in readers:
-        reader.join(timeout=max(0, deadline - time.monotonic()))
-    close_process_streams(process)
-    try:
-        stdout = captured["stdout"].decode("utf-8")
-        stderr = captured["stderr"].decode("utf-8").strip()
-    except UnicodeDecodeError as exc:
-        raise ConvergenceError("NATIVE_COMMAND_OUTPUT_INVALID") from exc
-    if return_code != 0:
-        raise ConvergenceError("NATIVE_COMMAND_FAILED")
-    if stderr and stderr != NON_FATAL_ALIAS_WARNING:
-        raise ConvergenceError("NATIVE_COMMAND_UNEXPECTED_STDERR")
-    return stdout
 
 
 def load_module(name: str, path: Path) -> ModuleType:
@@ -341,65 +183,6 @@ def validate_manifest(plugin: Path, expected_version: str) -> dict[str, str]:
     return {"path": str(plugin), "version": version}
 
 
-def valid_mcp_transport(value: object) -> bool:
-    if not isinstance(value, dict) or not isinstance(value.get("type"), str):
-        return False
-    transport_type = value["type"]
-    if transport_type == "streamable_http":
-        allowed = {
-            "type", "url", "bearer_token_env_var", "http_headers",
-            "env_http_headers", "http_headers_helper",
-        }
-        return set(value) <= allowed and {"type", "url"} <= set(value) and isinstance(value.get("url"), str)
-    if transport_type == "stdio":
-        allowed = {"type", "command", "args", "env", "env_vars", "cwd"}
-        return (
-            set(value) <= allowed
-            and {"type", "command", "args"} <= set(value)
-            and isinstance(value.get("command"), str)
-            and isinstance(value.get("args"), list)
-            and all(isinstance(item, str) for item in value["args"])
-        )
-    return False
-
-
-def inspect_mcp(native_runner: NativeRunner, codex_bin: str, expected: tuple[str, ...]) -> dict[str, object]:
-    try:
-        payload = json.loads(native_runner([codex_bin, "mcp", "list", "--json"]))
-    except json.JSONDecodeError as exc:
-        raise ConvergenceError("MCP_LIST_INVALID") from exc
-    if not isinstance(payload, list):
-        raise ConvergenceError("MCP_LIST_INVALID")
-    if len(payload) > MAX_LIST_ITEMS:
-        raise ConvergenceError("MCP_LIST_INVALID")
-    allowed_item = {
-        "name", "enabled", "disabled_reason", "transport", "startup_timeout_sec",
-        "tool_timeout_sec", "auth_status",
-    }
-    registered: set[str] = set()
-    for item in payload:
-        if (
-            not isinstance(item, dict)
-            or not set(item) <= allowed_item
-            or not {"name", "enabled", "transport"} <= set(item)
-            or not isinstance(item.get("name"), str)
-            or SAFE_NAME_RE.fullmatch(item["name"]) is None
-            or not isinstance(item.get("enabled"), bool)
-            or not valid_mcp_transport(item.get("transport"))
-            or item["name"] in registered
-        ):
-            raise ConvergenceError("MCP_LIST_INVALID")
-        if item["enabled"]:
-            registered.add(item["name"])
-    missing = [name for name in expected if name not in registered]
-    return {
-        "status": "preserved" if missing else "current",
-        "registeredCount": len(registered),
-        "missingExpected": missing,
-        "restartRequired": False,
-    }
-
-
 def domain_error(exc: Exception) -> dict[str, object]:
     if isinstance(exc, ConvergenceError):
         code = exc.code
@@ -450,13 +233,11 @@ def validate_receipt(receipt: object) -> dict[str, object]:
         "bridge": {"status", "bridgeStatus", "restartRequired"},
         "config": {"status", "added", "removedLegacySelectors", "workspaceDiagnostics", "restartRequired"},
         "legacyAgents": {"status", "removedCount", "preservedCount", "restartRequired"},
-        "mcp": {"status", "registeredCount", "missingExpected", "restartRequired"},
     }
     domain_statuses = {
         "bridge": {"not-run", "current", "changed", "preserved", "failed"},
         "config": {"not-run", "current", "changed", "failed"},
         "legacyAgents": {"not-run", "current", "changed", "preserved", "failed"},
-        "mcp": {"not-run", "current", "preserved", "failed"},
     }
     for name, result in domains.items():
         if not isinstance(result, dict) or result.get("status") not in domain_statuses[name]:
@@ -484,17 +265,14 @@ def validate_receipt(receipt: object) -> dict[str, object]:
         or len(diagnostics) != len(set(diagnostics))
     ):
         raise ConvergenceError("RECEIPT_SCHEMA_INVALID")
-    missing_expected = domains["mcp"].get("missingExpected", [])
-    if not isinstance(missing_expected, list) or len(missing_expected) > MAX_LIST_ITEMS or any(SAFE_NAME_RE.fullmatch(str(item)) is None for item in missing_expected):
-        raise ConvergenceError("RECEIPT_SCHEMA_INVALID")
     bridge_status = domains["bridge"].get("bridgeStatus")
     if bridge_status is not None and bridge_status not in {
         "same-snapshot", "current", "linked", "relinked", "skipped-existing-path",
         "skipped-symlink-privilege", "skipped-read-only",
     }:
         raise ConvergenceError("RECEIPT_SCHEMA_INVALID")
-    for name, key in (("legacyAgents", "removedCount"), ("legacyAgents", "preservedCount"), ("mcp", "registeredCount")):
-        value = domains[name].get(key)
+    for key in ("removedCount", "preservedCount"):
+        value = domains["legacyAgents"].get(key)
         if value is not None and (not isinstance(value, int) or isinstance(value, bool) or value < 0 or value > 4096):
             raise ConvergenceError("RECEIPT_SCHEMA_INVALID")
     changed = receipt["changedDomains"]
@@ -534,11 +312,7 @@ def validate_receipt(receipt: object) -> dict[str, object]:
     return receipt
 
 
-def run_convergence(
-    args: argparse.Namespace,
-    *,
-    native_runner: NativeRunner | None = None,
-) -> dict[str, object]:
+def run_convergence(args: argparse.Namespace) -> dict[str, object]:
     old_plugin = lexical_path(args.old_plugin)
     new_plugin = lexical_path(args.new_plugin)
     receipt = empty_receipt(old_plugin, args.old_version, new_plugin, args.new_version)
@@ -548,7 +322,6 @@ def run_convergence(
     try:
         if SEMVER_RE.fullmatch(args.old_version) is None or SEMVER_RE.fullmatch(args.new_version) is None:
             raise ConvergenceError("VERSION_ARGUMENT_INVALID")
-        codex_binary = validate_codex_binary(args.codex_bin)
         validate_manifest(new_plugin, args.new_version)
         verify_helper_integrity(new_plugin)
         snapshot_identity(new_plugin)
@@ -556,9 +329,6 @@ def run_convergence(
     except Exception as exc:
         receipt["domains"]["bridge"] = domain_error(exc)
         return receipt
-
-    runner = native_runner if native_runner is not None else run_native
-    codex_bin = str(codex_binary)
 
     def may_mutate(name: str) -> bool:
         return args.escalation_domain is None or args.escalation_domain == name
@@ -623,14 +393,6 @@ def run_convergence(
     ):
         return receipt
 
-    expected_mcp = tuple(dict.fromkeys(args.expected_mcp))
-    if any(SAFE_NAME_RE.fullmatch(name) is None for name in expected_mcp) or len(expected_mcp) > MAX_LIST_ITEMS:
-        receipt["domains"]["mcp"] = domain_error(ConvergenceError("EXPECTED_MCP_INVALID"))
-        receipt["failedDomain"] = "mcp"
-        return receipt
-    if not apply_domain("mcp", lambda: inspect_mcp(runner, codex_bin, expected_mcp)):
-        return receipt
-
     receipt["changedDomains"] = changed
     receipt["restartRequired"] = restart_required
     receipt["failedDomain"] = None
@@ -647,13 +409,14 @@ def parser() -> argparse.ArgumentParser:
     root.add_argument("--old-version", required=True)
     root.add_argument("--new-plugin", required=True)
     root.add_argument("--new-version", required=True)
-    root.add_argument("--codex-bin", required=True)
+    # Older snapshots may still pass these options during handoff.
+    root.add_argument("--codex-bin", help=argparse.SUPPRESS)
+    root.add_argument("--expected-mcp", action="append", help=argparse.SUPPRESS)
     # Accept the retired option so a follow-up command emitted by an older
     # installed skill still converges retained domains. It is intentionally
     # ignored and can never authorize a policy write.
     root.add_argument("--runtime-approval")
     root.add_argument("--escalation-domain", choices=DOMAIN_NAMES)
-    root.add_argument("--expected-mcp", action="append", default=[])
     return root
 
 

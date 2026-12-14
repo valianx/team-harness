@@ -26,7 +26,8 @@ Read only the matching runtime procedure:
 
 Cover the whole Team Harness installation: skill and command discovery, active
 workflow instructions and supporting resources, effective
-plugin configuration, hooks, and plugin-provided or configured MCP services.
+plugin configuration and hooks. For a Codex update, skip MCP entirely.
+For other reloads, include applicable plugin-provided or configured MCP services.
 Use the installation manifest, runtime adapter and existing update evidence to
 identify applicable components; mark absent integrations as not applicable.
 Keep unrelated plugins and operator settings outside the operation's scope.

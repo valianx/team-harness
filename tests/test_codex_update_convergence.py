@@ -34,20 +34,6 @@ def load_converge():
 
 
 CONVERGE = load_converge()
-CODEX_BIN = str(Path(sys.executable).resolve())
-
-
-class FakeCodex:
-    def __init__(self, *, mcp: object | None = None) -> None:
-        self.mcp = [] if mcp is None else mcp
-        self.calls: list[tuple[str, ...]] = []
-
-    def __call__(self, argv: list[str]) -> str:
-        call = tuple(argv)
-        self.calls.append(call)
-        if call == (CODEX_BIN, "mcp", "list", "--json"):
-            return json.dumps(self.mcp)
-        raise AssertionError(f"unexpected native call: {call}")
 
 
 class ConvergenceFixture(unittest.TestCase):
@@ -83,22 +69,19 @@ class ConvergenceFixture(unittest.TestCase):
             old_version=PLUGIN_VERSION,
             new_plugin=str(self.plugin),
             new_version=PLUGIN_VERSION,
-            codex_bin=CODEX_BIN,
             runtime_approval=runtime_approval,
             escalation_domain=escalation_domain,
-            expected_mcp=[],
         )
 
-    def converge(self, native: FakeCodex, *, authorize_runtime: bool = False) -> dict[str, object]:
+    def converge(self, *, authorize_runtime: bool = False) -> dict[str, object]:
         # The parameter remains for old callers, but runtime approval is now a
         # retired no-op and can never authorize a policy mutation.
         approval = "legacy-approval" if authorize_runtime else None
-        receipt = CONVERGE.run_convergence(self.args(runtime_approval=approval), native_runner=native)
+        receipt = CONVERGE.run_convergence(self.args(runtime_approval=approval))
         return CONVERGE.validate_receipt(receipt)
 
     def test_fresh_update_leaves_native_features_models_and_roles_to_codex(self) -> None:
-        native = FakeCodex()
-        first = self.converge(native)
+        first = self.converge()
         self.assertEqual(first["status"], "converged")
         self.assertEqual(first["changedDomains"], ["config"])
         self.assertFalse((self.codex_home / "config.toml").exists())
@@ -106,11 +89,10 @@ class ConvergenceFixture(unittest.TestCase):
         settings = json.loads((self.codex_home / ".team-harness.json").read_text(encoding="utf-8"))
         self.assertNotIn("agent-scope", settings)
 
-        current = self.converge(native, authorize_runtime=True)
+        current = self.converge(authorize_runtime=True)
         self.assertEqual(current["status"], "current")
         self.assertEqual(current["changedDomains"], [])
         self.assertFalse(current["restartRequired"])
-        self.assertEqual(native.calls, [(CODEX_BIN, "mcp", "list", "--json")] * 2)
 
     def test_native_execution_preferences_are_preserved_without_policy_classification(self) -> None:
         config = self.codex_home / "config.toml"
@@ -127,7 +109,7 @@ class ConvergenceFixture(unittest.TestCase):
             encoding="utf-8",
         )
         before = config.read_bytes()
-        receipt = self.converge(FakeCodex(), authorize_runtime=True)
+        receipt = self.converge(authorize_runtime=True)
         self.assertIn(receipt["status"], {"converged", "current"})
         after = config.read_text(encoding="utf-8")
         parsed = tomllib.loads(after)
@@ -151,7 +133,7 @@ class ConvergenceFixture(unittest.TestCase):
                 current = json.loads(settings.read_text(encoding="utf-8"))
                 current["agent-scope"] = scope
                 settings.write_text(json.dumps(current), encoding="utf-8")
-                receipt = self.converge(FakeCodex())
+                receipt = self.converge()
                 self.assertIsNone(receipt["failedDomain"])
                 self.assertFalse((self.codex_home / "config.toml").exists())
                 self.assertFalse((self.project / ".codex").exists())
@@ -162,15 +144,14 @@ class ConvergenceFixture(unittest.TestCase):
                 self.assertFalse((self.codex_home / "tmp").exists())
 
     def test_missing_windows_symlink_privilege_preserves_bridge_and_checks_all_domains(self) -> None:
-        self.converge(FakeCodex(), authorize_runtime=True)
+        self.converge(authorize_runtime=True)
         args = self.args()
         args.old_plugin = str(self.plugin.with_name("0.0.0"))
         args.old_version = "0.0.0"
         denied = OSError(errno.EINVAL, "controlled symlink privilege failure")
         denied.winerror = 1314
-        native = FakeCodex()
         with mock.patch.object(Path, "symlink_to", side_effect=denied):
-            receipt = CONVERGE.validate_receipt(CONVERGE.run_convergence(args, native_runner=native))
+            receipt = CONVERGE.validate_receipt(CONVERGE.run_convergence(args))
         self.assertEqual(receipt["status"], "current")
         self.assertIsNone(receipt["failedDomain"])
         self.assertEqual(receipt["domains"]["bridge"], {
@@ -184,7 +165,6 @@ class ConvergenceFixture(unittest.TestCase):
             self.assertEqual(receipt["domains"][name]["status"], "current", name)
         self.assertFalse(os.path.lexists(args.old_plugin))
         self.assertEqual(list(self.plugin.parent.glob(".*.team-harness-link-*")), [])
-        self.assertIn((CODEX_BIN, "mcp", "list", "--json"), native.calls)
 
     def test_workspace_maintenance_preserves_selection_and_reports_bounded_diagnostics(self) -> None:
         settings = self.codex_home / ".team-harness.json"
@@ -202,23 +182,20 @@ class ConvergenceFixture(unittest.TestCase):
         for preference, diagnostics in cases:
             with self.subTest(preference=preference):
                 settings.write_text(json.dumps({**preference, "opaque": {"keep": [1, 2]}}), encoding="utf-8")
-                native = FakeCodex()
-                first = self.converge(native)
+                first = self.converge()
                 self.assertIsNone(first["failedDomain"])
                 self.assertEqual(first["domains"]["config"]["workspaceDiagnostics"], diagnostics)
                 persisted = json.loads(settings.read_text(encoding="utf-8"))
                 self.assertEqual({key: value for key, value in persisted.items() if key in workspace_keys}, preference)
                 self.assertEqual(persisted["opaque"], {"keep": [1, 2]})
                 before = settings.read_bytes()
-                native.calls.clear()
-                second = self.converge(native)
+                second = self.converge()
                 self.assertEqual(second["status"], "current")
                 self.assertEqual(second["domains"]["config"]["workspaceDiagnostics"], diagnostics)
                 self.assertEqual(settings.read_bytes(), before)
-                self.assertEqual(native.calls, [(CODEX_BIN, "mcp", "list", "--json")])
 
     def test_receipt_rejects_unbounded_workspace_diagnostics(self) -> None:
-        receipt = self.converge(FakeCodex())
+        receipt = self.converge()
         for diagnostics in (["operator-supplied-value"], ["selector_conflict", "selector_conflict"], "selector_conflict"):
             with self.subTest(diagnostics=diagnostics):
                 changed = json.loads(json.dumps(receipt))
@@ -227,7 +204,7 @@ class ConvergenceFixture(unittest.TestCase):
                     CONVERGE.validate_receipt(changed)
 
     def test_existing_alias_path_is_preserved_without_claiming_restart(self) -> None:
-        self.converge(FakeCodex(), authorize_runtime=True)
+        self.converge(authorize_runtime=True)
         args = self.args()
         old_plugin = self.plugin.with_name("0.0.0")
         old_plugin.write_text("operator-owned alias placeholder", encoding="utf-8")
@@ -235,7 +212,7 @@ class ConvergenceFixture(unittest.TestCase):
         args.old_version = "0.0.0"
 
         receipt = CONVERGE.validate_receipt(
-            CONVERGE.run_convergence(args, native_runner=FakeCodex())
+            CONVERGE.run_convergence(args)
         )
 
         self.assertEqual(receipt["status"], "current")
@@ -275,7 +252,7 @@ class ConvergenceFixture(unittest.TestCase):
             (OSError(errno.EIO, "unknown filesystem failure"), "DOMAIN_FAILED", False),
         ):
             with self.subTest(code=code), mock.patch.object(Path, "symlink_to", side_effect=error):
-                receipt = CONVERGE.validate_receipt(CONVERGE.run_convergence(args, native_runner=FakeCodex()))
+                receipt = CONVERGE.validate_receipt(CONVERGE.run_convergence(args))
                 self.assertEqual(receipt["status"], "partial-convergence")
                 self.assertEqual(receipt["failedDomain"], "bridge")
                 self.assertEqual(receipt["domains"]["bridge"]["errorCode"], code)
@@ -283,14 +260,14 @@ class ConvergenceFixture(unittest.TestCase):
                 self.assertEqual(receipt["domains"]["config"]["status"], "not-run")
 
     def test_config_retry_preserves_optional_bridge_without_writing_outside_scope(self) -> None:
-        self.converge(FakeCodex(), authorize_runtime=True)
+        self.converge(authorize_runtime=True)
         settings = self.codex_home / ".team-harness.json"
         settings.write_text("{}", encoding="utf-8")
         args = self.args(escalation_domain="config")
         args.old_plugin = str(self.plugin.with_name("0.0.0"))
         args.old_version = "0.0.0"
         with mock.patch.object(Path, "symlink_to", side_effect=AssertionError("bridge must remain read-only")):
-            receipt = CONVERGE.validate_receipt(CONVERGE.run_convergence(args, native_runner=FakeCodex()))
+            receipt = CONVERGE.validate_receipt(CONVERGE.run_convergence(args))
         self.assertEqual(receipt["status"], "converged")
         self.assertEqual(receipt["changedDomains"], ["config"])
         self.assertEqual(receipt["domains"]["bridge"]["bridgeStatus"], "skipped-read-only")
@@ -299,11 +276,11 @@ class ConvergenceFixture(unittest.TestCase):
         self.assertFalse(os.path.lexists(args.old_plugin))
 
     def test_native_missing_old_snapshot_bridge_reports_optional_alias_omission(self) -> None:
-        self.converge(FakeCodex(), authorize_runtime=True)
+        self.converge(authorize_runtime=True)
         args = self.args()
         args.old_plugin = str(self.plugin.with_name("0.0.0"))
         args.old_version = "0.0.0"
-        receipt = CONVERGE.validate_receipt(CONVERGE.run_convergence(args, native_runner=FakeCodex()))
+        receipt = CONVERGE.validate_receipt(CONVERGE.run_convergence(args))
         self.assertIsNone(receipt["failedDomain"])
         bridge = receipt["domains"]["bridge"]
         if bridge["bridgeStatus"] == "skipped-symlink-privilege":
@@ -316,14 +293,18 @@ class ConvergenceFixture(unittest.TestCase):
         self.assertNotIn("hooks", receipt["domains"])
 
     def test_partial_failure_preserves_completed_settings_and_rerun_resumes(self) -> None:
-        partial = self.converge(FakeCodex(mcp={"malformed": True}))
+        helpers = CONVERGE.load_helpers(self.plugin)
+        with mock.patch.object(CONVERGE, "load_helpers", return_value=helpers), mock.patch.object(
+            helpers["legacyAgents"], "retire_agents", side_effect=PermissionError(errno.EACCES, "fixture")
+        ):
+            partial = self.converge()
         self.assertEqual(partial["status"], "partial-convergence")
-        self.assertEqual(partial["failedDomain"], "mcp")
-        self.assertEqual(partial["domains"]["mcp"]["errorCode"], "MCP_LIST_INVALID")
+        self.assertEqual(partial["failedDomain"], "legacyAgents")
+        self.assertEqual(partial["domains"]["legacyAgents"]["errorCode"], "WRITE_PROTECTED")
         self.assertEqual(partial["changedDomains"], ["config"])
 
         settings = (self.codex_home / ".team-harness.json").read_bytes()
-        resumed = self.converge(FakeCodex())
+        resumed = self.converge()
         self.assertEqual(resumed["status"], "current")
         self.assertEqual((self.codex_home / ".team-harness.json").read_bytes(), settings)
 
@@ -338,7 +319,7 @@ class ConvergenceFixture(unittest.TestCase):
             if getattr(error, "winerror", None) == 1314:
                 self.skipTest("symlink privilege unavailable")
             raise
-        unsafe = self.converge(FakeCodex())
+        unsafe = self.converge()
         self.assertEqual(unsafe["failedDomain"], "preflight")
         self.assertEqual(unsafe["domains"]["bridge"]["errorCode"], "SNAPSHOT_COMPONENT_SYMLINK")
 
@@ -355,7 +336,7 @@ class ConvergenceFixture(unittest.TestCase):
             return helpers
 
         with mock.patch.object(CONVERGE, "load_helpers", side_effect=helpers_with_protected_config):
-            receipt = self.converge(FakeCodex())
+            receipt = self.converge()
         self.assertEqual(receipt["failedDomain"], "config")
         self.assertEqual(receipt["domains"]["config"]["errorCode"], "WRITE_PROTECTED")
         self.assertTrue(receipt["domains"]["config"]["retryWithEscalation"])
@@ -364,13 +345,13 @@ class ConvergenceFixture(unittest.TestCase):
         secret = "github_pat_this-must-never-appear"
         settings = self.codex_home / ".team-harness.json"
         settings.write_text(json.dumps({"opaque": {"token": secret}}), encoding="utf-8")
-        receipt = self.converge(FakeCodex())
+        receipt = self.converge()
         self.assertNotIn(secret, json.dumps(receipt))
         persisted = json.loads(settings.read_text(encoding="utf-8"))
         self.assertEqual(persisted["opaque"]["token"], secret)
 
     def test_receipt_validator_rejects_open_or_incomplete_shapes(self) -> None:
-        receipt = self.converge(FakeCodex())
+        receipt = self.converge()
         incomplete = dict(receipt)
         incomplete.pop("domains")
         with self.assertRaisesRegex(CONVERGE.ConvergenceError, "RECEIPT_SCHEMA_INVALID"):
@@ -380,7 +361,7 @@ class ConvergenceFixture(unittest.TestCase):
         with self.assertRaisesRegex(CONVERGE.ConvergenceError, "RECEIPT_SCHEMA_INVALID"):
             CONVERGE.validate_receipt(open_shape)
         nested_open = json.loads(json.dumps(receipt))
-        nested_open["domains"]["mcp"]["unexpected"] = True
+        nested_open["domains"]["config"]["unexpected"] = True
         with self.assertRaisesRegex(CONVERGE.ConvergenceError, "RECEIPT_SCHEMA_INVALID"):
             CONVERGE.validate_receipt(nested_open)
 
@@ -394,7 +375,7 @@ class ConvergenceFixture(unittest.TestCase):
             if getattr(error, "winerror", None) == 1314:
                 self.skipTest("symlink privilege unavailable")
             raise
-        linked = self.converge(FakeCodex())
+        linked = self.converge()
         self.assertEqual(linked["failedDomain"], "preflight")
         self.assertEqual(linked["domains"]["bridge"]["errorCode"], "SNAPSHOT_COMPONENT_SYMLINK")
 
@@ -402,16 +383,16 @@ class ConvergenceFixture(unittest.TestCase):
         real_scripts.rename(scripts)
         helper = scripts / "manage_config.py"
         helper.write_text(helper.read_text(encoding="utf-8") + "\n", encoding="utf-8")
-        tampered = self.converge(FakeCodex())
+        tampered = self.converge()
         self.assertEqual(tampered["failedDomain"], "preflight")
         self.assertEqual(tampered["domains"]["bridge"]["errorCode"], "HELPER_IDENTITY_MISMATCH")
 
     def test_update_without_retired_hooks_is_idempotent(self) -> None:
         self.assertFalse((self.plugin / "hooks").exists())
-        first = self.converge(FakeCodex(), authorize_runtime=True)
+        first = self.converge(authorize_runtime=True)
         self.assertIsNone(first["failedDomain"])
         config = self.codex_home / "config.toml"
-        second = self.converge(FakeCodex())
+        second = self.converge()
         self.assertEqual(second["status"], "current")
         self.assertNotIn("hooks", second["domains"])
         self.assertFalse(second["restartRequired"])
@@ -433,7 +414,6 @@ class ConvergenceFixture(unittest.TestCase):
         )
         receipt = CONVERGE.validate_receipt(CONVERGE.run_convergence(
             self.args(runtime_approval="0" * 64),
-            native_runner=FakeCodex(),
         ))
         self.assertIn(receipt["status"], {"converged", "current"})
         self.assertIsNone(receipt["pendingDecision"])
@@ -445,44 +425,29 @@ class ConvergenceFixture(unittest.TestCase):
         self.assertFalse(parsed["sandbox_workspace_write"]["network_access"])
         self.assertEqual(parsed["sandbox_workspace_write"]["writable_roots"], ["C:/operator/root"])
 
-    def test_native_output_limit_is_enforced_while_streaming(self) -> None:
-        with self.assertRaisesRegex(CONVERGE.ConvergenceError, "NATIVE_COMMAND_OUTPUT_TOO_LARGE"):
-            CONVERGE.run_native([
-                sys.executable,
-                "-c",
-                f"import sys; sys.stdout.write('x' * {CONVERGE.MAX_NATIVE_OUTPUT + 1})",
-            ])
-
-    def test_native_process_group_options_are_platform_specific(self) -> None:
-        self.assertEqual(
-            CONVERGE.process_group_options("nt"),
-            {"creationflags": CONVERGE.WINDOWS_CREATE_NEW_PROCESS_GROUP},
-        )
-        self.assertEqual(CONVERGE.process_group_options("posix"), {"start_new_session": True})
-
     def test_escalated_retry_cannot_write_a_second_domain(self) -> None:
         path = self.codex_home / ".team-harness.json"
         original = b"{}"
         path.write_bytes(original)
-        native = FakeCodex()
         receipt = CONVERGE.validate_receipt(CONVERGE.run_convergence(
-            self.args(escalation_domain="bridge"), native_runner=native,
+            self.args(escalation_domain="bridge"),
         ))
         self.assertEqual(receipt["failedDomain"], "config")
         self.assertEqual(receipt["domains"]["config"]["errorCode"], "ESCALATION_SCOPE_EXCEEDED")
         self.assertEqual(path.read_bytes(), original)
-        self.assertEqual(native.calls, [])
 
-    def test_mcp_parser_rejects_unknown_native_fields(self) -> None:
-        native = FakeCodex(mcp=[{
-            "name": "docs",
-            "enabled": True,
-            "transport": {"type": "stdio", "command": "server", "args": []},
-            "unexpected": "opaque",
-        }])
-        receipt = self.converge(native, authorize_runtime=True)
-        self.assertEqual(receipt["failedDomain"], "mcp")
-        self.assertEqual(receipt["domains"]["mcp"]["errorCode"], "MCP_LIST_INVALID")
+    def test_update_never_queries_mcp_even_with_legacy_arguments(self) -> None:
+        args = CONVERGE.parser().parse_args([
+            "--old-plugin", str(self.plugin), "--old-version", PLUGIN_VERSION,
+            "--new-plugin", str(self.plugin), "--new-version", PLUGIN_VERSION,
+            "--codex-bin", "unavailable", "--expected-mcp", "legacy",
+        ])
+        with mock.patch.object(subprocess, "Popen") as launch:
+            for expected in ("converged", "current"):
+                receipt = CONVERGE.validate_receipt(CONVERGE.run_convergence(args))
+                self.assertEqual(receipt["status"], expected)
+                self.assertNotIn("mcp", receipt["domains"])
+            launch.assert_not_called()
 
     def test_legacy_and_custom_native_toml_stays_byte_exact(self) -> None:
         path = self.codex_home / "config.toml"
@@ -493,7 +458,7 @@ class ConvergenceFixture(unittest.TestCase):
         ):
             with self.subTest(config=config):
                 path.write_bytes(config)
-                receipt = self.converge(FakeCodex())
+                receipt = self.converge()
                 self.assertIsNone(receipt["failedDomain"])
                 self.assertEqual(path.read_bytes(), config)
                 self.assertFalse(path.with_name("config.toml.bak").exists())
@@ -501,35 +466,19 @@ class ConvergenceFixture(unittest.TestCase):
     def test_helper_integrity_is_verified_before_import(self) -> None:
         helper = self.plugin / "skills/setup/scripts/retire_agents.py"
         helper.write_text(helper.read_text(encoding="utf-8") + "\n", encoding="utf-8")
-        receipt = self.converge(FakeCodex())
+        receipt = self.converge()
         self.assertEqual(receipt["failedDomain"], "preflight")
         self.assertEqual(receipt["domains"]["bridge"]["errorCode"], "HELPER_IDENTITY_MISMATCH")
 
     def test_relative_codex_binary_is_rejected_before_execution(self) -> None:
-        args = self.args()
-        args.codex_bin = "true"
-        receipt = CONVERGE.validate_receipt(CONVERGE.run_convergence(args, native_runner=FakeCodex()))
-        self.assertEqual(receipt["failedDomain"], "preflight")
-        self.assertEqual(receipt["domains"]["bridge"]["errorCode"], "CODEX_BINARY_INVALID")
+        with self.assertRaisesRegex(CONVERGE.ConvergenceError, "CODEX_BINARY_INVALID"):
+            CONVERGE.validate_codex_binary("true")
 
     def test_receipt_has_no_runtime_approval_fingerprint(self) -> None:
-        receipt = self.converge(FakeCodex())
+        receipt = self.converge()
         self.assertIsNone(receipt["pendingDecision"])
         self.assertNotIn("approvalFingerprint", json.dumps(receipt))
         self.assertNotIn("runtime", receipt["domains"])
-
-    def test_native_timeout_survives_early_pipe_close(self) -> None:
-        previous = CONVERGE.NATIVE_TIMEOUT_SECONDS
-        CONVERGE.NATIVE_TIMEOUT_SECONDS = 0.1
-        try:
-            with self.assertRaisesRegex(CONVERGE.ConvergenceError, "NATIVE_COMMAND_TIMEOUT"):
-                CONVERGE.run_native([
-                    sys.executable,
-                    "-c",
-                    "import os,time; os.close(1); os.close(2); time.sleep(2)",
-                ])
-        finally:
-            CONVERGE.NATIVE_TIMEOUT_SECONDS = previous
 
     def test_convergence_retires_exact_legacy_files_and_keeps_custom_ones(self) -> None:
         agents = self.codex_home / "agents"
@@ -557,8 +506,8 @@ class ConvergenceFixture(unittest.TestCase):
             return helpers
 
         with mock.patch.object(CONVERGE, "load_helpers", side_effect=load_fixture):
-            first = self.converge(FakeCodex())
-            second = self.converge(FakeCodex())
+            first = self.converge()
+            second = self.converge()
 
         self.assertEqual(first["domains"]["legacyAgents"]["removedCount"], 1)
         self.assertEqual(first["domains"]["legacyAgents"]["preservedCount"], 1)
