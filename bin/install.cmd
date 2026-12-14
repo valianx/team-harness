@@ -2,7 +2,7 @@
 REM team-harness installer bootstrap (Windows cmd.exe)
 REM Usage: curl -fsSL https://valianx.github.io/team-harness/install.cmd -o install.cmd ^&^& install.cmd
 REM DEPRECATED: This script is the legacy install path as of v2.33.0.
-REM Canonical install: /plugin marketplace add valianx/team-harness && /plugin install th && /th:setup
+REM Canonical install: /plugin marketplace add valianx/team-harness && /plugin install th
 REM See bin/README.md for details.
 setlocal enableextensions
 
@@ -64,7 +64,6 @@ goto :inspect_args
 echo Claude Code installation is native:
 echo   /plugin marketplace add valianx/team-harness
 echo   /plugin install th
-echo   /th:setup
 echo.
 echo For opencode or Codex, pass plan, apply, update, or uninstall.
 exit /b 0
@@ -100,7 +99,7 @@ set SUMS_PATH=%TMP_DIR%\SHA256SUMS
 
 echo DEPRECATED: This script is the legacy install path. 1>&2
 echo   Canonical install: /plugin marketplace add valianx/team-harness 1>&2
-echo   Then: /plugin install th ^&^& /th:setup  (inside Claude Code) 1>&2
+echo   Then: /plugin install th  (inside Claude Code) 1>&2
 echo Downloading SHA256SUMS...
 curl -fsSL --max-time 30 -o "%SUMS_PATH%" "%SUMS_URL%"
 if errorlevel 1 (

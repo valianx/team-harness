@@ -3,7 +3,7 @@
 # Curl-pipeable: curl -fsSL https://valianx.github.io/team-harness/install.sh | bash
 # Or run from a clone: ./bin/install.sh
 # DEPRECATED: This script is the legacy install path as of v2.33.0.
-# Canonical install: /plugin marketplace add valianx/team-harness && /plugin install th && /th:setup
+# Canonical install: /plugin marketplace add valianx/team-harness && /plugin install th
 # See bin/README.md for details.
 set -eu
 
@@ -49,7 +49,6 @@ if [ "$has_subcommand" != true ]; then
         echo "Claude Code installation is native:"
         echo "  /plugin marketplace add valianx/team-harness"
         echo "  /plugin install th"
-        echo "  /th:setup"
         echo
         echo "For opencode or Codex, pass plan, apply, update, or uninstall."
         exit 0
@@ -105,7 +104,7 @@ fi
 
 echo "DEPRECATED: This script is the legacy install path." >&2
 echo "  Canonical install: /plugin marketplace add valianx/team-harness" >&2
-echo "  Then: /plugin install th && /th:setup  (inside Claude Code)" >&2
+echo "  Then: /plugin install th  (inside Claude Code)" >&2
 echo "Downloading SHA256SUMS..."
 if ! curl -fsSL --max-time 30 -o "$TMP/SHA256SUMS" "$SUMS_URL"; then
     echo "Error: download failed from ${SUMS_URL}" >&2

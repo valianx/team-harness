@@ -13,7 +13,7 @@ codex plugin marketplace add valianx/team-harness
 codex plugin add team-harness@team-harness
 ```
 
-Then invoke `$team-harness:setup` to configure workspace and language
+Start using skills immediately. Optionally invoke `$team-harness:setup` to configure workspace and language
 preferences and optional GitHub identity routes. Team Harness stores those
 settings at `${CODEX_HOME:-$HOME/.codex}/.team-harness.json`. Codex owns the
 selected model, reasoning effort, permissions, features, MCP registrations and
@@ -111,7 +111,7 @@ assignment when available. Pass the pinned commit, the relevant questions and
 the [review guidance](../references/_shared/inline-review-contract.md). Respect the
 client's model and access settings. Report any gap in independent coverage.
 
-After an upgrade, setup and update remove known, unchanged Team Harness agent
+Updates and explicit cleanup requests remove known, unchanged Team Harness agent
 definitions from the active Codex home. Files with user edits, older releases
 that cannot be identified, and native `config.toml` stay in place. Review any
 remaining native model or feature settings in Codex. For an explicitly selected

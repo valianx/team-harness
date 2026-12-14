@@ -4,6 +4,10 @@ Run in the current Pi session. Keep the primary session as coordinator and use
 Pi's package, extension, skill and authentication ownership. Preserve unrelated
 packages, settings, credentials and the active model/thinking selection.
 
+Read [the shared setup guide](optional.md) first. With no requested change,
+give one example of a preference the operator can set later and stop.
+Run only the matching section below. Diagnostics require an explicit status request.
+
 ## Read-only status and setup choices
 
 Handle `status` and `status --all` before package maintenance or settings writes; report and return.
@@ -15,9 +19,7 @@ Only explicit `--all` inventories other hosts; detection does not authorize conf
 Use `scripts/setup_requirements.json` for prerequisites; Pi's minimum native package does not require Python or Go.
 Without an interpreter, inspect native evidence and report a partial diagnostic/recovery, not failed Pi installation.
 Keep CLI, package, configuration and activation separate; standalone inspection leaves activation unknown.
-Never print raw settings/command output. Offer minimal setup or reuse first, preserving workspace/language defaults.
-Skip unselected optional integrations and their surveys; prepare only capabilities the operator chose.
-Preserve model/thinking and unavailable Space bindings; offer alternatives only for explicitly selected new work.
+
 
 For the explicit `cloudflare-security` target, follow
 [Cloudflare security](../cloudflare-security/SKILL.md) with the `install` operation
@@ -42,6 +44,7 @@ when it is already healthy.
 Pi owns model and thinking selection. For a request to change them, use Pi's
 native controls in the selected session and preserve unrelated preferences.
 
+For requested preferences use only the relevant command. Reserve `ensure` for explicit repair.
 Use the helper shipped in this validated package, under the same selected Pi
 environment. Replace `<package-root>` with its actual absolute path:
 

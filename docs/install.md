@@ -9,7 +9,7 @@ codex plugin marketplace add valianx/team-harness
 codex plugin add team-harness@team-harness
 ```
 
-Use `$team-harness:setup` for preferences and `reload` to check activation. See the [Codex runtime guide](./codex-runtime.md) for upgrades and removal.
+Optionally use `$team-harness:setup` for preferences and `reload` to check activation. See the [Codex runtime guide](./codex-runtime.md) for upgrades and removal.
 
 Detailed installation reference. For the **canonical install**, see the [README](../README.md#install).
 
@@ -17,18 +17,23 @@ Detailed installation reference. For the **canonical install**, see the [README]
 
 ## Plugin install (canonical)
 
-The Claude Code plugin is the canonical install path. Run the following three commands inside Claude Code:
+The Claude Code plugin is the canonical install path. Run the following two commands inside Claude Code:
 
 ```
 /plugin marketplace add valianx/team-harness
 /plugin install th
-/th:setup
 ```
 
-`/th:setup` configures workspace mode (local, Obsidian or a supported native Space),
-native preferences and the managed instruction block. Context7 is optional;
-existing MCP registrations and credentials are preserved. Activate changed plugin
-assets with `/reload-plugins`; reconnect only for a demonstrated activation need.
+## Configuration on demand
+
+Use any discovered skill immediately. If needed, tell the agent what to change
+in your own words. The [shared guide](../skills/setup/optional.md) applies to
+Claude Code (`/th:setup`), Codex (`$team-harness:setup`), OpenCode (its native
+setup skill) and Pi (`/skill:th-setup`). A bare setup request explains defaults
+without probing tools or writing settings. Use `setup status` for diagnostics.
+
+For example, ask “Use Spanish for replies” or “Save new work in my Obsidian
+vault”. The agent asks only for missing details of the selected preference.
 
 ---
 
@@ -50,11 +55,19 @@ activation determines whether a reload or reconnect is needed.
 
 ### Native-runtime configuration
 
-The installer applies the selected manifest and preserves existing native
-configuration. Context7 can be configured explicitly with the runtime's native
-MCP command and `CONTEXT7_API_KEY`; Team Harness does not ask for or copy
-Memory or Context Harness credentials. Workspace, language, voice, and native
-permission settings remain operator-owned.
+OpenCode installs the guide and skills without a form or dependency probes.
+Existing preferences and registrations survive reinstallation. Starting in 4.3,
+exporting `MEMORY_MCP_URL` or `CONTEXT7_API_KEY` alone no longer registers a
+server. To opt in, ask the agent to configure the integration or run the
+verified binary in the same installation scope with the selected flag:
+
+```sh
+install apply --runtime opencode --context7
+install apply --runtime opencode --memory-url "$MEMORY_MCP_URL"
+```
+
+Use a credential-free endpoint. OpenCode resolves `CONTEXT7_API_KEY` and
+`MEMORY_MCP_BEARER` from the runtime environment. Existing entries are preserved.
 
 ---
 
@@ -69,7 +82,7 @@ Pass the native subcommand and runtime explicitly. The binary keeps native
 configuration separate and does not require Memory or Context Harness values.
 
 ```bash
-install apply --runtime opencode --scope global --non-interactive
+install apply --runtime opencode --scope global
 ```
 
 `CONTEXT7_API_KEY` is read only when Context7 is explicitly configured by the
@@ -154,7 +167,7 @@ then configure only chosen optional capabilities. The shared
 [requirements catalog](../skills/setup/scripts/setup_requirements.json) identifies prerequisites by operation.
 
 - Claude Code uses its marketplace plugin; Node enables its context/observation hooks.
-- Codex uses its native plugin and bundled setup helpers; setup requires Python 3.11+, not the Go installer.
+- Codex uses its native plugin and bundled setup helpers; the settings helper requires Python 3.11+, not the Go installer.
 - OpenCode's published installer places assets without a Python or Go toolchain requirement.
 - Pi uses its native package lifecycle and [documented Pi/Node minimum](./pi-runtime.md#install-and-maintain), without Python or Go for basic installation.
 

@@ -10,10 +10,10 @@ This document describes the working model that governs how Team Harness is insta
 
 | What | Owner | Frequency |
 |------|-------|-----------|
-| Native preferences — workspace mode (`logs-mode`, `logs-path`, `logs-subfolder`), default `language`, English-learning mode, GitHub identity routes (`github.account_routes`) | `/th:setup` | One-time bootstrap; re-run to reconfigure |
+| Native preferences — workspace mode (`logs-mode`, `logs-path`, `logs-subfolder`), default `language`, English-learning mode, GitHub identity routes (`github.account_routes`) | `/th:setup` | Only on request |
 | FILES — reconcile managed `~/.claude/CLAUDE.md` general-agent and voice blocks | `/th:update` | Every update run |
 | FLOWS — marketplace catalog refresh, plugin version download | `/th:update` | Every release |
-| `~/.claude/.team-harness.json` full write (merge-write-whole-document) | `/th:setup` | One-time bootstrap; re-run to reconfigure |
+| `~/.claude/.team-harness.json` full write (merge-write-whole-document) | `/th:setup` | Only on request |
 
 **Key constraint:** `/th:update` reads the native Team Harness settings document but never writes operator preferences. It does not offer or record machine-wide depth settings, telemetry, or MCP credentials.
 
@@ -108,7 +108,7 @@ This is the same family of failure as issue #272: an artifact was shipped to the
 
 - [ ] Add the artifact file to the plugin cache layout (the appropriate path under `skills/`, `output-styles/`, etc.).
 - [ ] Add a sync step in `skills/update/SKILL.md` Step 6 (both the bash and PowerShell command blocks).
-- [ ] Add the same idempotent sync in `skills/setup/SKILL.md` (for first-time installs that have not run `/th:update` yet).
+- [ ] Support explicit synchronization when needed. Installation must work without setup.
 - [ ] Verify missing/current/managed/operator-edited/malformed states and the
       explicit force path; preserve unrelated content and repeat-run idempotency.
 

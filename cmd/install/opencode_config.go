@@ -22,19 +22,6 @@ func claudeCodeTeamHarnessConfigPath() (string, error) {
 	return filepath.Join(home, ".claude", manifestFilename), nil
 }
 
-// importCandidate describes the workspace preference in an existing config.
-// The native reapply keeps the complete destination in the original document;
-// the trimmed setup form does not import unrelated settings or credentials.
-type importCandidate struct {
-	workspace workspacePreference
-}
-
-func buildImportCandidate(m map[string]json.RawMessage) *importCandidate {
-	return &importCandidate{
-		workspace: selectWorkspacePreference(m),
-	}
-}
-
 type workspacePreference struct {
 	status       string
 	mode         string
@@ -282,7 +269,7 @@ func parseTeamHarnessConfig(data []byte) (map[string]json.RawMessage, error) {
 //
 // Contract:
 //   - Load an existing JSON object at path (empty map only if absent).
-//   - Overlay only installer-owned keys that cfg sets. Existing workspace and
+//   - Overlay only installer-owned keys. Existing workspace and
 //     native preference values remain operator-owned and are preserved.
 //   - ALWAYS set installer-managed keys (format_version, installed_version,
 //     updated_at) from the installer itself — never from the existing file
@@ -292,7 +279,7 @@ func parseTeamHarnessConfig(data []byte) (map[string]json.RawMessage, error) {
 //     the placer's ConfigRoot() as the security anchor (SEC-OC-R2).
 //
 // A timestamped backup of the existing file is created before each write.
-func writeOpencodeTeamHarnessConfig(path string, cfg opencodeSetupValues, placer *opencodePlacer) error {
+func writeOpencodeTeamHarnessConfig(path string, placer *opencodePlacer) error {
 	assertCfgDerivedKeysMatchAllowlist()
 
 	// Read existing JSON — start fresh only when absent.
@@ -316,13 +303,7 @@ func writeOpencodeTeamHarnessConfig(path string, cfg opencodeSetupValues, placer
 
 	preference := selectWorkspacePreference(raw)
 	if preference.selectedFrom == "default" {
-		mode := cfg.LogsMode
-		if mode == "" {
-			mode = "local"
-		}
-		if mode != "local" && mode != "obsidian" {
-			return fmt.Errorf("invalid setup logs-mode: expected local or obsidian")
-		}
+		const mode = "local"
 		raw["workspace-mode"] = mustMarshalJSON(mode)
 		raw["logs-mode"] = mustMarshalJSON(mode)
 	}
@@ -337,7 +318,7 @@ func writeOpencodeTeamHarnessConfig(path string, cfg opencodeSetupValues, placer
 	// Backup before write — routes through the hardened write path for
 	// O_NOFOLLOW + lstat-walk containment (fix(sec): SEC-001).
 	if len(existing) > 0 && readErr == nil {
-		ts := time.Now().UTC().Format("20060102-150405")
+		ts := time.Now().UTC().Format("20060102-150405.000000000")
 		bakPath := path + ".bak-" + ts
 		if err := hardenedWriteFileMode(existing, bakPath, placer.ConfigRoot(), 0o600); err != nil {
 			return fmt.Errorf("backup .team-harness.json before write: %w", err)
@@ -399,7 +380,7 @@ func refreshManagedConfigKeys(path string, placer *opencodePlacer) error {
 	// fails there is no recovery copy, so abort rather than overwriting the
 	// config without a safety net.
 	if len(existing) > 0 && readErr == nil {
-		ts := time.Now().UTC().Format("20060102-150405")
+		ts := time.Now().UTC().Format("20060102-150405.000000000")
 		bakPath := path + ".bak-" + ts
 		if err := hardenedWriteFileMode(existing, bakPath, placer.ConfigRoot(), 0o600); err != nil {
 			return fmt.Errorf("backup .team-harness.json before update: %w", err)

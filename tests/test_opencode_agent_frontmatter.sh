@@ -42,12 +42,11 @@ trap 'rm -rf "${FAKE_HOME}" "${BIN_DIR}"' EXIT
 OPENCODE_DIR="${FAKE_HOME}/.opencode"
 
 echo "Running apply --runtime opencode ..."
-# Non-interactive apply into the fake home.
+# Ambient credentials must not opt a fresh install into either integration.
 HOME="${FAKE_HOME}" MEMORY_MCP_URL="https://smoke-test.example.com/mcp" CONTEXT7_API_KEY="ctx7-smoke-test" \
   "${BINARY}" apply \
     --runtime opencode \
     --opencode-dir "${OPENCODE_DIR}" \
-    --non-interactive \
     2>&1 | tail -5
 
 python3 - "${OPENCODE_DIR}" <<'PY'
@@ -56,6 +55,8 @@ root = pathlib.Path(sys.argv[1])
 config_path = root / 'opencode.json'
 config = json.loads(config_path.read_text())
 guide = root / 'th-references/agents/_shared/native-workflow-guide.md'
+assert 'mcp' not in config, 'ambient variables registered an optional server'
+assert (root / 'skills/setup/optional.md').is_file(), 'missing shared configuration guide'
 assert 'default_agent' not in config, 'fresh install replaced native general agent'
 assert not list((root / 'agents').glob('*.md')), 'fresh install registered TH agents'
 assert config['instructions'].count(guide.as_posix()) == 1 and guide.is_file()
@@ -68,6 +69,20 @@ agent.parent.mkdir(exist_ok=True)
 agent.write_text('custom instructions\n')
 config['instructions'].append('company.md')
 config_path.write_text(json.dumps(config))
+PY
+
+# Sequential setup requests must preserve the first integration and its backup.
+for option in --context7 --memory-url=https://selected.example.com/mcp; do
+  HOME="${FAKE_HOME}" "${BINARY}" apply --runtime opencode \
+    --opencode-dir "${OPENCODE_DIR}" "$option" >"${BIN_DIR}/setup.log"
+done
+python3 - "${OPENCODE_DIR}" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+servers = json.loads((root / 'opencode.json').read_text())['mcp']
+assert servers['context7']['headers']['CONTEXT7_API_KEY'] == '{env:CONTEXT7_API_KEY}'
+assert servers['memory']['url'] == 'https://selected.example.com/mcp'
+assert len(list(root.glob('opencode.json.bak-*'))) >= 2
 PY
 
 HOME="${FAKE_HOME}" "${BINARY}" update --runtime opencode \

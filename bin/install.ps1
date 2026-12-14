@@ -2,7 +2,7 @@
 # Pipeable: irm https://valianx.github.io/team-harness/install.ps1 | iex
 # Or run from a clone: .\bin\install.ps1
 # DEPRECATED: This script is the legacy install path as of v2.33.0.
-# Canonical install: /plugin marketplace add valianx/team-harness && /plugin install th && /th:setup
+# Canonical install: /plugin marketplace add valianx/team-harness && /plugin install th
 # See bin/README.md for details.
 $ErrorActionPreference = "Stop"
 
@@ -88,7 +88,6 @@ if (-not $hasSubcommand) {
     Write-Host "Claude Code installation is native:"
     Write-Host "  /plugin marketplace add valianx/team-harness"
     Write-Host "  /plugin install th"
-    Write-Host "  /th:setup"
     Write-Host ""
     Write-Host "For opencode or Codex, pass plan, apply, update, or uninstall."
     exit 0
@@ -126,7 +125,7 @@ try {
     $InstallerPath = Join-Path $TmpDir "th-bootstrap.exe"
     Write-Host "DEPRECATED: This script is the legacy install path." -ForegroundColor Yellow
     Write-Host "  Canonical install: /plugin marketplace add valianx/team-harness" -ForegroundColor Yellow
-    Write-Host "  Then: /plugin install th && /th:setup  (inside Claude Code)" -ForegroundColor Yellow
+    Write-Host "  Then: /plugin install th  (inside Claude Code)" -ForegroundColor Yellow
     Write-Host "Downloading SHA256SUMS..."
     try {
         Invoke-WebRequest -Uri $SumsUrl -OutFile $SumsPath -UseBasicParsing -TimeoutSec 30

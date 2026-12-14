@@ -23,17 +23,9 @@ var codexDirFlag = ""
 // manage a compatible knowledge-graph server.
 var memoryURLFlag = ""
 
-// nonInteractiveFlag holds the --non-interactive / --yes flag value.
-// When true, the opencode apply path skips the interactive form even when a
-// TTY is present, resolving configuration from env/flags only. This closes
-// the "tty present, no human" hang class (SEC-DR-7).
-var nonInteractiveFlag = false
+var context7Flag bool
+var nonInteractiveFlag bool
 
-// dispatchSubcommand checks os.Args for a native lifecycle or setup subcommand and
-// runs it. Returns true if a subcommand was handled (caller should not run the
-// legacy interactive install). Returns false if no subcommand matched.
-//
-// The no-arg path is the existing interactive install, unchanged.
 func dispatchSubcommand() bool {
 	if len(os.Args) < 2 {
 		return false
@@ -89,6 +81,8 @@ func printNativeInstallerHelp() {
 	fmt.Println("  --opencode-dir ABS      Select an explicit OpenCode configuration root.")
 	fmt.Println("  --codex-dir ABS         Select an explicit Codex configuration root.")
 	fmt.Println("  --non-interactive       Skip lifecycle prompts.")
+	fmt.Println("  --context7              Register Context7 using the CONTEXT7_API_KEY environment reference.")
+	fmt.Println("  --memory-url URL        Register a Memory MCP endpoint explicitly.")
 	fmt.Println("  --yes                   Confirm a lifecycle operation.")
 	fmt.Println("  -h, --help              Show help without changing installation state.")
 }
@@ -143,6 +137,9 @@ func parseDispatchFlags(args []string) []string {
 			i += 2
 		case strings.HasPrefix(arg, "--codex-dir="):
 			codexDirFlag = strings.TrimPrefix(arg, "--codex-dir=")
+			i++
+		case arg == "--context7":
+			context7Flag = true
 			i++
 		case arg == "--memory-url" && i+1 < len(args):
 			memoryURLFlag = args[i+1]
@@ -285,15 +282,13 @@ func runApplyCommand() {
 		os.Exit(1)
 	}
 
-	// For the opencode runtime: run the setup flow (interactive or env/flags),
-	// write .team-harness.json, and register only explicitly requested MCP data.
 	if runtimeFlag == "opencode" {
 		opencodePlacer, ok := placer.(*opencodePlacer)
 		if !ok {
 			fmt.Fprintln(os.Stderr, "apply: internal error: opencode runtime has unexpected placer type")
 			os.Exit(1)
 		}
-		runOpencodePostApply(&diff, opencodePlacer)
+		runOpencodePostApply(opencodePlacer)
 		return
 	}
 
@@ -301,141 +296,25 @@ func runApplyCommand() {
 		len(diff.ToCreate), len(diff.ToUpdate), len(diff.ToSkipHashMatch), len(diff.ToRemove))
 }
 
-// runOpencodePostApply handles the opencode-specific post-apply flow:
-//  1. Determine whether to run the interactive form or the env/flags path.
-//  2. Collect explicitly requested opencode setup values.
-//  3. Write .team-harness.json (allowlisted merge-preserving).
-//  4. Register only explicitly requested MCP values in opencode.json while
-//     preserving every existing entry.
-//  5. Print the apply summary.
-func runOpencodePostApply(diff *PlanDiff, placer *opencodePlacer) {
+type opencodeMCPValues struct {
+	MemoryURL       string
+	Context7Enabled bool
+}
+
+func selectedOpencodeMCP() opencodeMCPValues {
+	return opencodeMCPValues{MemoryURL: strings.TrimSpace(memoryURLFlag), Context7Enabled: context7Flag}
+}
+
+func runOpencodePostApply(placer *opencodePlacer) {
 	cfgPath := opencodeSettingsConfigPath(placer.ConfigRoot())
-
-	// Gate: interactive ONLY when a real TTY is present AND --non-interactive
-	// is NOT set. The nonInteractiveFlag closes the "tty present, no human"
-	// hang class (#378 by another door — SEC-DR-7).
-	interactive := !nonInteractiveFlag && hasInteractiveInput()
-
-	// Default token mode and secrets — env-ref is the safe starting point.
-	mode := tokenModeEnvRef
-	secrets := opencodeMCPSecrets{}
-
-	// Detect optional runtime dependencies and print guidance (no prompt, no exec).
-	// Runs on both branches — output is informational only and never blocks.
-	checkOpencodeDependencies()
-
-	var cfg opencodeSetupValues
-	if interactive {
-		// Detect only the opencode-owned config. Cross-runtime imports can carry
-		// credentials and are intentionally outside this installer flow.
-		existingRaw := detectExistingConfig(cfgPath)
-		importSource := "opencode"
-
-		var cand *importCandidate
-		if existingRaw != nil {
-			cand = buildImportCandidate(existingRaw)
-		}
-
-		cfg = collectOpencodeSetupInteractive(cand, importSource)
-	} else {
-		// Non-interactive setup reads only explicit flags and environment values.
-		cfg = resolveOpencodeSetupFromEnvFlags()
-	}
-
-	// Write the .team-harness.json through the hardened write path (SEC-OC-R2).
-	if err := writeOpencodeTeamHarnessConfig(cfgPath, cfg, placer); err != nil {
+	if err := writeOpencodeTeamHarnessConfig(cfgPath, placer); err != nil {
 		fmt.Fprintf(os.Stderr, "apply: write .team-harness.json: %v\n", err)
 		os.Exit(1)
 	}
-
-	// Register MCP servers in opencode.json (with the resolved mode + secrets).
-	registerOpencodeMCPFromValues(cfg.MCP, placer.SettingsDocPath(), mode, secrets)
-
-	// Print the explanatory summary.
+	registerOpencodeMCPFromValues(selectedOpencodeMCP(), placer.SettingsDocPath(), tokenModeEnvRef, opencodeMCPSecrets{})
 	printOpencodeApplySummary()
 }
 
-// resolveOpencodeSetupFromEnvFlags builds opencodeSetupValues from environment
-// variables and flags only, with sensible defaults. This is the non-interactive
-// path: no prompts, no blocking, no /dev/tty access.
-//
-// The compatibility helper below accepts an explicit migration candidate, but
-// normal setup passes an empty candidate and reads only flags and environment.
-func resolveOpencodeSetupFromEnvFlags() opencodeSetupValues {
-	return resolveOpencodeSetupFromEnvFlagsWithCCURL(opencodeMCPMigration{})
-}
-
-// resolveOpencodeSetupFromEnvFlagsWithCCURL builds opencodeSetupValues from
-// environment variables and flags, using an explicitly supplied migration
-// candidate only for compatibility callers.
-//
-// Fresh setup defaults to local. The config writer preserves any existing
-// workspace selection and destination. Language, english_learning, clickup,
-// and obsidian_tasks are not written.
-//
-// Security note: this function resolves setup values (URLs, presence bools)
-// only — it does NOT populate opencodeMCPSecrets. Token-mode selection remains
-// the responsibility of an explicit migration caller.
-func resolveOpencodeSetupFromEnvFlagsWithCCURL(migration opencodeMCPMigration) opencodeSetupValues {
-	cfg := opencodeSetupValues{}
-
-	cfg.LogsMode = "local"
-
-	// Optional knowledge-graph MCP: explicit flag > environment > compatibility
-	// candidate. Normal setup supplies an empty compatibility candidate.
-	memURL := resolveMemoryURLWithCCFallback(migration.MemoryURL)
-	cfg.MCP.MemoryURL = memURL
-	if memURL != "" {
-		cfg.MCP.MemoryRequiresAuth = strings.TrimSpace(os.Getenv("MEMORY_MCP_BEARER")) != ""
-	}
-
-	// Context7 is independent; an explicit environment key enables it. A
-	// compatibility candidate is accepted only by an explicit migration caller.
-	cfg.MCP.Context7Enabled = strings.TrimSpace(os.Getenv("CONTEXT7_API_KEY")) != "" ||
-		strings.TrimSpace(migration.Context7Key) != ""
-
-	return cfg
-}
-
-// resolveMemoryURLWithCCFallback resolves the Memory MCP URL following the
-// AC-9 precedence chain: --memory-url flag > MEMORY_MCP_URL env > ccURL fallback.
-// A CC-migrated URL that fails validateMCPURL is skipped with a one-line note
-// (no os.Exit) — only an explicitly supplied bad flag/env URL hard-exits (unchanged).
-func resolveMemoryURLWithCCFallback(ccURL string) string {
-	// Priority 1: --memory-url flag (hard-validates on bad value, unchanged).
-	if memoryURLFlag != "" {
-		return strings.TrimSpace(memoryURLFlag)
-	}
-	// Priority 2: MEMORY_MCP_URL env (hard-validates on bad value, unchanged).
-	if v := strings.TrimSpace(os.Getenv("MEMORY_MCP_URL")); v != "" {
-		return v
-	}
-	// Priority 3: CC-migrated URL — validate but skip on bad value (not hard-exit).
-	if ccURL != "" {
-		if err := validateMCPURL(ccURL); err != nil {
-			fmt.Fprintf(os.Stderr, "Note: CC-migrated Memory URL %q is invalid (%s) — skipping migration; set MEMORY_MCP_URL to configure.\n", ccURL, err)
-			return ""
-		}
-		return ccURL
-	}
-	return ""
-}
-
-// registerOpencodeMCPFromValues registers MCP servers in opencode.json using
-// the values from an opencodeSetupValues struct. This is the refactored sink
-// that accepts an explicit struct rather than reading from global env/flags.
-//
-// mode and secrets control whether explicitly supplied secrets are written as
-// {env:VAR} references (default: tokenModeEnvRef) or literal values.
-//
-// Contract (unchanged from the former registerOpencodeMCPIfConfigured):
-//   - An explicitly supplied knowledge-graph URL is validated and registered;
-//     an absent value is silently skipped.
-//   - context7 is registered only when explicitly enabled; an absent value is
-//     silently skipped.
-//   - A non-blocking warning is printed when the bearer is unset (env-ref path only;
-//     on the literal path the bearer is known).
-//   - Summary: names only, never URL values or secret values (SEC-OC-R5).
 func registerOpencodeMCPFromValues(mcp opencodeMCPValues, settingsDocPath string, mode tokenMode, secrets opencodeMCPSecrets) MCPRegisterOutcome {
 	const context7URL = "https://mcp.context7.com/mcp"
 
@@ -471,71 +350,6 @@ func registerOpencodeMCPFromValues(mcp opencodeMCPValues, settingsDocPath string
 	return outcome
 }
 
-// resolveOpencodeMemoryURL returns the Memory MCP URL from --memory-url flag or
-// MEMORY_MCP_URL env (trimmed). Returns an empty string when neither is set —
-// the caller decides whether absence is an error (skip-if-absent for optional
-// registration; error for explicit --memory-url with invalid value).
-func resolveOpencodeMemoryURL() string {
-	if memoryURLFlag != "" {
-		return strings.TrimSpace(memoryURLFlag)
-	}
-	return strings.TrimSpace(os.Getenv("MEMORY_MCP_URL"))
-}
-
-// collectOpencodeSetupInteractiveWithURL calls collectOpencodeSetupInteractivePreFilled
-// with the resolved Memory URL and a context7-present signal injected as initial values.
-// This implements the AC-9 CC-URL migration: when the operator has not supplied
-// --memory-url / MEMORY_MCP_URL, the CC-migrated URL is shown pre-populated so the
-// operator can accept or edit it.
-//
-// When resolvedURL is empty and initialContext7Enabled is false, this is identical
-// to collectOpencodeSetupInteractive with default values.
-//
-// fix(install): the initialContext7Enabled parameter threads the CC migration's
-// context7-present signal so the Import short-circuit and the default form value
-// both reflect the operator's existing CC context7 configuration.
-func collectOpencodeSetupInteractiveWithURL(cand *importCandidate, importSource, resolvedURL string, initialContext7Enabled bool) opencodeSetupValues {
-	return collectOpencodeSetupInteractivePreFilled(cand, importSource, resolvedURL, initialContext7Enabled)
-}
-
-// discloseCCTokensToTTY writes the found CC token values to the controlling
-// terminal (/dev/tty) so the operator can export them manually (AC-13).
-//
-// The values are NEVER written to stdout (so `install > log.txt` cannot capture
-// them). On Windows / when /dev/tty is unavailable, the values are NOT written
-// to any redirectable stream — instead the operator is instructed to retrieve
-// them from ~/.claude.json.
-func discloseCCTokensToTTY(migration opencodeMCPMigration) {
-	// Try to open the controlling terminal for write.
-	tty, err := openTTYForWrite()
-	if err != nil {
-		// No controlling terminal available — instruct the operator to retrieve
-		// values from ~/.claude.json instead of printing to any redirectable stream.
-		fmt.Fprintln(os.Stderr, "Note: Could not open controlling terminal. To use these MCP servers, retrieve the token values from ~/.claude.json and export them manually:")
-		if migration.MemoryBearer != "" {
-			fmt.Fprintln(os.Stderr, "  export MEMORY_MCP_BEARER=<see ~/.claude.json mcpServers.memory.headers.Authorization>")
-		}
-		if migration.Context7Key != "" {
-			fmt.Fprintln(os.Stderr, "  export CONTEXT7_API_KEY=<see ~/.claude.json mcpServers.context7.headers.CONTEXT7_API_KEY>")
-		}
-		return
-	}
-	defer tty.Close()
-
-	fmt.Fprintln(tty, "\nTo use these MCP servers, export the following in your shell before launching opencode:")
-	if migration.MemoryBearer != "" {
-		fmt.Fprintf(tty, "  export MEMORY_MCP_BEARER=%s\n", migration.MemoryBearer)
-	}
-	if migration.Context7Key != "" {
-		fmt.Fprintf(tty, "  export CONTEXT7_API_KEY=%s\n", migration.Context7Key)
-	}
-	fmt.Fprintln(tty, "You can also add these to your shell profile (~/.bashrc, ~/.zshrc, etc.).")
-}
-
-// printOpencodeApplySummary prints the post-apply summary for the opencode
-// runtime to stdout. The summary ends at the "Installed successfully." headline —
-// the detail block (components, settings, MCP status) is intentionally omitted
-// to keep the operator-facing output minimal (operator-locked change).
 func printOpencodeApplySummary() {
 	fmt.Println()
 	fmt.Println("Installed successfully.")

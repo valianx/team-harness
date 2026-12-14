@@ -1,5 +1,5 @@
 
-Refresh the `team-harness` plugin marketplace catalog, report whether a new `th` release is available, and keep the managed `~/.claude/CLAUDE.md` blocks aligned with the running plugin version. It is the repeatable update command; `/th:setup` is the one-time bootstrap and is never part of this flow.
+Refresh the `team-harness` plugin marketplace catalog, report whether a new `th` release is available, and keep the managed `~/.claude/CLAUDE.md` blocks aligned with the running plugin version. It is the repeatable update command; `/th:setup` is optional and is never part of this flow.
 
 Usage: `/th:update [--force-blocks]` or `/th:update <superpowers|tea|rea>`
 
@@ -115,7 +115,7 @@ This skill performs steps 1 and 2 via the `claude` CLI (both are runnable from B
 
 5. **Download the new version** (only when an update is available). Run `claude plugin update th@team-harness-marketplace`. This fetches the new version into the plugin cache. Surface any error verbatim and stop on failure. Do NOT skip this — the catalog refresh in step 2 does not download files, so without this step `/reload-plugins` has nothing new to activate.
 
-6. **Sync the managed `~/.claude/CLAUDE.md` blocks (always — idempotent).** This is the recurring counterpart to `/th:setup`'s one-time bootstrap: `/th:setup` runs once to configure workspace mode and native preferences; `/th:update` keeps the managed blocks aligned on every run. Do NOT tell the operator to re-run `/th:setup` for this — `/th:update` owns the recurring sync.
+6. **Sync the managed `~/.claude/CLAUDE.md` blocks (always — idempotent).** This sync also works when the operator has never configured preferences. Do NOT tell the operator to re-run `/th:setup` for this — `/th:update` owns the recurring sync.
    - **Source of truth.** The two active managed blocks live in canonical files under `skills/setup/managed-blocks/` in the plugin cache. Read each file directly from the **highest version directory** present under `~/.claude/plugins/cache/team-harness-marketplace/th/` (semver-sorted) — after step 5 that is the just-downloaded version, so the synced blocks match the version the operator is about to activate:
      - `managed-blocks/orchestrator-dispatch-rule.md` (markers: `<!-- orchestrator-dispatch-rule:start -->` … `<!-- orchestrator-dispatch-rule:end -->`)
      - `managed-blocks/voice-rule.md` (markers: `<!-- voice-rule:start -->` … `<!-- voice-rule:end -->`)
@@ -578,4 +578,4 @@ not trigger the TH-only stop rules below; continue independent authorized work.
 
 - This skill is for **plugin installations**. It refreshes the marketplace catalog, downloads the new version into the plugin cache (`claude plugin update`), reports the version delta, syncs the marker-delimited managed blocks in `~/.claude/CLAUDE.md` to the version being activated, and removes retired blocks (`dev-mode`, `nested-dispatch-takeover`, `dev-mode-entry`). It never edits repository files or writes operator configuration keys; it never touches `~/.claude/CLAUDE.md` content outside the managed-block markers, and never reloads the session — the operator activates the update with `/reload-plugins`.
  **New session context and observation assets reach installed machines without re-running `/th:setup`.** The plugin runtime loads updated assets after `/th:update` and `/reload-plugins`. This flow does not install a Codex or Go-installer policy-hook layer; retained runtime-specific context or observation integrations follow their host's activation rules.
-- Division of labour with `/th:setup`: setup is the one-time bootstrap (workspace mode, native preferences, and the first write of the managed blocks); update is the repeatable command that keeps the catalog and the managed blocks in sync on every run. Re-running setup is never required as part of the update flow.
+- Division of labour with `/th:setup`: setup changes preferences on request. Update is the repeatable command that keeps the catalog and the managed blocks in sync on every run. Re-running setup is never required as part of the update flow.

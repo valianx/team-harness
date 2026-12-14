@@ -148,19 +148,13 @@ try {
     # Start-Process's ShellExecuteEx path, which triggers UAC mediation when the
     # working directory is protected or the executable carries Mark-of-the-Web.
     # With UseShellExecute=$false and no stream redirection, the child inherits
-    # the parent PowerShell console — same window, all output visible, and the
-    # TUI interactive prompts receive real stdin input.
+    # the parent PowerShell console — same window, all output visible.
     # Cross-compatible with PowerShell 5.1 and 7.x.
     Write-Host "Launching installer..."
 
     # Build argv as individual values. ArgumentList preserves these values on
     # PowerShell 7; the serializer below preserves them on PowerShell 5.1.
     $childArgs = @("apply", "--runtime", "opencode", "--scope", "global")
-    # Append --memory-url when MEMORY_MCP_URL is set (pass via argv, not env,
-    # to avoid the value appearing in shell history).
-    if ($env:MEMORY_MCP_URL -and $env:MEMORY_MCP_URL -ne '') {
-        $childArgs += @("--memory-url", [string]$env:MEMORY_MCP_URL)
-    }
     # Forward any extra positional args the operator passed to this script.
     if ($args.Count -gt 0) {
         $childArgs += @($args | ForEach-Object { [string]$_ })

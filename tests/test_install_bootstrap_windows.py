@@ -435,7 +435,7 @@ function Unblock-File {
                 (
                     "install-opencode.ps1",
                     ["apply", "--opencode-dir", path_with_spaces, "", quote_value, trailing_value],
-                    ["apply", "--runtime", "opencode", "--scope", "global", "--memory-url", memory_url,
+                    ["apply", "--runtime", "opencode", "--scope", "global",
                      "apply", "--opencode-dir", path_with_spaces, "", quote_value, trailing_value],
                     memory_url,
                 ),

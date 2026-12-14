@@ -12,7 +12,7 @@ bootstrap scripts.
       documented invocation `./bin/update-opencode.sh` fails with
       "Permission denied" even though the file content is a valid shell
       script.
-  (2) All four `/dev/tty` guard sites across the three scripts test only
+  (2) The `/dev/tty` guard sites in the interactive scripts test only
       EXISTENCE (`[ -e /dev/tty ]`) before redirecting `< /dev/tty`. In a
       shell without a controlling terminal (agentic Bash, CI, cron), the
       `/dev/tty` node can exist but not be OPENABLE — the guard passes, the
@@ -63,7 +63,7 @@ TARGET_SCRIPTS = [
 # check the approved idiom shows up at every site, not just once.
 EXPECTED_GUARD_SITES = {
     "install.sh": 1,
-    "install-opencode.sh": 2,
+    "install-opencode.sh": 0,
     "update-opencode.sh": 1,
 }
 
@@ -155,7 +155,7 @@ for p in TARGET_SCRIPTS:
     check(
         f"suite158(approved-idiom): {p.relative_to(REPO_ROOT)} uses the "
         f"approved openability idiom at all {expected} guard site(s)",
-        len(hits) >= expected,
+        len(hits) >= expected if expected else "/dev/tty" not in src,
         f"found {len(hits)} approved-idiom occurrence(s), expected >= {expected} "
         "— guard(s) must use '(exec < /dev/tty)' or '{ true < /dev/tty; }'",
     )

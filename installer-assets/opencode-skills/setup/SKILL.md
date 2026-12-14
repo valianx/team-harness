@@ -7,6 +7,10 @@ description: Configure or reconcile the native Team Harness opencode installatio
 
 # Set up Team Harness in opencode
 
+Read [the shared setup guide](optional.md) first. With no requested change,
+give one example of a preference the operator can set later and stop.
+Run only the matching section below. Diagnostics require an explicit status request.
+
 ## Read-only status and setup choices
 
 Handle `status` and `status --all` before installer reconciliation or writes; report and return.
@@ -18,27 +22,20 @@ Only explicit `--all` inventories other supported hosts; it never installs or co
 Use `scripts/setup_requirements.json` for capability prerequisites. Basic published installation needs neither Python nor Go.
 Without an interpreter, inspect native evidence and report helper inspection unavailable with recovery; installation is not failed.
 Keep CLI, package, configuration and activation separate; settings/ledger presence leaves activation unknown.
-Never print raw settings or command output. Offer minimal setup or reuse first, preserving workspace/language defaults.
-Skip unselected optional integrations and their surveys; prepare only capabilities the operator chose.
-Preserve unavailable Space bindings; alternatives apply only to explicitly selected new work.
 
-Choose models and reasoning effort in OpenCode. Existing worker preferences are inactive.
+## Targeted changes
 
-For ordinary setup, inspect only the active opencode config root and `.team-harness.json`.
-Reconcile the installed Team
-Harness ledger, guides, skills, commands, and operator preferences through the
-native installer when it is available. Preserve unknown configuration keys,
-never print secret values, and ask before adding MCP credentials or performing
-machine-wide writes.
+Use the active OpenCode config root in this skill's metadata. For a requested
+preference, merge only the chosen keys into `.team-harness.json` atomically,
+preserving unrelated settings. Stop on malformed JSON. Use `language` for a
+lowercase two-letter code, `english_learning` for corrections, `clickup.workspace_id`
+for a workspace ID and `obsidian_tasks.enabled` for task integration.
 
-Report the config root, installed version, changed components, preserved
-settings, and whether a new opencode session is required for discovery.
-
-Non-interactive installation uses
-matching canonical/legacy local selectors only when neither exists; configure a
-workspace destination explicitly through the selected runtime. Preserve
-existing MCP entries and configure Context7 only when selected. Team Harness
-does not provision Memory or Context Harness credentials.
+For explicit MCP setup, reuse the verified installer and the existing scope and
+config root. Run `install apply --runtime opencode` with `--context7` or
+`--memory-url URL` only for the selected server. Use a credential-free URL.
+OpenCode resolves `CONTEXT7_API_KEY` and `MEMORY_MCP_BEARER` at runtime.
+Preserve existing entries. Never rerun installation for ordinary preferences.
 
 ## Workspace preferences
 
@@ -85,7 +82,7 @@ only to a separately requested TH operation.
 
 For an explicit `rea` target, follow [REA application research](../spec/references/upstream-tools.md#rea-application-research)
 for the active client and return from this provider-only route. REA is separate
-from quality selection and is never prepared by full TH setup or update.
+from quality selection and is never prepared by unrelated setup or update.
 
 Before routing a bare `find-bugs` target, resolve the owner from the live task:
 TH project/module diagnosis or Sentry's upstream captured-change method. If it
@@ -94,8 +91,7 @@ An explicit `sentry find-bugs` or `getsentry/skills` selects the provider route;
 TH's OpenCode entry is `th-find-bugs`.
 
 Read [the shared upstream-tool integration reference](../spec/references/upstream-tools.md)
-when the operator names Superpowers, TEA, or a quality capability. Full setup may
-report whether a provider is installed without installing it implicitly. For an explicit
+when the operator names Superpowers, TEA, or a quality capability. For an explicit
 request, use the official Superpowers plugin lifecycle, BMAD TEA module
 lifecycle, or the selected quality provider's owner route. Preserve
 provider-owned files and configuration; report installed, discoverable and usable states
@@ -121,7 +117,7 @@ the [shared upstream-tool reference](../spec/references/upstream-tools.md), then
 
 ## GitHub identity routes
 
-For a full setup or an explicit `github-accounts` target, use the packaged
+For an explicit `github-accounts` target, use the packaged
 `scripts/manage_github_identities.py` helper. It implements the same portable
 schema as Claude Code and Codex under the opencode-native settings document:
 

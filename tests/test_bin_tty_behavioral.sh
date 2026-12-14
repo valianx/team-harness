@@ -190,16 +190,6 @@ assert_site_no_tty "install.sh" "$BIN_DIR/install.sh" 1
 assert_site_pty "install.sh" "$BIN_DIR/install.sh" 1
 
 echo
-echo "--- install-opencode.sh, memory-url branch (AC-3) ---"
-assert_site_no_tty "install-opencode.sh (memory-url branch)" "$BIN_DIR/install-opencode.sh" 1
-assert_site_pty "install-opencode.sh (memory-url branch)" "$BIN_DIR/install-opencode.sh" 1
-
-echo
-echo "--- install-opencode.sh, no-url branch (AC-3) ---"
-assert_site_no_tty "install-opencode.sh (no-url branch)" "$BIN_DIR/install-opencode.sh" 2
-assert_site_pty "install-opencode.sh (no-url branch)" "$BIN_DIR/install-opencode.sh" 2
-
-echo
 echo "--- update-opencode.sh (AC-2) ---"
 assert_site_no_tty "update-opencode.sh" "$BIN_DIR/update-opencode.sh" 1
 assert_site_pty "update-opencode.sh" "$BIN_DIR/update-opencode.sh" 1

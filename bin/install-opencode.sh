@@ -5,7 +5,7 @@
 # NOT deprecated — this is the live opencode install path.
 #
 # The downloaded binary is verified against the published SHA256SUMS before
-# it runs. See README.md for the env-var contract.
+# it runs. See docs/install.md for optional integrations.
 set -eu
 
 REPO="valianx/team-harness"
@@ -105,54 +105,6 @@ fi
 echo "Checksum verified."
 
 # ---------------------------------------------------------------------------
-# Run the verified binary.
-#
-# Interactive setup: when a terminal (/dev/tty) is present, the binary
-# presents the native .team-harness.json setup surface. Context7 remains an
-# independent optional choice. Existing MCP entries are preserved; a
-# knowledge-graph URL is registered only when supplied explicitly through
-# MEMORY_MCP_URL, --memory-url, or existing user-owned configuration.
-#
-# Non-interactive (headless/CI): when /dev/tty is absent, the binary
-# installs all assets and resolves configuration from env vars + defaults only
-# — no prompt, no hang. Use --non-interactive (alias: --yes) to force this
-# path even when a terminal is present (e.g. automated deployments).
-#
-# MEMORY_MCP_URL and CONTEXT7_API_KEY are OPTIONAL. When MEMORY_MCP_URL is
-# set, the bootstrap forwards it through --memory-url to the installer.
-# To configure an optional MCP later, re-run with the env vars set:
-#   curl -fsSL https://valianx.github.io/team-harness/install-opencode.sh | \
-#     MEMORY_MCP_URL=https://your-mcp.example.com/mcp \
-#     CONTEXT7_API_KEY=your-key bash
-#
-# Redirect stdin from /dev/tty when present — same rationale as install.sh:
-# when invoked via 'curl | bash', bash holds the pipe as stdin; the binary
-# must read from the operator's terminal, not the remaining pipe bytes. The
-# binary also wires /dev/tty explicitly into any native form so terminal input
-# remains reliable under curl | bash.
-# Forward "$@" so the operator can pass --scope, --opencode-dir, or
-# --non-interactive / --yes to the binary.
-# ---------------------------------------------------------------------------
+# Make the verified download executable and forward only explicit options.
 chmod +x "$TMP/install"
-
-echo "Launching installer..."
-if [ -n "${MEMORY_MCP_URL:-}" ]; then
-    # Forward the explicitly selected Memory MCP URL.
-    if (exec < /dev/tty) 2>/dev/null; then
-        "$TMP/install" apply --runtime opencode --scope global --memory-url "$MEMORY_MCP_URL" "$@" </dev/tty
-    else
-        "$TMP/install" apply --runtime opencode --scope global --memory-url "$MEMORY_MCP_URL" "$@"
-    fi
-else
-    # No URL — install assets only; MCP registration is skipped inside the binary.
-    if (exec < /dev/tty) 2>/dev/null; then
-        "$TMP/install" apply --runtime opencode --scope global "$@" </dev/tty
-    else
-        "$TMP/install" apply --runtime opencode --scope global "$@"
-    fi
-fi
-INSTALL_EXIT=$?
-
-# The binary (dispatch.go::registerOpencodeMCPFromValues) emits any
-# MCP-related notes authoritatively. The script does not duplicate them.
-exit $INSTALL_EXIT
+"$TMP/install" apply --runtime opencode --scope global "$@"

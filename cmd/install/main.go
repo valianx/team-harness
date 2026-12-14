@@ -20,7 +20,7 @@ import (
 // Note: the value is the BARE semver (no leading "v"). The "v" is added by
 // the printf in main(). The release workflow strips the leading "v" from
 // the git tag (e.g. v2.0.1 → 2.0.1) before injecting — see release.yml.
-var version = "4.2.3"
+var version = "4.3.0"
 
 // claudeDir is ~/.claude
 var claudeDir string
@@ -45,12 +45,9 @@ func printClaudeCodeRetiredNotice() {
 	fmt.Println("Claude Code now installs exclusively through the marketplace plugin:")
 	fmt.Println("  /plugin marketplace add valianx/team-harness")
 	fmt.Println("  /plugin install th")
-	fmt.Println("  /th:setup")
 	fmt.Println()
-	fmt.Println("This binary remains the agent installer for opencode and Codex:")
-	fmt.Println("  install apply --runtime opencode")
-	fmt.Println("  install apply --runtime codex --scope project")
-	fmt.Println("Codex plugin installation is separate: use its marketplace commands first.")
+	fmt.Println("OpenCode: install apply --runtime opencode")
+	fmt.Println("Codex: use the native plugin marketplace.")
 }
 
 // parseFlags accepts the legacy --force flag for bootstrap compatibility.

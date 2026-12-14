@@ -59,7 +59,7 @@ func TestTeamHarnessConfigWritersRejectNonobjectsWithoutChanges(t *testing.T) {
 		write func(string, *opencodePlacer) error
 	}{
 		{"setup", func(path string, p *opencodePlacer) error {
-			return writeOpencodeTeamHarnessConfig(path, opencodeSetupValues{}, p)
+			return writeOpencodeTeamHarnessConfig(path, p)
 		}},
 		{"update", refreshManagedConfigKeys},
 	} {
@@ -113,8 +113,7 @@ func TestWriteOpencodeTeamHarnessConfig_PreservesUnknownKeys(t *testing.T) {
 		t.Fatalf("seed write: %v", err)
 	}
 
-	cfg := opencodeSetupValues{LogsMode: "local"}
-	if err := writeOpencodeTeamHarnessConfig(cfgPath, cfg, placer); err != nil {
+	if err := writeOpencodeTeamHarnessConfig(cfgPath, placer); err != nil {
 		t.Fatalf("writeOpencodeTeamHarnessConfig: %v", err)
 	}
 
@@ -164,8 +163,7 @@ func TestWriteOpencodeTeamHarnessConfig_ForgeryDefense(t *testing.T) {
 		t.Fatalf("seed write: %v", err)
 	}
 
-	cfg := opencodeSetupValues{LogsMode: "local"}
-	if err := writeOpencodeTeamHarnessConfig(cfgPath, cfg, placer); err != nil {
+	if err := writeOpencodeTeamHarnessConfig(cfgPath, placer); err != nil {
 		t.Fatalf("writeOpencodeTeamHarnessConfig: %v", err)
 	}
 
@@ -211,8 +209,7 @@ func TestWriteOpencodeTeamHarnessConfig_InstallerManagedKeysAlwaysSet(t *testing
 	cfgPath := opencodeSettingsConfigPath(dir)
 
 	// No existing file — fresh install.
-	cfg := opencodeSetupValues{LogsMode: "local"}
-	if err := writeOpencodeTeamHarnessConfig(cfgPath, cfg, placer); err != nil {
+	if err := writeOpencodeTeamHarnessConfig(cfgPath, placer); err != nil {
 		t.Fatalf("writeOpencodeTeamHarnessConfig: %v", err)
 	}
 
@@ -267,7 +264,7 @@ func TestWriteOpencodeTeamHarnessConfig_PreservesWorkspacePreferenceGroup(t *tes
 			}
 			placer := newOpencodePlacerAt(root)
 			for attempt := 0; attempt < 2; attempt++ {
-				if err := writeOpencodeTeamHarnessConfig(path, opencodeSetupValues{LogsMode: "local"}, placer); err != nil {
+				if err := writeOpencodeTeamHarnessConfig(path, placer); err != nil {
 					t.Fatal(err)
 				}
 				after, err := os.ReadFile(path)
@@ -303,10 +300,10 @@ func TestWriteOpencodeTeamHarnessConfig_PreservesWorkspacePreferenceGroup(t *tes
 	}
 }
 
-func TestBuildImportCandidate_WorkspacePreferenceFixture(t *testing.T) {
+func TestSelectWorkspacePreference_WorkspacePreferenceFixture(t *testing.T) {
 	for _, tc := range workspacePreferenceCases(t) {
 		t.Run(tc.Name, func(t *testing.T) {
-			got := buildImportCandidate(tc.Config).workspace
+			got := selectWorkspacePreference(tc.Config)
 			want := workspacePreference{
 				status: tc.Expected.Status, mode: tc.Expected.Mode,
 				selectedFrom: tc.Expected.SelectedFrom, conflict: tc.Expected.Conflict,
@@ -376,7 +373,7 @@ func TestOpencodeConfigWriters_DiagnoseInvalidOrConflictingPreferenceOnce(t *tes
 		write func(string, *opencodePlacer) error
 	}{
 		{"apply", func(path string, p *opencodePlacer) error {
-			return writeOpencodeTeamHarnessConfig(path, opencodeSetupValues{LogsMode: "local"}, p)
+			return writeOpencodeTeamHarnessConfig(path, p)
 		}},
 		{"update", refreshManagedConfigKeys},
 	} {
@@ -428,7 +425,7 @@ func TestOpencodeConfigWriters_DiagnoseWorkspaceDestinationsWithoutRepair(t *tes
 		write func(string, *opencodePlacer) error
 	}{
 		{"apply", func(path string, p *opencodePlacer) error {
-			return writeOpencodeTeamHarnessConfig(path, opencodeSetupValues{LogsMode: "local"}, p)
+			return writeOpencodeTeamHarnessConfig(path, p)
 		}},
 		{"update", refreshManagedConfigKeys},
 	} {
@@ -637,7 +634,7 @@ func TestOpencodeConfigWriters_PreserveObsidianPathContract(t *testing.T) {
 		write func(string, *opencodePlacer) error
 	}{
 		{"apply", func(path string, p *opencodePlacer) error {
-			return writeOpencodeTeamHarnessConfig(path, opencodeSetupValues{LogsMode: "local"}, p)
+			return writeOpencodeTeamHarnessConfig(path, p)
 		}},
 		{"update", refreshManagedConfigKeys},
 	} {
@@ -755,8 +752,7 @@ func TestWriteOpencodeTeamHarnessConfig_HardenedPath(t *testing.T) {
 	// Attempt to write outside the config root (traversal path).
 	outsidePath := filepath.Join(t.TempDir(), ".team-harness.json")
 
-	cfg := opencodeSetupValues{LogsMode: "local"}
-	err := writeOpencodeTeamHarnessConfig(outsidePath, cfg, placer)
+	err := writeOpencodeTeamHarnessConfig(outsidePath, placer)
 	if err == nil {
 		t.Error("expected error when writing outside the config root (SEC-OC-R2), got nil")
 	}
@@ -814,10 +810,10 @@ func TestOpencodeSettingsConfigPath(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// Tests: buildImportCandidate — workspace preference only
+// Tests: selectWorkspacePreference — workspace preference only
 // ---------------------------------------------------------------------------
 
-func TestBuildImportCandidate_ReadsLogsMode(t *testing.T) {
+func TestSelectWorkspacePreference_ReadsLogsMode(t *testing.T) {
 	seed := map[string]interface{}{
 		"logs-mode": "obsidian",
 		// Removed fields present in the file — must NOT be read into the candidate.
@@ -833,16 +829,13 @@ func TestBuildImportCandidate_ReadsLogsMode(t *testing.T) {
 		t.Fatalf("unmarshal seed: %v", err)
 	}
 
-	cand := buildImportCandidate(raw)
-	if cand == nil {
-		t.Fatal("buildImportCandidate returned nil")
-	}
-	if cand.workspace.mode != "obsidian" {
-		t.Errorf("workspace mode = %q, want obsidian", cand.workspace.mode)
+	cand := selectWorkspacePreference(raw)
+	if cand.mode != "obsidian" {
+		t.Errorf("workspace mode = %q, want obsidian", cand.mode)
 	}
 }
 
-func TestBuildImportCandidate_AbsentSelectorsDefaultsLocal(t *testing.T) {
+func TestSelectWorkspacePreference_AbsentSelectorsDefaultsLocal(t *testing.T) {
 	seed := map[string]interface{}{
 		"language": "es", // non-allowlisted key — ignored
 	}
@@ -853,9 +846,9 @@ func TestBuildImportCandidate_AbsentSelectorsDefaultsLocal(t *testing.T) {
 		t.Fatalf("unmarshal seed: %v", err)
 	}
 
-	cand := buildImportCandidate(raw)
-	if cand.workspace.mode != "local" || cand.workspace.selectedFrom != "default" {
-		t.Errorf("workspace = %+v, want default local", cand.workspace)
+	cand := selectWorkspacePreference(raw)
+	if cand.mode != "local" || cand.selectedFrom != "default" {
+		t.Errorf("workspace = %+v, want default local", cand)
 	}
 }
 
@@ -962,9 +955,9 @@ func TestCCConfigFallback_DetectFromArbitraryPath(t *testing.T) {
 	if m == nil {
 		t.Fatal("detectExistingConfig returned nil for an existing CC config")
 	}
-	cand := buildImportCandidate(m)
-	if cand.workspace.mode != "obsidian" {
-		t.Errorf("workspace mode = %q, want obsidian", cand.workspace.mode)
+	cand := selectWorkspacePreference(m)
+	if cand.mode != "obsidian" {
+		t.Errorf("workspace mode = %q, want obsidian", cand.mode)
 	}
 }
 
@@ -992,7 +985,6 @@ func TestCCConfigFallback_AbsentReturnNil(t *testing.T) {
 //   - .ToLowerInvariant() hash normalization, per SEC-001.
 //   - -UseBasicParsing and -TimeoutSec on BOTH download calls, per SEC-003.
 //   - Direct-run shape: & $exe / $psi.FileName with the binary file, per AC-8.
-//   - --memory-url argv shape, per AC-9.
 //   - $args forwarding, per AC-9.
 func TestInstallOpencodePS1_StaticVerify(t *testing.T) {
 	psPath := filepath.Join("..", "..", "bin", "install-opencode.ps1")
@@ -1017,15 +1009,13 @@ func TestInstallOpencodePS1_StaticVerify(t *testing.T) {
 		// Direct-run shape via ProcessStartInfo (AC-8).
 		{"direct-run: psi.FileName", `$psi.FileName`},
 		{"direct-run: UseShellExecute=$false", `UseShellExecute = $false`},
-		// --memory-url argv shape (AC-9).
-		{"memory-url-argv: --memory-url", `--memory-url`},
 		// $args forwarding (AC-9).
 		{"extra-args: $args", `$args`},
 		// No Select-String / -match for the asset name (SEC-002 negative check).
 	}
 
 	for _, chk := range checks {
-		if !containsString(src, chk.pattern) {
+		if !strings.Contains(src, chk.pattern) {
 			t.Errorf("install-opencode.ps1 missing required pattern (%s): %q", chk.name, chk.pattern)
 		}
 	}
@@ -1034,7 +1024,7 @@ func TestInstallOpencodePS1_StaticVerify(t *testing.T) {
 	// against the asset name as a standalone substring matcher.
 	// "Select-String" may appear in comments explaining what NOT to do, so we check
 	// for the functional form: Select-String used with the $Asset variable.
-	if containsString(src, "Select-String $Asset") || containsString(src, "Select-String $asset") {
+	if strings.Contains(src, "Select-String $Asset") || strings.Contains(src, "Select-String $asset") {
 		t.Error("install-opencode.ps1 uses Select-String for asset lookup (SEC-002 violated: use exact-field -eq)")
 	}
 }

@@ -66,7 +66,8 @@ case "$url" in
         ;;
     https://github.com/valianx/team-harness/releases/latest/download/install-linux-amd64)
         [ "$TH_TEST_BOOTSTRAP_FAIL_BINARY" = false ] || exit 22
-        cp "$TH_TEST_BOOTSTRAP_PAYLOAD" "$output"
+        # Like curl, create a fresh data file without inheriting executable bits.
+        cat "$TH_TEST_BOOTSTRAP_PAYLOAD" > "$output"
         ;;
     *) exit 91;;
 esac

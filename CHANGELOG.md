@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-13
+
+### Changed
+
+- Start using skills after native installation on Claude Code, Codex, Pi and OpenCode. Setup now handles individual preferences on demand.
+- OpenCode installs without a questionnaire or optional tool probes. To register integrations, explicitly pass `--context7` or `--memory-url URL` to apply. Environment variables alone no longer select servers.
+
 ## [4.2.3] - 2026-12-13
 
 ### Fixed
