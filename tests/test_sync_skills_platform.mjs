@@ -21,6 +21,7 @@ const setupResources = [
 try {
   for (const directory of [dirname(source), dirname(helper)]) {
     await mkdir(directory, { recursive: true });
+    await writeFile(join(directory, "..", "optional.md"), "# Setup on demand\n");
     for (const asset of [{ name: "manage_github_identities.py", content, mode: 0o755 }, ...setupResources]) {
       const file = join(directory, asset.name);
       await writeFile(file, asset.content);
@@ -243,7 +244,7 @@ try {
   const resourceAlias = "cross-repo/references/fixture.bin";
   const initialIndex = await readFile(sharedResources, "utf8");
   const aliases = JSON.parse(initialIndex);
-  for (const key of ["setup/scripts/manage_github_identities.py",
+  for (const key of ["setup/optional.md", "setup/scripts/manage_github_identities.py",
     ...setupResources.map(asset => `setup/scripts/${asset.name}`)]) {
     assert.equal(aliases[key], `skills/${key}`);
     await assert.rejects(lstat(join(fixtureRoot, "installer-assets/opencode-skills", key)), { code: "ENOENT" });

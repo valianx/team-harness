@@ -5,8 +5,9 @@ description: "Configure or reconfigure the complete Team Harness Codex installat
 
 # Team Harness setup for Codex
 
-Converge the installed Codex runtime. The marketplace distributes plugin code;
-this skill configures that code for use within the selected Codex scope.
+Read [the shared setup guide](optional.md) first. With no requested change,
+give one example of a preference the operator can set later and stop.
+Run only the matching section below. Diagnostics require an explicit status request.
 
 Team Harness settings are native and runtime-isolated at
 `${CODEX_HOME:-$HOME/.codex}/.team-harness.json`. Never read Claude Code or
@@ -27,9 +28,6 @@ Use `scripts/setup_requirements.json` for capability prerequisites.
 Keep CLI, package, configuration and activation separate; manifests or convergence receipts leave activation unknown.
 If the helper interpreter is unavailable, inspect native evidence and report a partial diagnostic with recovery,
 not failed plugin installation. Do not download the Go installer or expose raw settings/command output.
-Offer minimal native setup or reuse of healthy choices first, preserving workspace/language defaults.
-Skip unselected optional integrations and their surveys; prepare only capabilities the operator chose.
-Preserve unavailable Space bindings and native model/permissions; alternatives apply only to explicitly selected new work.
 
 ## Upstream provider route
 
@@ -51,7 +49,7 @@ only to a separately requested TH operation.
 
 For an explicit `rea` target, follow [REA application research](../spec/references/upstream-tools.md#rea-application-research)
 for the active client and return from this provider-only route. REA is separate
-from quality selection and is never prepared by full TH setup or update.
+from quality selection and is never prepared by unrelated setup or update.
 
 Before routing a bare `find-bugs` target, resolve the owner from the live task:
 TH project/module diagnosis or Sentry's upstream captured-change method. If it
@@ -60,8 +58,7 @@ An explicit `sentry find-bugs` or `getsentry/skills` selects the provider route;
 TH's OpenCode entry is `th-find-bugs`.
 
 Read [the shared upstream-tool integration reference](../spec/references/upstream-tools.md)
-when the operator names Superpowers, TEA, or a quality capability. Full setup may
-report provider availability without installing anything implicitly. For an explicit provider
+when the operator names Superpowers, TEA, or a quality capability. For an explicit provider
 request, use the official Superpowers plugin lifecycle, the BMAD TEA module
 and upstream entries, or the selected quality provider's owner route. Preserve
 provider files and configuration, and distinguish installed, discoverable and usable capability
@@ -99,212 +96,132 @@ write:
 - `scripts/manage_github_identities.py` validates and atomically manages the
   runtime-neutral GitHub workspace/account routes without reading token bytes.
 
-## Routing
+## Targeted settings
 
-With no targeted intent, run the complete flow. For a targeted request, change
-only that concern. A requested workspace change must pass destination verification
-before any settings write; failure preserves existing configuration bytes.
-Provider targets `superpowers`, `tea`, and explicit quality capabilities use the route above and do
-not enter this settings flow. TH settings targets are `workspace`, `language`, `english-learning`, `context7`,
-`github-accounts`, `clickup`, and `obsidian-tasks`.
+For workspace, language, English learning, ClickUp, Obsidian Tasks or an explicit
+import, use this installation's `scripts/manage_config.py` with Python 3.11+
+(`python3`, `python` or Windows `py -3`). Use the verified literal argument prefix.
+Read only the selected profile with `show`, without exposing raw output. Stop on
+malformed JSON. Use the installed plugin manifest's version for `--version`
+when available. Otherwise omit the option to preserve existing metadata.
+Never refresh the marketplace or run an update to change a preference.
 
-`lane-autoselect` is legacy migration metadata. Remove it only during a
-legitimate configuration write or explicit migration.
+### Explicit import only
 
-## Procedure
+For an explicit import from Claude Code or OpenCode, inspect just that source
+with `scripts/manage_config.py inspect-import --from SOURCE` before writing.
+Use only the selected source (`claude` or `opencode`) with
+`scripts/manage_config.py import --from SOURCE`. Add `--version` only with a version
+verified against the installed manifest. Ignore inherited version variables.
+The helper deep-fills missing keys, copies opaque values without printing
+them, preserves existing native values, and records provenance. Workspace
+selectors and their mode-specific destination form one preference group:
+any native selection/destination wins across alias names. Imported remote
+data is unverified until the native procedure below succeeds. Never merge
+sources silently or add another import authorization ceremony.
 
-1. Inspect native state:
+### Preference changes
 
-   ```bash
-   <verified-python-argv> scripts/manage_config.py show
-   ```
+Use one `scripts/manage_config.py set --set KEY=JSON` call with the requested
+assignments only. Validate any requested workspace destination before writing.
 
-   Malformed native JSON is blocking; never fall through to another runtime.
-   Before any import or versioned write, resolve the selected plugin manifest
-   from the bounded Team Harness source. For targeted setup, inspect the
-   already installed root; do not require a marketplace refresh. For a full
-   setup, use a marketplace refresh only when the selected root is not already
-   resolvable locally; targeted version resolution uses local metadata. Inspect
-   the installed selection first:
+- Resolve workspace selection through [workspace](../workspace/SKILL.md).
+  Reuse the current effort's binding before defaults; a default change never
+  migrates it. A present `workspace-mode` wins even when invalid. Only its
+  absence permits valid legacy `logs-mode: local | obsidian`; absence of both
+  defaults to local. Report conflicts once without repair. Blank input keeps
+  the existing representation; pass a selector to `set` only for an explicit
+  workspace choice. Explicit local/Obsidian selection writes both selectors
+  equal; remote selection removes the stale alias.
+- For `obsidian`, require an existing
+  absolute vault path plus a safe relative subfolder. Reject filesystem
+  roots, the user home, traversal, globs, and symlink escapes. Preserve the
+  configured destination as a Team Harness preference; writing there remains
+  subject to the host's native permission boundary. Verify actual access before
+  reporting the destination ready. Report an observed native refusal and its
+  exact target.
+- For `gpt-space`, require TH 3.48.0 and actual native Pages tools, then follow
+  [native Space setup](../workspace/references/native-space.md) and the current
+  provider skill. Main verifies the Space's real root Page, complete child
+  discovery and exact container ID/title `workspace`/parent/Space association.
+  Use the metadata guards before any create; incomplete or ambiguous discovery
+  cannot prove absence. Reuse a verified stored ID and retain observed IDs
+  after uncertain writes. Never use a Space ID as a Page parent.
+  Read back the actual destination before persisting both opaque settings,
+  `workspace-space-id` and `workspace-container-page-id`, with canonical mode
+  `gpt-space`. The helper validates their data, not native access. It removes
+  `logs-mode` and rejects an incomplete/invalid destination without a write.
+  Feed actual remote outcomes, command result and selected settings readback
+  to `classifySpaceSetup`. Failed/unknown config persistence is partial
+  readiness: retain the observed IDs and repair persistence without creating
+  another Page. Report configured, accessible, readable and writable outcomes
+  separately; a local filesystem probe provides no remote readiness evidence.
+  A host without native Pages capability preserves existing remote identity
+  and reports unavailable, with no local fallback. Do not provision endpoints,
+  tokens or connectors, claim older-reader support, or claim Claude/OpenCode
+  remote execution. File tools use separate declared operational storage;
+  plans, investigation and handoffs stay in the same effort Page.
+- Preserve the native `sandbox_mode`, `approval_policy`,
+  `approvals_reviewer`, `network_access`, and `writable_roots` values. Native
+  permission settings and server-side GitHub branch protection remain
+  authoritative; TH no longer supplies an additional force-push interceptor.
+- Language is a two-letter lowercase code or absent for automatic detection.
+- English learning and Obsidian Tasks are booleans.
+- Legacy `lane-autoselect` values (`announce-and-proceed-on-trivial` or
+  `always-stop`) are migration-only and non-authoritative; never set or use
+  them to route.
+- ClickUp stores only a workspace ID, never a token.
 
-   ```bash
-   codex plugin list --json
-   ```
+### GitHub identity routes
 
-   Only for full setup when that local selection cannot be resolved, refresh
-   the marketplace and inspect the selection again:
+For the explicit `github-accounts` target, configure the
+runtime-neutral `github.account_routes` array with
+`scripts/manage_github_identities.py`. First run:
 
-   ```bash
-   codex plugin marketplace upgrade team-harness --json
-   codex plugin list --json
-   ```
+```bash
+<verified-python-argv> scripts/manage_github_identities.py --runtime codex show
+```
 
-   Resolve the selected plugin root beneath the bounded Team Harness source and
-   validate its regular `.codex-plugin/plugin.json`. Clear any inherited
-   `SELECTED_VERSION` before resolution, then set it only to
-   that manifest's `version` field; a marketplace listing or remembered release
-   example is not authoritative. If no validated manifest is available, report
-   it and do not fabricate a version. When the native file is absent and Claude
-   Code or opencode import sources are available, offer a one-time import. This
-   is the sole exception to runtime isolation. Inspect sources without
-   displaying values:
+Each entry contains an absolute `workspace` prefix, `host` (default
+`github.com`), `account`, and optional isolated `config_dir`. Ask for values;
+never ship or infer developer-specific accounts or paths. Longest matching
+workspace prefix wins. An isolated `config_dir` is preferred and must contain
+a regular mode-`0600` `hosts.yml` outside every git worktree. Without it,
+delivery uses a just-in-time `gh auth switch` compatibility strategy and
+must serialize GitHub writes for that host. Persist the complete array with:
 
-   ```bash
-   <verified-python-argv> scripts/manage_config.py inspect-import --from claude
-   <verified-python-argv> scripts/manage_config.py inspect-import --from opencode
-   ```
+```bash
+<verified-python-argv> scripts/manage_github_identities.py --runtime codex configure \
+  --routes-json '<validated JSON array>'
+```
 
-   After explicit source selection and import authorization, use the validated
-   version when available; otherwise omit it and report missing provenance:
+The isolated-directory checks require POSIX permission bits. On native Windows,
+use a route without `config_dir` and native process-scoped credentials; do not
+retry `chmod` or add a TH ACL manager. Preserve the existing account outside
+the publication operation.
 
-   ```bash
-   if [ -n "${SELECTED_VERSION:-}" ]; then
-     <verified-python-argv> scripts/manage_config.py import --from SOURCE --version "$SELECTED_VERSION"
-   else
-     <verified-python-argv> scripts/manage_config.py import --from SOURCE
-   fi
-   ```
-   The helper deep-fills missing keys, copies opaque values without printing
-   them, preserves existing native values, and records provenance. Workspace
-   selectors and their mode-specific destination form one preference group:
-   any native selection/destination wins across alias names. Imported remote
-   data is unverified until the native procedure below succeeds. Never merge
-   sources silently or add another import authorization ceremony.
+The helper rejects token-shaped input and stores only paths, hosts, and login
+names. It preserves every unrelated native setting. Provisioning an isolated
+directory with `GH_CONFIG_DIR=<dir> gh auth login` remains an operator action;
+never read, print, copy, or store token bytes.
 
-2. Reconcile owned native metadata. For full setup or a `workspace` target,
-   defer this write until the selected settings step validates the complete selected destination.
-   Other targets may ensure metadata immediately. This seeds matching local
-   selectors only when both are absent, preserves existing representation,
-   conflicts, IDs and incomplete destinations, and reports diagnostics:
+### Legacy cleanup
 
-   ```bash
-   if [ -n "${SELECTED_VERSION:-}" ]; then
-     <verified-python-argv> scripts/manage_config.py ensure --version "$SELECTED_VERSION"
-   else
-     <verified-python-argv> scripts/manage_config.py ensure
-   fi
-   ```
+On explicit cleanup, remove unchanged legacy Team Harness roles with
+`<verified-python-argv> scripts/retire_agents.py --scope global` if the
+update in this invocation did not already do so. The helper leaves
+customized roles and native configuration in place. On a separate request
+to clean a previously configured project, use `--scope project` from
+that project after checking the files are free to remove.
+Use [reload](../reload/SKILL.md) for observed stale activation.
 
-   When no validated manifest was available, omit the version argument so
-   existing metadata remains untouched and report the missing source. The
-   helper's no-version default preserves existing metadata; it does not invent
-   a release value. Ensure/update never contact Pages or move context.
+### Context7
 
-3. If code is stale, run `$team-harness:update` before continuing. After
-   update, read `skills/setup/SKILL.md` from the validated installed root and
-   continue with that version's procedure instead of remembered setup steps. An
-   unavailable network is non-blocking when the installed snapshot is usable.
+Only for a Context7 request, preserve existing registrations and credentials.
+For a new registration,
+require `CONTEXT7_API_KEY` in the launch environment without printing it,
+then run
+`codex mcp add context7 --env DEFAULT_MINIMUM_TOKENS=10000 -- npx -y @upstash/context7-mcp@3.2.5`.
+Team Harness setup never registers Memory or Context Harness servers.
 
-4. Gather only requested values, showing current values as defaults. Apply all
-   selected settings in one `manage_config.py set` command.
-
-   - Resolve workspace selection through [workspace](../workspace/SKILL.md).
-     Reuse the current effort's binding before defaults; a default change never
-     migrates it. A present `workspace-mode` wins even when invalid. Only its
-     absence permits valid legacy `logs-mode: local | obsidian`; absence of both
-     defaults to local. Report conflicts once without repair. Blank input keeps
-     the existing representation; pass a selector to `set` only for an explicit
-     workspace choice. Explicit local/Obsidian selection writes both selectors
-     equal; remote selection removes the stale alias.
-   - For `obsidian`, require an existing
-     absolute vault path plus a safe relative subfolder. Reject filesystem
-     roots, the user home, traversal, globs, and symlink escapes. Preserve the
-     configured destination as a Team Harness preference; writing there remains
-     subject to the host's native permission boundary. Verify actual access before
-     reporting the destination ready. Report an observed native refusal and its
-     exact target.
-   - For `gpt-space`, require TH 3.48.0 and actual native Pages tools, then follow
-     [native Space setup](../workspace/references/native-space.md) and the current
-     provider skill. Main verifies the Space's real root Page, complete child
-     discovery and exact container ID/title `workspace`/parent/Space association.
-     Use the metadata guards before any create; incomplete or ambiguous discovery
-     cannot prove absence. Reuse a verified stored ID and retain observed IDs
-     after uncertain writes. Never use a Space ID as a Page parent.
-     Read back the actual destination before persisting both opaque settings,
-     `workspace-space-id` and `workspace-container-page-id`, with canonical mode
-     `gpt-space`. The helper validates their data, not native access. It removes
-     `logs-mode` and rejects an incomplete/invalid destination without a write.
-     Feed actual remote outcomes, command result and selected settings readback
-     to `classifySpaceSetup`. Failed/unknown config persistence is partial
-     readiness: retain the observed IDs and repair persistence without creating
-     another Page. Report configured, accessible, readable and writable outcomes
-     separately; a local filesystem probe provides no remote readiness evidence.
-     A host without native Pages capability preserves existing remote identity
-     and reports unavailable, with no local fallback. Do not provision endpoints,
-     tokens or connectors, claim older-reader support, or claim Claude/OpenCode
-     remote execution. File tools use separate declared operational storage;
-     plans, investigation and handoffs stay in the same effort Page.
-   - Preserve the native `sandbox_mode`, `approval_policy`,
-     `approvals_reviewer`, `network_access`, and `writable_roots` values. Native
-     permission settings and server-side GitHub branch protection remain
-     authoritative; TH no longer supplies an additional force-push interceptor.
-   - Language is a two-letter lowercase code or absent for automatic detection.
-   - English learning and Obsidian Tasks are booleans.
-   - Legacy `lane-autoselect` values (`announce-and-proceed-on-trivial` or
-     `always-stop`) are migration-only and non-authoritative; never set or use
-     them to route.
-   - ClickUp stores only a workspace ID, never a token.
-
-   For a full setup or the explicit `github-accounts` target, configure the
-   runtime-neutral `github.account_routes` array with
-   `scripts/manage_github_identities.py`. First run:
-
-   ```bash
-   <verified-python-argv> scripts/manage_github_identities.py --runtime codex show
-   ```
-
-   Each entry contains an absolute `workspace` prefix, `host` (default
-   `github.com`), `account`, and optional isolated `config_dir`. Ask for values;
-   never ship or infer developer-specific accounts or paths. Longest matching
-   workspace prefix wins. An isolated `config_dir` is preferred and must contain
-   a regular mode-`0600` `hosts.yml` outside every git worktree. Without it,
-   delivery uses a just-in-time `gh auth switch` compatibility strategy and
-   must serialize GitHub writes for that host. Persist the complete array with:
-
-   ```bash
-   <verified-python-argv> scripts/manage_github_identities.py --runtime codex configure \
-     --routes-json '<validated JSON array>'
-   ```
-
-   The isolated-directory checks require POSIX permission bits. On native Windows,
-   use a route without `config_dir` and native process-scoped credentials; do not
-   retry `chmod` or add a TH ACL manager. Preserve the existing account outside
-   the publication operation.
-
-   The helper rejects token-shaped input and stores only paths, hosts, and login
-   names. It preserves every unrelated native setting. Provisioning an isolated
-   directory with `GH_CONFIG_DIR=<dir> gh auth login` remains an operator action;
-   never read, print, copy, or store token bytes.
-
-5. Keep native model, feature and permission preferences untouched.
-
-6. On full setup, remove unchanged legacy Team Harness roles with
-   `<verified-python-argv> scripts/retire_agents.py --scope global` if the
-   update in this invocation did not already do so. The helper leaves
-   customized roles and native configuration in place. On a separate request
-   to clean a previously configured project, use `--scope project` from
-   that project after checking the files are free to remove.
-   Use [reload](../reload/SKILL.md) for observed stale activation.
-
-7. Inspect MCP registrations with `codex mcp list --json`. Preserve every
-   existing registration and credential. Context7 remains an independent,
-   explicit option: only when the operator selects the `context7` target,
-   require `CONTEXT7_API_KEY` in the launch environment without printing it,
-   then run
-   `codex mcp add context7 --env DEFAULT_MINIMUM_TOKENS=10000 -- npx -y @upstash/context7-mcp@3.2.5`.
-   Team Harness setup never registers Memory or Context Harness servers.
-
-8. The Codex distribution has no TH permission-hook manifest or launcher.
-   Treat those retired assets as unnecessary; do not recreate them or request
-   hook trust, repair, or restart because they are absent. Preserve the
-   operator's native permissions and unrelated hooks. Native policies are not
-   claimed to duplicate the checks removed from TH.
-
-9. Report the native settings path, workspace and language, GitHub route
-   count when configured, and observed MCP registrations. Include any legacy
-   roles preserved for manual review, relevant workspace diagnostics and
-   concrete activation or access failures. Report remote configuration, access,
-   read and write results separately. Keep imported opaque values and secrets private.
-
-The flow is idempotent. Blank input preserves current values; unrelated native
-keys remain untouched; unchanged settings are not rewritten.
+Report only the requested change and any concrete activation or access failure.

@@ -1,17 +1,5 @@
 package main
 
-// Tests for opencode_json.go (new for this PR) — covers the new surfaces:
-//
-//  AC-1  [automated]: No work-logs jargon in TITLE/label strings of the setup form.
-//  AC-2  [automated]: Internal keys/values unchanged.
-//  AC-5  [automated]: tokenModeEnvRef produces {env:VAR} refs (unchanged default).
-//  AC-6  [automated]: tokenModeLiteral produces literal bearer + key.
-//  AC-7  [automated]: non-interactive resolver never produces tokenModeLiteral.
-//  AC-8  [automated]: token values never appear in .team-harness.json or summary.
-//  AC-9  [automated]: URL precedence: flag > env > CC-migrated URL; bad CC URL skipped.
-//  AC-12 [automated]: opencode.json file mode is 0o600 on both env-ref and literal paths.
-//  AC-13 [automated]: stdout capture during env-ref "No" disclosure does NOT contain secret values.
-
 import (
 	"bytes"
 	"encoding/json"
@@ -22,109 +10,6 @@ import (
 	"testing"
 )
 
-// ---------------------------------------------------------------------------
-// AC-1: No work-logs jargon in TITLE strings
-// ---------------------------------------------------------------------------
-
-// TestBuildOpencodeSetupGroups_GroupCount verifies that the normal setup form
-// contains only the independent context7 choice. Memory/KG registration is
-// explicit-only (AC-2/F30).
-func TestBuildOpencodeSetupGroups_GroupCount(t *testing.T) {
-	data := freshFormData()
-	groups := buildOpencodeSetupGroups(data)
-	const want = 1
-	if len(groups) != want {
-		t.Errorf("buildOpencodeSetupGroups returned %d groups, want %d (AC-2: trimmed form)", len(groups), want)
-	}
-}
-
-// TestBuildOpencodeSetupGroups_SourceScan is the definitive AC-1 assertion:
-// scan the source of buildOpencodeSetupGroups for .Title("Work-Logs ...") and
-// .Title("work-logs ...") patterns — the ONLY place form titles are set.
-// The `(default: work-logs)` description value is exempt (it names the VALUE,
-// not a TITLE); the `work-logs` config-key echo in printOpencodeApplySummary
-// is also exempt. This test catches any regression where a jargon title is
-// accidentally re-introduced.
-func TestBuildOpencodeSetupGroups_SourceScan(t *testing.T) {
-	src, err := os.ReadFile(filepath.Join(sourceDir(t), "opencode_tui.go"))
-	if err != nil {
-		t.Fatalf("read opencode_tui.go: %v", err)
-	}
-	content := string(src)
-
-	// Extract only the buildOpencodeSetupGroups function body.
-	start := strings.Index(content, "func buildOpencodeSetupGroups(")
-	if start < 0 {
-		t.Fatal("buildOpencodeSetupGroups not found in opencode_tui.go")
-	}
-	// Find the end of the function by counting braces.
-	funcBody := extractFuncBody(content[start:])
-
-	// Scan for jargon in Title() calls only (not in Description() bodies
-	// which may legitimately explain what work-logs are).
-	for _, line := range strings.Split(funcBody, "\n") {
-		trimmed := strings.TrimSpace(line)
-		// Only check .Title("...") calls (not Description, Placeholder, etc.)
-		if !strings.HasPrefix(trimmed, `Title("`) && !strings.HasPrefix(trimmed, `.Title("`) {
-			continue
-		}
-		if strings.Contains(trimmed, "Work-Logs") || strings.Contains(trimmed, "work-logs") {
-			t.Errorf("jargon found in .Title() call: %s (AC-1 violated)", trimmed)
-		}
-	}
-}
-
-// sourceDir returns the directory containing the Go source files under test.
-// This works both when tests run from the package directory and from the repo root.
-func sourceDir(t *testing.T) string {
-	t.Helper()
-	// __file__ in Go: use runtime.Caller to locate the test file, then derive
-	// the source directory (same directory as the test file).
-	_, file, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("runtime.Caller failed")
-	}
-	return filepath.Dir(file)
-}
-
-// extractFuncBody returns the content from the start of funcStart to the
-// closing brace of the first top-level function. Counts { } pairs.
-func extractFuncBody(funcStart string) string {
-	depth := 0
-	for i, ch := range funcStart {
-		if ch == '{' {
-			depth++
-		} else if ch == '}' {
-			depth--
-			if depth == 0 {
-				return funcStart[:i+1]
-			}
-		}
-	}
-	return funcStart
-}
-
-// ---------------------------------------------------------------------------
-// AC-1: LogsMode is always "local" (work-logs group removed)
-// ---------------------------------------------------------------------------
-
-// TestLogsModeAlwaysLocal verifies that buildOpencodeSetupValues always
-// returns LogsMode == "local" after the work-logs group was removed (AC-1).
-// The previous TestLogsSubfolderDefault_Preserved is superseded by this test
-// because the work-logs / obsidian path is no longer reachable interactively.
-func TestLogsModeAlwaysLocal(t *testing.T) {
-	cfg := buildOpencodeSetupValues(freshFormData())
-	if cfg.LogsMode != "local" {
-		t.Errorf("LogsMode = %q, want local (work-logs group removed, AC-1)", cfg.LogsMode)
-	}
-}
-
-// ---------------------------------------------------------------------------
-// AC-5: tokenModeEnvRef produces {env:VAR} refs (unchanged default)
-// ---------------------------------------------------------------------------
-
-// TestBuildOpencodeMemoryEntry_EnvRef verifies that the default (tokenModeEnvRef)
-// produces the {env:MEMORY_MCP_BEARER} reference (AC-5 — byte-identical to today).
 func TestBuildOpencodeMemoryEntry_EnvRef(t *testing.T) {
 	entry := buildOpencodeMemoryEntry("https://mcp.example.com/mcp", tokenModeEnvRef, opencodeMCPSecrets{})
 	if entry == nil {
@@ -137,8 +22,6 @@ func TestBuildOpencodeMemoryEntry_EnvRef(t *testing.T) {
 	}
 }
 
-// TestBuildOpencodeContext7Entry_EnvRef verifies that the default (tokenModeEnvRef)
-// produces the {env:CONTEXT7_API_KEY} reference (AC-5).
 func TestBuildOpencodeContext7Entry_EnvRef(t *testing.T) {
 	entry := buildOpencodeContext7Entry("https://mcp.context7.com/mcp", tokenModeEnvRef, opencodeMCPSecrets{})
 	if entry == nil {
@@ -151,9 +34,6 @@ func TestBuildOpencodeContext7Entry_EnvRef(t *testing.T) {
 	}
 }
 
-// TestRegisterOpencodeMCP_EnvRef_WritesEnvRefs verifies that calling
-// registerOpencodeMCP with tokenModeEnvRef writes {env:VAR} references into
-// the file (AC-5 end-to-end).
 func TestRegisterOpencodeMCP_EnvRef_WritesEnvRefs(t *testing.T) {
 	dir := t.TempDir()
 	docPath := filepath.Join(dir, "opencode.json")
@@ -183,11 +63,6 @@ func TestRegisterOpencodeMCP_EnvRef_WritesEnvRefs(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// AC-6: tokenModeLiteral produces literal bearer + key
-// ---------------------------------------------------------------------------
-
-// TestBuildOpencodeMemoryEntry_Literal verifies the explicit literal-token header.
 func TestBuildOpencodeMemoryEntry_Literal(t *testing.T) {
 	secrets := opencodeMCPSecrets{MemoryBearer: "tok", Context7Key: "key"}
 	entry := buildOpencodeMemoryEntry("https://mcp.example.com/mcp", tokenModeLiteral, secrets)
@@ -201,8 +76,6 @@ func TestBuildOpencodeMemoryEntry_Literal(t *testing.T) {
 	}
 }
 
-// TestBuildOpencodeContext7Entry_Literal verifies that tokenModeLiteral produces
-// the literal key value (AC-6).
 func TestBuildOpencodeContext7Entry_Literal(t *testing.T) {
 	secrets := opencodeMCPSecrets{MemoryBearer: "tok", Context7Key: "key"}
 	entry := buildOpencodeContext7Entry("https://mcp.context7.com/mcp", tokenModeLiteral, secrets)
@@ -216,9 +89,6 @@ func TestBuildOpencodeContext7Entry_Literal(t *testing.T) {
 	}
 }
 
-// TestRegisterOpencodeMCP_Literal_WritesLiteralValues verifies that calling
-// registerOpencodeMCP with tokenModeLiteral writes the literal token values
-// into the file (AC-6 end-to-end).
 func TestRegisterOpencodeMCP_Literal_WritesLiteralValues(t *testing.T) {
 	dir := t.TempDir()
 	docPath := filepath.Join(dir, "opencode.json")
@@ -249,88 +119,14 @@ func TestRegisterOpencodeMCP_Literal_WritesLiteralValues(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// AC-7: non-interactive resolver never produces tokenModeLiteral
-// ---------------------------------------------------------------------------
-
-// TestResolveOpencodeSetupFromEnvFlagsWithCCURL_NoMigration_EnvRef verifies the
-// no-migration case: when no migration values are passed, the resolver reads
-// from env and produces values suitable for the default env-ref token path.
-func TestResolveOpencodeSetupFromEnvFlagsWithCCURL_NoMigration_EnvRef(t *testing.T) {
-	origFlag := memoryURLFlag
-	defer func() { memoryURLFlag = origFlag }()
-	memoryURLFlag = ""
-
-	t.Setenv("MEMORY_MCP_URL", "https://mcp.example.com/mcp")
-	t.Setenv("CONTEXT7_API_KEY", "fake-ctx7-key")
-	t.Setenv("MEMORY_MCP_BEARER", "fake-bearer")
-	t.Setenv("LOGS_MODE", "")
-
-	// Empty migration: no CC tokens → resolver uses env only.
-	cfg := resolveOpencodeSetupFromEnvFlagsWithCCURL(opencodeMCPMigration{})
-
-	// The result is an opencodeSetupValues; token-mode selection remains an
-	// explicit caller concern and defaults to env references.
-	if cfg.MCP.MemoryURL != "https://mcp.example.com/mcp" {
-		t.Errorf("MemoryURL = %q, want https://mcp.example.com/mcp", cfg.MCP.MemoryURL)
-	}
-	if !cfg.MCP.Context7Enabled {
-		t.Error("Context7Enabled = false, want true when CONTEXT7_API_KEY is set (no-migration case)")
-	}
-}
-
-// TestResolveOpencodeSetupFromEnvFlagsWithCCURL_WithMigration_Context7Wired verifies
-// that when the CC migration carries a context7 key but the env var is absent, the
-// resolver sets Context7Enabled = true (fix: context7 key was previously ignored on
-// the non-interactive path).
-func TestResolveOpencodeSetupFromEnvFlagsWithCCURL_WithMigration_Context7Wired(t *testing.T) {
-	origFlag := memoryURLFlag
-	defer func() { memoryURLFlag = origFlag }()
-	memoryURLFlag = ""
-
-	t.Setenv("MEMORY_MCP_URL", "")
-	t.Setenv("CONTEXT7_API_KEY", "") // env absent — must fall back to migration
-	t.Setenv("LOGS_MODE", "")
-
-	migration := opencodeMCPMigration{
-		MemoryURL:    "https://mcp.example.com/mcp",
-		MemoryBearer: "fake-bearer",
-		Context7Key:  "ctx7sk-migrated",
-	}
-
-	cfg := resolveOpencodeSetupFromEnvFlagsWithCCURL(migration)
-
-	if cfg.MCP.MemoryURL != "https://mcp.example.com/mcp" {
-		t.Errorf("MemoryURL = %q, want CC migrated URL", cfg.MCP.MemoryURL)
-	}
-	if !cfg.MCP.Context7Enabled {
-		t.Error("Context7Enabled = false, want true when CC migration has context7 key (fix: AC-2)")
-	}
-}
-
-// ---------------------------------------------------------------------------
-// AC-8: token values never appear in .team-harness.json or apply summary
-// ---------------------------------------------------------------------------
-
-// TestRegisterOpencodeMCP_Literal_NotInTeamHarnessConfig verifies that the
-// literal token values do NOT appear in the written .team-harness.json (AC-8).
-// The allowlistedOpencodeKeys contract already excludes them; this test asserts
-// the runtime outcome.
 func TestRegisterOpencodeMCP_Literal_NotInTeamHarnessConfig(t *testing.T) {
 	dir := t.TempDir()
 	cfgPath := filepath.Join(dir, ".team-harness.json")
 	placer := newOpencodePlacerAt(dir)
 
-	cfg := opencodeSetupValues{
-		LogsMode: "local",
-		MCP: opencodeMCPValues{
-			MemoryURL:          "https://mcp.example.com/mcp",
-			MemoryRequiresAuth: true,
-			Context7Enabled:    true,
-		},
-	}
-
-	if err := writeOpencodeTeamHarnessConfig(cfgPath, cfg, placer); err != nil {
+	t.Setenv("MEMORY_MCP_BEARER", "fake-bearer-literal")
+	t.Setenv("CONTEXT7_API_KEY", "fake-ctx7-literal")
+	if err := writeOpencodeTeamHarnessConfig(cfgPath, placer); err != nil {
 		t.Fatalf("writeOpencodeTeamHarnessConfig: %v", err)
 	}
 
@@ -354,10 +150,6 @@ func TestRegisterOpencodeMCP_Literal_NotInTeamHarnessConfig(t *testing.T) {
 	}
 }
 
-// TestPrintOpencodeApplySummary_NoLiteralSecretInOutput verifies that
-// printOpencodeApplySummary never echoes secret values in its output (SEC-OC-R5 / AC-8).
-// The summary now ends at "Installed successfully." with no detail block at all,
-// so no token value can appear.
 func TestPrintOpencodeApplySummary_NoLiteralSecretInOutput(t *testing.T) {
 	// Capture stdout.
 	oldStdout := os.Stdout
@@ -381,79 +173,6 @@ func TestPrintOpencodeApplySummary_NoLiteralSecretInOutput(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// AC-9: URL precedence — flag > env > CC-migrated URL
-// ---------------------------------------------------------------------------
-
-// TestResolveMemoryURLWithCCFallback_FlagWins verifies that --memory-url flag
-// wins over env and CC URL (AC-9 priority 1).
-func TestResolveMemoryURLWithCCFallback_FlagWins(t *testing.T) {
-	origFlag := memoryURLFlag
-	defer func() { memoryURLFlag = origFlag }()
-	memoryURLFlag = "https://flag.example.com/mcp"
-
-	t.Setenv("MEMORY_MCP_URL", "https://env.example.com/mcp")
-
-	got := resolveMemoryURLWithCCFallback("https://cc.example.com/mcp")
-	if got != "https://flag.example.com/mcp" {
-		t.Errorf("URL = %q, want flag value (AC-9 priority 1)", got)
-	}
-}
-
-// TestResolveMemoryURLWithCCFallback_EnvWinsOverCC verifies that MEMORY_MCP_URL
-// env wins over the CC-migrated URL when no flag is set (AC-9 priority 2).
-func TestResolveMemoryURLWithCCFallback_EnvWinsOverCC(t *testing.T) {
-	origFlag := memoryURLFlag
-	defer func() { memoryURLFlag = origFlag }()
-	memoryURLFlag = ""
-
-	t.Setenv("MEMORY_MCP_URL", "https://env.example.com/mcp")
-
-	got := resolveMemoryURLWithCCFallback("https://cc.example.com/mcp")
-	if got != "https://env.example.com/mcp" {
-		t.Errorf("URL = %q, want env value (AC-9 priority 2)", got)
-	}
-}
-
-// TestResolveMemoryURLWithCCFallback_CCFallbackUsed verifies that the CC
-// URL is used as fallback when flag and env are both empty (AC-9 priority 3).
-func TestResolveMemoryURLWithCCFallback_CCFallbackUsed(t *testing.T) {
-	origFlag := memoryURLFlag
-	defer func() { memoryURLFlag = origFlag }()
-	memoryURLFlag = ""
-
-	t.Setenv("MEMORY_MCP_URL", "")
-
-	got := resolveMemoryURLWithCCFallback("https://cc.example.com/mcp")
-	if got != "https://cc.example.com/mcp" {
-		t.Errorf("URL = %q, want CC fallback value (AC-9 priority 3)", got)
-	}
-}
-
-// TestResolveMemoryURLWithCCFallback_BadCCURL_Skipped verifies that an invalid
-// CC-migrated URL is skipped (no os.Exit) and the function returns empty (AC-9).
-// Only flag/env invalid URLs hard-exit — CC-migrated invalid URLs are skipped
-// with a one-line note.
-func TestResolveMemoryURLWithCCFallback_BadCCURL_Skipped(t *testing.T) {
-	origFlag := memoryURLFlag
-	defer func() { memoryURLFlag = origFlag }()
-	memoryURLFlag = ""
-
-	t.Setenv("MEMORY_MCP_URL", "")
-
-	// "ftp://" is invalid per validateMCPURL (must be http/https).
-	got := resolveMemoryURLWithCCFallback("ftp://not-valid.example.com")
-	if got != "" {
-		t.Errorf("URL = %q, want empty (bad CC URL must be skipped without exit, AC-9)", got)
-	}
-}
-
-// ---------------------------------------------------------------------------
-// AC-12: opencode.json file mode is 0o600 (POSIX only — guarded off on Windows)
-// ---------------------------------------------------------------------------
-
-// TestRegisterOpencodeMCP_FileMode_EnvRef verifies that registerOpencodeMCP
-// writes opencode.json with mode 0o600 on the env-ref path (AC-12 POSIX).
 func TestRegisterOpencodeMCP_FileMode_EnvRef(t *testing.T) {
 	if isWindows() {
 		t.Skip("file mode bits are not enforced on Windows (AC-12 Windows clause)")
@@ -483,9 +202,6 @@ func TestRegisterOpencodeMCP_FileMode_EnvRef(t *testing.T) {
 	}
 }
 
-// TestRegisterOpencodeMCP_FileMode_Literal verifies that registerOpencodeMCP
-// writes opencode.json with mode 0o600 on the literal path (AC-12 POSIX).
-// A literal secret in a 0o644 file is the exact finding this prevents.
 func TestRegisterOpencodeMCP_FileMode_Literal(t *testing.T) {
 	if isWindows() {
 		t.Skip("file mode bits are not enforced on Windows (AC-12 Windows clause)")
@@ -516,13 +232,6 @@ func TestRegisterOpencodeMCP_FileMode_Literal(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Fix: real per-run MCP outcome — registered / already configured / skipped
-// ---------------------------------------------------------------------------
-
-// TestRegisterOpencodeMCP_FreshRun_ReturnsAdded verifies that a fresh call to
-// registerOpencodeMCP (opencode.json absent) returns MCPStatusAdded for both
-// servers — "registered" in the summary is truthful.
 func TestRegisterOpencodeMCP_FreshRun_ReturnsAdded(t *testing.T) {
 	dir := t.TempDir()
 	docPath := filepath.Join(dir, "opencode.json")
@@ -546,10 +255,6 @@ func TestRegisterOpencodeMCP_FreshRun_ReturnsAdded(t *testing.T) {
 	}
 }
 
-// TestRegisterOpencodeMCP_IdempotentReRun_ReturnsAlreadyConfigured verifies
-// that an identical re-run (opencode.json already contains the correct entries)
-// returns MCPStatusAlreadyConfigured for both servers. This is the fix for the
-// operator-observed issue: "registered" was shown even when nothing was written.
 func TestRegisterOpencodeMCP_IdempotentReRun_ReturnsAlreadyConfigured(t *testing.T) {
 	dir := t.TempDir()
 	docPath := filepath.Join(dir, "opencode.json")
@@ -585,8 +290,6 @@ func TestRegisterOpencodeMCP_IdempotentReRun_ReturnsAlreadyConfigured(t *testing
 	}
 }
 
-// TestRegisterOpencodeMCP_CustomNestedHeadersAreIdempotent verifies that
-// operator-owned nested headers do not cause a false update, backup, or write.
 func TestRegisterOpencodeMCP_CustomNestedHeadersAreIdempotent(t *testing.T) {
 	dir := t.TempDir()
 	docPath := filepath.Join(dir, "opencode.json")
@@ -650,9 +353,6 @@ func TestRegisterOpencodeMCP_CustomNestedHeadersAreIdempotent(t *testing.T) {
 	}
 }
 
-// TestRegisterOpencodeMCP_GenuineAbsence_ReturnsSkipped verifies that when
-// both URLs are empty, registerOpencodeMCP returns MCPStatusSkipped for both
-// servers and still registers native Team Harness instructions.
 func TestRegisterOpencodeMCP_GenuineAbsence_ReturnsSkipped(t *testing.T) {
 	dir := t.TempDir()
 	docPath := filepath.Join(dir, "opencode.json")
@@ -862,10 +562,6 @@ func TestRegisterOpencodeMCP_RejectsSymlinkLeaf(t *testing.T) {
 	}
 }
 
-// TestPrintOpencodeApplySummary_ReRun_NoPerRunStateInOutput verifies that the
-// summary does NOT contain per-run MCP state strings ("already configured",
-// "registered", "skipped") -- the summary ends at "Installed successfully."
-// and the MCP detail block is absent (operator-locked change).
 func TestPrintOpencodeApplySummary_ReRun_NoPerRunStateInOutput(t *testing.T) {
 	oldStdout := os.Stdout
 	r, w, _ := os.Pipe()
@@ -888,83 +584,5 @@ func TestPrintOpencodeApplySummary_ReRun_NoPerRunStateInOutput(t *testing.T) {
 	// The headline must still be present.
 	if !strings.Contains(output, "Installed successfully") {
 		t.Errorf("summary missing 'Installed successfully' headline:\n%s", output)
-	}
-}
-
-// ---------------------------------------------------------------------------
-// AC-13: stdout does NOT contain secret values during env-ref disclosure
-// ---------------------------------------------------------------------------
-
-// TestDiscloseCCTokensToTTY_SecretAbsentFromStdout verifies that the env-ref
-// "No" disclosure path (discloseCCTokensToTTY) does NOT write the secret
-// values to stdout (AC-13). The disclosure is written to /dev/tty (the
-// controlling terminal) — in a test environment where /dev/tty is unavailable,
-// the function falls back to a non-secret stderr message.
-//
-// We capture stdout during the call and assert the literal token values are
-// absent. The live /dev/tty print is operator-manual (AC-10 "No" branch).
-func TestDiscloseCCTokensToTTY_SecretAbsentFromStdout(t *testing.T) {
-	migration := opencodeMCPMigration{
-		MemoryBearer: "fake-bearer-do-not-log",
-		Context7Key:  "fake-ctx7-do-not-log",
-	}
-
-	// Capture stdout.
-	oldStdout := os.Stdout
-	r, w, _ := os.Pipe()
-	os.Stdout = w
-
-	// Also capture stderr to redirect the Windows/no-tty fallback message
-	// away from the test output, but we do NOT assert on stderr content
-	// (the fallback message does not contain secret values by contract).
-	oldStderr := os.Stderr
-	_, wErr, _ := os.Pipe()
-	os.Stderr = wErr
-
-	discloseCCTokensToTTY(migration)
-
-	w.Close()
-	wErr.Close()
-	os.Stdout = oldStdout
-	os.Stderr = oldStderr
-
-	buf := make([]byte, 65536)
-	n, _ := r.Read(buf)
-	stdoutContent := string(buf[:n])
-
-	// AC-13: the literal secret values must NOT appear in captured stdout.
-	if strings.Contains(stdoutContent, "fake-bearer-do-not-log") {
-		t.Error("Memory bearer value found in stdout (AC-13 violated — must write to /dev/tty only)")
-	}
-	if strings.Contains(stdoutContent, "fake-ctx7-do-not-log") {
-		t.Error("context7 key value found in stdout (AC-13 violated — must write to /dev/tty only)")
-	}
-}
-
-// TestDiscloseCCTokensToTTY_EmptyMigration_NoOp verifies that calling
-// discloseCCTokensToTTY with an empty migration (no tokens) does not panic
-// or write anything to stdout.
-func TestDiscloseCCTokensToTTY_EmptyMigration_NoOp(t *testing.T) {
-	migration := opencodeMCPMigration{} // no tokens
-
-	oldStdout := os.Stdout
-	r, w, _ := os.Pipe()
-	os.Stdout = w
-
-	oldStderr := os.Stderr
-	_, wErr, _ := os.Pipe()
-	os.Stderr = wErr
-
-	discloseCCTokensToTTY(migration)
-
-	w.Close()
-	wErr.Close()
-	os.Stdout = oldStdout
-	os.Stderr = oldStderr
-
-	buf := make([]byte, 65536)
-	n, _ := r.Read(buf)
-	if n > 0 {
-		t.Errorf("discloseCCTokensToTTY with empty migration wrote %d bytes to stdout, want 0", n)
 	}
 }

@@ -10,7 +10,7 @@
 These scripts download the latest released Go binary, verify its SHA256 checksum against the published `SHA256SUMS`, and run `apply --runtime opencode --scope global`. They are **NOT deprecated** — these are the live opencode install paths.
 
 See the README `### Install into opencode` section for the native runtime
-contract. Context7 can be configured explicitly with `CONTEXT7_API_KEY`;
+contract. Context7 can be configured with `--context7` and the `CONTEXT7_API_KEY` runtime reference;
 existing MCP registrations and credentials remain untouched.
 
 ## opencode update (live path)
@@ -41,7 +41,6 @@ Claude Code uses its native marketplace. Run these commands inside Claude Code:
 ```
 /plugin marketplace add valianx/team-harness
 /plugin install th
-/th:setup
 ```
 
 ### Bootstrap scripts

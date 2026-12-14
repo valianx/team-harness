@@ -78,7 +78,11 @@ See the [migration plan](docs/decisions/direct-development.md).
 
 ## Install
 
-**Upgrading to 4.2** — Update your client’s Team Harness package and reload it or start a new chat. Run the same skills in the current chat. Specialist guidance lives in [Markdown references](./references/README.md). Choose models and reasoning effort in the client. If an older installation left customized agent definitions, review them before removing them.
+Install the package for your client and start using skills when they appear.
+Team Harness asks no installation questions. Client trust prompts still apply.
+Use the conversation language and local workspace by default, or keep existing preferences.
+For customization, tell the agent what to change, for example
+“Save my notes in Obsidian”. [Setup is optional](docs/install.md#configuration-on-demand).
 
 ### Claude Code
 
@@ -90,11 +94,6 @@ See the [migration plan](docs/decisions/direct-development.md).
 2. Install the plugin:
 ```
 /plugin install th
-```
-
-3. Configure native Team Harness preferences and optional Context7:
-```
-/th:setup
 ```
 
 ### Codex beta (POSIX only)
@@ -109,20 +108,7 @@ codex plugin marketplace add valianx/team-harness
 codex plugin add team-harness@team-harness
 ```
 
-3. Once the host exposes the installed Team Harness skills, configure the runtime:
-
-```text
-$team-harness:setup
-```
-
-Setup configures workspace and language preferences, optional Context7 and
-workspace-to-GitHub identity routes. Codex manages permissions and hook trust.
-The plugin includes the skills and their reference material.
-
-4. Use `reload` to refresh supported components and check activation in the
-   current conversation. Reconnect only when a specific remaining need is demonstrated.
-
-5. Select the workflow that fits the request in your current thread:
+3. Select the workflow that fits the request in your current thread:
 ```text
 @Team-Harness init explain how this repository is structured
 @Team-Harness spec add an export-to-CSV feature to invoices
@@ -178,7 +164,7 @@ With Pi 1.3.0 and Node 22.19 or newer:
 pi install git:github.com/valianx/team-harness
 ```
 
-Reload Pi, then invoke `/skill:th-setup`. See the [Pi runtime guide](./docs/pi-runtime.md)
+Reload Pi to discover the skills. See the [Pi runtime guide](./docs/pi-runtime.md)
 for selected directories, workspace context and package maintenance.
 
 ### Install into opencode
@@ -195,54 +181,11 @@ curl -fsSL https://valianx.github.io/team-harness/install-opencode.sh | bash
 iwr https://valianx.github.io/team-harness/install-opencode.ps1 | iex
 ```
 
-This installs skills, guides, commands, and retained runtime context assets. The bare form requires no environment variables — MCP server registration is optional and skipped when credentials are absent.
-
-To auto-register MCP servers at install time, supply them via environment:
-
-**Linux / macOS:**
-```
-curl -fsSL https://valianx.github.io/team-harness/install-opencode.sh | \
-  MEMORY_MCP_URL=https://your-mcp.example.com/mcp \
-  CONTEXT7_API_KEY=your-key bash
-```
-
-**Windows:**
-```
-$env:MEMORY_MCP_URL = "https://your-mcp.example.com/mcp"
-iwr https://valianx.github.io/team-harness/install-opencode.ps1 | iex
-```
-
-Or to register only Memory MCP (context7 skipped), set only `MEMORY_MCP_URL` in the same way.
-
-To add or update MCP entries after install, re-run with the desired env vars set.
-
-Choose your model in OpenCode. Team Harness leaves that selection unchanged.
-
-Installation registers a concise TH guide through OpenCode's native `instructions`
-configuration. It preserves the selected general agent and unrelated instructions.
-An existing `TH-orchestrator` selection also remains unchanged; choose another
-general agent through OpenCode if desired. TH's skills remain available either way.
-
-**Environment variables:**
-
-| Variable | Required | Purpose |
-|---|---|---|
-| `MEMORY_MCP_URL` | Optional | Memory MCP server URL. When set, registered in `opencode.json` at install time. When absent, skipped — configure later. |
-| `CONTEXT7_API_KEY` | Optional | context7 API key for library docs retrieval. When set, registers the context7 MCP server. When absent, skipped — configure later. |
-| `MEMORY_MCP_BEARER` | Optional at install | opencode resolves `{env:MEMORY_MCP_BEARER}` at runtime. If unset when the install runs, a one-line non-blocking warning is printed; the install still completes. |
-
-The installer writes only the Memory URL literally to `opencode.json`. Both secrets (`MEMORY_MCP_BEARER` and `CONTEXT7_API_KEY`) remain as `{env:}` references resolved by opencode at runtime — they are never written to disk by team-harness.
+This installs skills, commands and a workflow guide. OpenCode keeps its
+selected agent, model and existing MCP entries. For optional configuration,
+see [OpenCode setup](docs/install.md#native-runtime-configuration).
 
 **Security note:** The downloaded binary is verified against the published `SHA256SUMS` before it runs. The checksum file is served over HTTPS from the GitHub release origin but is not cryptographically signed — verification protects against corruption and tampering of the binary relative to the checksum, not against a compromise of the release origin (TOFU over HTTPS).
-
-OpenCode setup runs through the install apply path above. It writes the native
-assets and `.team-harness.json`, preserves the selected general agent and
-unrelated settings, defaults logs to local, and prompts only for explicitly
-selected MCP integrations such as Context7. The packaged setup skill can
-reconcile explicit provider or workspace identity targets through OpenCode's
-native discovery; the installer does not present an Obsidian selector.
-The identity routes use the same token-free schema in Claude Code, Codex, and
-OpenCode; see [GitHub identity routing](./docs/github-identities.md).
 
 `workspace-mode` selects retained context across workflows:
 

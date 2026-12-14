@@ -407,6 +407,7 @@ async function syncProjection({ check, rootDir, names, runtime, targetRoot, over
 }
 
 const sharedSetupAssets = [
+  ["setup/optional.md", false],
   ["setup/scripts/manage_github_identities.py", true],
   ["setup/scripts/setup_status.py", true],
   ["setup/scripts/setup_requirements.json", false],

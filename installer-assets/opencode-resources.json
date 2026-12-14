@@ -152,6 +152,7 @@
   "review-pr/references/external-evidence.md": "skills/review-pr/references/external-evidence.md",
   "review-pr/references/publication.md": "skills/review-pr/references/publication.md",
   "review-pr/references/regression-probes.md": "skills/review-pr/references/regression-probes.md",
+  "setup/optional.md": "skills/setup/optional.md",
   "setup/scripts/manage_github_identities.py": "skills/setup/scripts/manage_github_identities.py",
   "setup/scripts/setup_requirements.json": "skills/setup/scripts/setup_requirements.json",
   "setup/scripts/setup_status.py": "skills/setup/scripts/setup_status.py",

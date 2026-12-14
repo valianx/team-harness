@@ -3,17 +3,10 @@ package main
 // Tests for the opencode apply path: --memory-url flag parsing, URL validation,
 // optional-skip-if-absent behavior, and the bearer-unset warning being non-blocking.
 //
-// The tests below cover the deterministic helpers that feed the optional-MCP path:
-//   - parseDispatchFlags consumes --memory-url
-//   - resolveOpencodeMemoryURL returns the flag value when set (flag wins over env)
-//   - resolveOpencodeMemoryURL returns the env var value when set and no flag
-//   - resolveOpencodeMemoryURL returns "" when neither flag nor env is set (skip-if-absent)
-//   - validateMCPURL rejects non-http(s) schemes (provided-but-invalid is always an error)
-//   - The bearer warning path is non-blocking: MEMORY_MCP_BEARER unset does not
-//     cause a non-zero exit; the warning only goes to stderr.
-
 import (
+	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -94,24 +87,24 @@ func TestResolveOpencodeMemoryURL_FromFlag(t *testing.T) {
 
 	t.Setenv("MEMORY_MCP_URL", "https://env.example.com/mcp")
 
-	got := resolveOpencodeMemoryURL()
+	got := selectedOpencodeMCP().MemoryURL
 	if got != "https://flag.example.com/mcp" {
-		t.Errorf("resolveOpencodeMemoryURL() = %q, want flag value", got)
+		t.Errorf("selectedOpencodeMCP().MemoryURL = %q, want flag value", got)
 	}
 }
 
-// TestResolveOpencodeMemoryURL_FromEnv verifies fallback to MEMORY_MCP_URL
-// when no --memory-url flag is set (AC-2c: the env path still works).
-func TestResolveOpencodeMemoryURL_FromEnv(t *testing.T) {
-	orig := memoryURLFlag
-	defer func() { memoryURLFlag = orig }()
-	memoryURLFlag = ""
-
+func TestOptionalServersRequireExplicitFlags(t *testing.T) {
+	originalURL, originalContext := memoryURLFlag, context7Flag
+	defer func() { memoryURLFlag, context7Flag = originalURL, originalContext }()
+	memoryURLFlag, context7Flag = "", false
 	t.Setenv("MEMORY_MCP_URL", "https://env.example.com/mcp")
-
-	got := resolveOpencodeMemoryURL()
-	if got != "https://env.example.com/mcp" {
-		t.Errorf("resolveOpencodeMemoryURL() = %q, want env value", got)
+	t.Setenv("CONTEXT7_API_KEY", "present")
+	if selectedOpencodeMCP() != (opencodeMCPValues{}) {
+		t.Fatal("ambient environment enabled an integration")
+	}
+	parseDispatchFlags([]string{"--context7"})
+	if selectedOpencodeMCP() != (opencodeMCPValues{Context7Enabled: true}) {
+		t.Fatal("expected only Context7")
 	}
 }
 
@@ -122,9 +115,9 @@ func TestResolveOpencodeMemoryURL_FlagWhitespaceIsTrimmed(t *testing.T) {
 	defer func() { memoryURLFlag = orig }()
 	memoryURLFlag = "  https://flag.example.com/mcp  "
 
-	got := resolveOpencodeMemoryURL()
+	got := selectedOpencodeMCP().MemoryURL
 	if got != "https://flag.example.com/mcp" {
-		t.Errorf("resolveOpencodeMemoryURL() = %q, want trimmed value", got)
+		t.Errorf("selectedOpencodeMCP().MemoryURL = %q, want trimmed value", got)
 	}
 }
 
@@ -139,9 +132,9 @@ func TestResolveOpencodeMemoryURL_AbsentReturnsEmpty(t *testing.T) {
 
 	t.Setenv("MEMORY_MCP_URL", "")
 
-	got := resolveOpencodeMemoryURL()
+	got := selectedOpencodeMCP().MemoryURL
 	if got != "" {
-		t.Errorf("resolveOpencodeMemoryURL() = %q, want empty string when absent", got)
+		t.Errorf("selectedOpencodeMCP().MemoryURL = %q, want empty string when absent", got)
 	}
 }
 
@@ -335,9 +328,8 @@ func TestRegisterOpencodeMCPFromValues_EnvVarRefInJSON(t *testing.T) {
 	t.Setenv("MEMORY_MCP_BEARER", "literal-secret-must-not-appear")
 
 	mcp := opencodeMCPValues{
-		MemoryURL:          "https://mcp.example.com/mcp",
-		MemoryRequiresAuth: true,
-		Context7Enabled:    false,
+		MemoryURL:       "https://mcp.example.com/mcp",
+		Context7Enabled: false,
 	}
 	registerOpencodeMCPFromValues(mcp, settingsPath, tokenModeEnvRef, opencodeMCPSecrets{})
 
@@ -456,5 +448,36 @@ func TestPrintOpencodeApplySummary_NoMCPBlock(t *testing.T) {
 		if strings.Contains(output, forbidden) {
 			t.Errorf("summary contains removed detail-block text %q:\n%s", forbidden, output)
 		}
+	}
+}
+
+func TestRegisterOpencodeMCPFromValues_SkipsWhenAbsent(t *testing.T) {
+	dir := t.TempDir()
+	settingsPath := filepath.Join(dir, "opencode.json")
+
+	t.Setenv("MEMORY_MCP_BEARER", "")
+
+	mcp := opencodeMCPValues{
+		MemoryURL:       "",
+		Context7Enabled: false,
+	}
+	// If either URL is invalid, the function calls os.Exit(1) — which would
+	// abort the test. The absence path should NOT exit.
+	registerOpencodeMCPFromValues(mcp, settingsPath, tokenModeEnvRef, opencodeMCPSecrets{})
+
+	data, err := os.ReadFile(settingsPath)
+	if err != nil {
+		t.Fatalf("read opencode.json: %v", err)
+	}
+	var config map[string]interface{}
+	if err := json.Unmarshal(data, &config); err != nil {
+		t.Fatalf("parse opencode.json: %v", err)
+	}
+	if _, exists := config["default_agent"]; exists {
+		t.Error("installation selected a default agent")
+	}
+	assertOpencodeWorkflowGuide(t, settingsPath)
+	if _, ok := config["mcp"]; ok {
+		t.Error("mcp config was written despite both servers being absent")
 	}
 }

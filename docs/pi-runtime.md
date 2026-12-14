@@ -12,7 +12,7 @@ Pi requires project trust before loading it. A Git tag or commit can pin the sou
 Pi owns the package declaration and resource discovery. Use `/reload` to activate
 changed resources, `pi update <source>` to reconcile that package, and
 `pi remove <source>` to unregister it. Pinned references remain pinned.
-Run `/skill:th-setup` for TH preferences. Workflow names have the `th-` prefix,
+Use `/skill:th-setup` only to customize TH preferences. Workflow names have the `th-` prefix,
 for example `/skill:th-spec` and `/skill:th-review-pr`.
 
 ## Select the workspace
