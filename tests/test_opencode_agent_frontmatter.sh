@@ -71,6 +71,20 @@ config['instructions'].append('company.md')
 config_path.write_text(json.dumps(config))
 PY
 
+# Sequential setup requests must preserve the first integration and its backup.
+for option in --context7 --memory-url=https://selected.example.com/mcp; do
+  HOME="${FAKE_HOME}" "${BINARY}" apply --runtime opencode \
+    --opencode-dir "${OPENCODE_DIR}" "$option" >"${BIN_DIR}/setup.log"
+done
+python3 - "${OPENCODE_DIR}" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+servers = json.loads((root / 'opencode.json').read_text())['mcp']
+assert servers['context7']['headers']['CONTEXT7_API_KEY'] == '{env:CONTEXT7_API_KEY}'
+assert servers['memory']['url'] == 'https://selected.example.com/mcp'
+assert len(list(root.glob('opencode.json.bak-*'))) >= 2
+PY
+
 HOME="${FAKE_HOME}" "${BINARY}" update --runtime opencode \
   --opencode-dir "${OPENCODE_DIR}" --non-interactive >"${BIN_DIR}/update.log" 2>&1
 python3 - "${OPENCODE_DIR}" <<'PY'

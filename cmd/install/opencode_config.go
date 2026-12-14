@@ -318,7 +318,7 @@ func writeOpencodeTeamHarnessConfig(path string, placer *opencodePlacer) error {
 	// Backup before write — routes through the hardened write path for
 	// O_NOFOLLOW + lstat-walk containment (fix(sec): SEC-001).
 	if len(existing) > 0 && readErr == nil {
-		ts := time.Now().UTC().Format("20060102-150405")
+		ts := time.Now().UTC().Format("20060102-150405.000000000")
 		bakPath := path + ".bak-" + ts
 		if err := hardenedWriteFileMode(existing, bakPath, placer.ConfigRoot(), 0o600); err != nil {
 			return fmt.Errorf("backup .team-harness.json before write: %w", err)
@@ -380,7 +380,7 @@ func refreshManagedConfigKeys(path string, placer *opencodePlacer) error {
 	// fails there is no recovery copy, so abort rather than overwriting the
 	// config without a safety net.
 	if len(existing) > 0 && readErr == nil {
-		ts := time.Now().UTC().Format("20060102-150405")
+		ts := time.Now().UTC().Format("20060102-150405.000000000")
 		bakPath := path + ".bak-" + ts
 		if err := hardenedWriteFileMode(existing, bakPath, placer.ConfigRoot(), 0o600); err != nil {
 			return fmt.Errorf("backup .team-harness.json before update: %w", err)

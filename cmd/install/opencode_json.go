@@ -230,7 +230,7 @@ func registerOpencodeMCP(memURL, context7URL, docPath string, mode tokenMode, se
 
 	// Backup before write (0o600 — contains config adjacent to secrets).
 	if len(existing) > 0 {
-		ts := time.Now().UTC().Format("20060102-150405")
+		ts := time.Now().UTC().Format("20060102-150405.000000000")
 		bakPath := docPath + ".bak-" + ts
 		if err := copyBackupHardened(docPath, bakPath, 0o600); err != nil {
 			return outcome, fmt.Errorf("create backup %q: %w", bakPath, err)
