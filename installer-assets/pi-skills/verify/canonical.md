@@ -19,5 +19,5 @@ Use a separate native read-only opinion only when independence is needed.
 Report confirmed defects, evidence, uncertainty and limits against the reviewed
 commit. Distinguish checked generated copies from reviewed behavior. When a fix
 advances the head, verify the changed decisions and record the corrected
-revision separately. Continue [author review](../spec/references/author-review.md)
+revision separately. Continue [author review](../plan/references/author-review.md)
 when this check belongs to an existing delivery.

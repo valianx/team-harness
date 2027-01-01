@@ -6,18 +6,23 @@ execution, sandboxing, sessions and approvals.
 
 ## Entry point: choose a workflow with your general agent
 
-Read the currently installed skill. Use `spec` for written intent and tasks,
+Read the currently installed skill. The user can explicitly select `analyze`
+in chat to investigate scope and evidence. The agent does not select it
+automatically. Use `plan` for written tasks,
 `implement` for a clear task, `review-pr` for reviewing an
 existing PR and `create-pr` for preparation/publication. A PR URL alone does
 not distinguish reviewing, resolving comments or merging; the request does.
 
-## The four development phases
+## Development work
 
-Spec → Implementation → Validation → Publication is the shared way to present
-development work. Read the [phase reference](../skills/spec/references/development-phases.md)
-for the expected inputs, selected tools, outputs and evidence. One agent can own all four phases.
+Analysis, planning, implementation, validation and publication share one objective
+and the existing workspace. Read the [development reference](../skills/plan/references/development-phases.md)
+for expected inputs, selected tools, outputs and evidence. The current agent
+carries authorized work through to its requested endpoint.
 
-Spec records intent, tasks, testing strategy and the workspace plan. Implementation
+Analysis examines existing behavior, evidence, consumers and reusable contracts,
+then returns scope, verifiable criteria and material questions. An analysis-only
+request ends there. Planning records useful tasks and decisions. Implementation
 produces the product changes and maintained tests. Validation runs the selected
 checks, provider assessments and reviews, preserving their scope and limits.
 Publication checks artifact hygiene and performs the authorized `create-pr`

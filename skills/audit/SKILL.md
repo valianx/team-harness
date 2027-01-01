@@ -30,7 +30,7 @@ the report as `research/00-audit.md` in that workspace and present the findings
 that affect the operator's next decision.
 
 When an upstream analyzer is useful, read the [shared upstream-tool integration
-reference](../spec/references/upstream-tools.md) and use its official entry and
+reference](../plan/references/upstream-tools.md) and use its official entry and
 preparation rules. Do not copy provider methods, add a local scanner or turn a
 diagnostic result into implementation authority.
 

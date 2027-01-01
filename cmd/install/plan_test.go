@@ -314,15 +314,24 @@ func TestOpenCodeRetiresOwnedLegacyFilesOnly(t *testing.T) {
 	var entries []LedgerEntry
 	// Exercise legacy roles and helpers from three releases.
 	for component, rel := range map[string]string{
-		"skill-review-pr-scripts-review-context-py":  "skills/review-pr/scripts/review_context.py",
-		"skill-review-pr-references-snapshot-md":     "skills/review-pr/references/snapshot.md",
-		"skill-pipeline-scripts-bounded-command-mjs": "skills/pipeline/scripts/bounded-command.mjs",
-		"skill-pipelines-SKILL-md":                   "skills/pipelines/SKILL.md",
-		"reference-docs-pipeline-lanes-md":           "th-references/docs/pipeline-lanes.md",
-		"reference-ref-pipeline-md":                  "th-references/agents/ref-pipeline.md",
-		"agent-pr-review-verifier":                   "agents/pr-review-verifier.md",
-		"agent-orchestrator":                         "agents/orchestrator.md",
-		"agent-implementer":                          "agents/implementer.md",
+		"skill-review-pr-scripts-review-context-py":       "skills/review-pr/scripts/review_context.py",
+		"skill-review-pr-references-snapshot-md":          "skills/review-pr/references/snapshot.md",
+		"skill-pipeline-scripts-bounded-command-mjs":      "skills/pipeline/scripts/bounded-command.mjs",
+		"skill-pipelines-SKILL-md":                        "skills/pipelines/SKILL.md",
+		"reference-docs-pipeline-lanes-md":                "th-references/docs/pipeline-lanes.md",
+		"reference-ref-pipeline-md":                       "th-references/agents/ref-pipeline.md",
+		"agent-pr-review-verifier":                        "agents/pr-review-verifier.md",
+		"agent-orchestrator":                              "agents/orchestrator.md",
+		"agent-implementer":                               "agents/implementer.md",
+		"skill-spec-SKILL-md":                             "skills/spec/SKILL.md",
+		"skill-spec-canonical-md":                         "skills/spec/canonical.md",
+		"skill-spec-assets-plan-md":                       "skills/spec/assets/plan.md",
+		"skill-spec-references-author-review-md":          "skills/spec/references/author-review.md",
+		"skill-spec-references-dependency-maintenance-md": "skills/spec/references/dependency-maintenance.md",
+		"skill-spec-references-development-phases-md":     "skills/spec/references/development-phases.md",
+		"skill-spec-references-quality-runner-md":         "skills/spec/references/quality-runner.md",
+		"skill-spec-references-upstream-tools-md":         "skills/spec/references/upstream-tools.md",
+		"reference-ref-intake-flows-md":                   "th-references/agents/ref-intake-flows.md",
 	} {
 		file := filepath.Join(placer.ConfigRoot(), filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
@@ -335,7 +344,7 @@ func TestOpenCodeRetiresOwnedLegacyFilesOnly(t *testing.T) {
 			Files: []string{"{config_root}/" + rel},
 		}})
 	}
-	for _, rel := range []string{"agents/architect.md", "skills/review-pr/draft.md", "skills/pipeline/local-notes.md", "skills/openspec-propose/SKILL.md", "openspec/specs/keep.md"} {
+	for _, rel := range []string{"agents/architect.md", "skills/review-pr/draft.md", "skills/pipeline/local-notes.md", "skills/spec/local-notes.md", "skills/company-workflow/SKILL.md", "planning/keep.md"} {
 		file := filepath.Join(placer.ConfigRoot(), filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 			t.Fatal(err)
@@ -370,7 +379,7 @@ func TestOpenCodeRetiresOwnedLegacyFilesOnly(t *testing.T) {
 			t.Fatalf("retired component still present: %s, stat=%v", file, err)
 		}
 	}
-	for _, rel := range []string{"agents/architect.md", "skills/review-pr/draft.md", "skills/pipeline/local-notes.md", "skills/openspec-propose/SKILL.md", "openspec/specs/keep.md"} {
+	for _, rel := range []string{"agents/architect.md", "skills/review-pr/draft.md", "skills/pipeline/local-notes.md", "skills/spec/local-notes.md", "skills/company-workflow/SKILL.md", "planning/keep.md"} {
 		got, err := os.ReadFile(filepath.Join(placer.ConfigRoot(), filepath.FromSlash(rel)))
 		if string(got) != "operator-owned" || err != nil {
 			t.Fatalf("operator file %s changed: %q, %v", rel, got, err)

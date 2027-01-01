@@ -66,7 +66,7 @@ TH SHALL retain complete inline Evidence or supported exported artifacts needed 
 - **THEN** TH reuses that Evidence and preserves the relationship to the original result
 
 ### Requirement: Project ideas remain grounded and actionable
-TH SHALL produce a concise research report describing the application scope, observed findings, evidence limits and development opportunities relevant to the stated project or exploratory objective. Each material opportunity SHALL explain user value, project fit or its assumptions, required adaptation and an acceptance example, with links to supporting Evidence or an explicit inference. Selected opportunities SHALL become inputs to `design` or `spec` under the existing task scope; research alone SHALL NOT start their implementation. Provider findings SHALL remain advisory.
+TH SHALL produce a concise research report describing the application scope, observed findings, evidence limits and development opportunities relevant to the stated project or exploratory objective. Each material opportunity SHALL explain user value, project fit or its assumptions, required adaptation and an acceptance example, with links to supporting Evidence or an explicit inference. Selected opportunities SHALL become inputs to `architecture-design` or `plan` under the existing task scope; research alone SHALL NOT start their implementation. The user MAY explicitly select `analyze` to investigate an opportunity. Provider findings SHALL remain advisory.
 
 #### Scenario: Application research reveals a useful interaction
 - **WHEN** the observed application has an interaction relevant to the destination project's users

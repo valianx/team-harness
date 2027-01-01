@@ -9,10 +9,10 @@ A provider verdict does not invalidate completed work, mandate corrections or
 create an automatic delivery block. Reports retain the original result, the
 coordinator's disposition and any unverified scope.
 
-The shared [external-tool reference](../skills/spec/references/upstream-tools.md)
+The shared [external-tool reference](../skills/plan/references/upstream-tools.md)
 documents when each capability runs, native invocation, shared workspace outputs,
-installation/update ownership and compatibility limits. It ships with the spec
-skill so Claude Code, Codex and OpenCode read the same integration guidance.
+installation/update ownership and compatibility limits. It ships with the plan
+skill so all four clients read the same integration guidance.
 
 In `gpt-space`, Main retains useful provider results in the bound effort Page.
 Use scoped local operational storage for file outputs. Verify actual destinations and report unsupported

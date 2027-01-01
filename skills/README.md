@@ -40,7 +40,8 @@ native delegation for a bounded independent question when it helps.
 - **PR preparation and publication.** `/th:create-pr` uses the current evidence
   and authorized delivery endpoint.
 - **Development.** `/th:implement` implements and validates a change directly.
-  `/th:spec` and `/th:plan` capture useful intent and tasks in one Markdown plan.
+  Users can explicitly select `analyze` for a read-only assessment of scope and evidence.
+  `/th:plan` captures useful intent and tasks in one Markdown plan.
   `/th:issue` retrieves issue context and `/th:recover` continues retained work.
 - **Workflow skills:** `/th:plan`, `/th:architecture-design`, `/th:plan-review`,
   `/th:ui-design` for product-grounded visual work. `architecture-design` owns

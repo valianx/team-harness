@@ -21,7 +21,9 @@ This document is the authoritative contract, read by `agents/ref-pipeline.md` on
 | B2 | research → next-step | any next action after a research-mode pipeline | "what we do with this" confirmed by the operator |
 | B3 | post-verify → next-step | any next action after Verify (Phase 3.x) completes | confirmed direction for the next step |
 
-**B1 is the generalization in-place of the Discover gate one-shot defined in `docs/discover-phase.md §3`.** The pre-existing gate (frame → clarify → confirm → await response) becomes boundary B1 of this checkpoint. The mechanism is unchanged; only the abstraction is made reusable. `docs/discover-phase.md §3` is updated to reference B1 of this contract rather than describing a standalone one-shot gate.
+B1 historically generalized the Discover gate sequence of framing, clarification,
+confirmation and waiting for a response. The retired guide remains available in
+Git history. Current work uses the selected skill and the user's authorized endpoint.
 
 ---
 
@@ -30,7 +32,9 @@ This document is the authoritative contract, read by `agents/ref-pipeline.md` on
 The pipeline does **not** advance past any boundary unless `00-state.md` records **both**:
 
 **(a) Fresh explicit advance signal** (`checkpoint_advance_fresh: true`)
-The operator's response was a direct answer to the explicit confirmation prompt of the checkpoint — not an advance keyword carried over from an earlier message. This reuses the semantics defined in `docs/discover-phase.md §2`: an advance keyword in the operator's INITIAL message does not satisfy the gate; only a response to the checkpoint prompt counts.
+The historical checkpoint required the operator's response to its explicit
+confirmation prompt. An advance keyword in the initial message did not satisfy
+that historical gate.
 
 **(b) Confirmed functional-clarity artifact** (`functional_clarity_confirmed: true`)
 A short functional statement that describes what the operator wants to build or do — confirmed as accurate by the operator. The guard checks that the artifact **exists** and is **dev-confirmed**. It does NOT evaluate quality, completeness, or approach. The form is the floor; a richer list of behaviours is optional.
@@ -93,7 +97,7 @@ it never advances to a gate on inferred provenance.
 Older runs allowed `--fast`, `[TIER: N]`, or a hotfix phrase to bypass this checkpoint. That route
 is **superseded** and is retained here only as migration history; those values are not active
 selectors and cannot skip a phase, alter canonical full v3, or release a gate. A live operator who
-encounters one receives the explicit posture choices `1 — inline` / `2 — pipeline`, plus `3 — /th:spec` whenever its predicate passes. Choice `1`
+encounters one receives the historical posture choices `1 — inline` / `2 — pipeline`, plus an optional direct planning lane. Choice `1`
 stays direct without checkpoint state; choice `2` enters the normal checkpoint contract above.
 
 ---

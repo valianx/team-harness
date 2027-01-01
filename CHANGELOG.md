@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.0] - 2027-01-01
+
+### Changed
+
+- Select `analyze` explicitly for a read-only assessment of scope, existing contracts and affected consumers. Use `plan` for written tasks or start with `implement` for a clear change.
+- `implement` now checks contract reuse and explains input and output changes, compatibility and validation evidence at delivery.
+- Test Dashboard includes a dark, offline results template with filters, expandable evidence and explicit coverage gaps.
+
+### Removed
+
+- Retired the `spec` skill and the separate intake guide.
+
 ## [4.3.0] - 2026-12-13
 
 ### Changed

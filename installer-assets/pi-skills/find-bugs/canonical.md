@@ -31,7 +31,7 @@ evidence for affected and dependent analysis; preserve completed independent
 work and its limits.
 
 At entry or resumption, read the [shared upstream-tool integration
-reference](../spec/references/upstream-tools.md). Prepare selected tools through
+reference](../plan/references/upstream-tools.md). Prepare selected tools through
 their official owners under native permissions, reuse healthy installations and
 report installed, discoverable and usable states separately. Do not update or
 install unrelated tools, copy upstream skills/rules, or claim readiness from

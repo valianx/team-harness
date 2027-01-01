@@ -12,7 +12,7 @@ returns in the bound effort Page during work.
 
 ## Direct execution decision
 
-Handle bounded work directly. Use `spec` when written intent and tasks help;
+Handle bounded work directly. Use `plan` when written intent and tasks help;
 honor the user's selected method. Reuse authorization for unchanged work, ask
 only for a missing decision or changed effect, preserve unrelated work,
 inspect Git before integration and isolate edits when useful.
@@ -38,7 +38,8 @@ can be addressed and verify the repair.
 
 | Intent | Current skill or reference |
 |---|---|
-| Written intent, tasks and authorized implementation | `skills/spec/SKILL.md` |
+| User explicitly invokes Analyze in chat | `skills/analyze/SKILL.md` |
+| Written intent, tasks and authorized implementation | `skills/plan/SKILL.md` |
 | Design or inspect a proposed solution | `skills/architecture-design/SKILL.md`, `skills/sketch/SKILL.md` |
 | Review an existing PR | `skills/review-pr/SKILL.md` |
 | Diagnose architecture or functional defects | `skills/audit/SKILL.md`, `skills/find-bugs/SKILL.md` |
@@ -46,7 +47,7 @@ can be addressed and verify the repair.
 | Prepare or publish a PR | `skills/create-pr/SKILL.md` |
 | Merge a PR | Existing authorization and native GitHub tools |
 | Research, docs, learning or diagrams | The matching installed skill |
-| Initiative or milestones | `references/ref-intake-flows.md`, `references/ref-dispatch-machinery.md` |
+| Initiative or milestones | `skills/workspace/SKILL.md`, `references/ref-dispatch-machinery.md` |
 | Resume retained work | `skills/resume-session/SKILL.md` for a brief, then the selected skill |
 
 A PR number or URL identifies the target; the user's verb selects review,

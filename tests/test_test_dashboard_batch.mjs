@@ -5,9 +5,67 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import dashboard from "../skills/test-dashboard/templates/results/dashboard.js";
+
+const passed = {id: "A", name: "Payment", origin: "requested", layer: "api",
+  status: "passed", expected: "201", observed: "201", evidence: "trace 1"};
+
+for (const status of ["passed", "failed"]) {
+  test(`keeps an extra ${status} result visible but outside selected totals`, () => {
+    const extra = {...passed, id: "B", status};
+    const report = dashboard.summarize({requiredIds: ["A"], cases: [extra, passed]});
+    assert.deepEqual(report.cases, [passed]);
+    assert.deepEqual(report.additional, [extra]);
+    assert.deepEqual(report.totals, {total: 1, passed: 1, failed: 0, blocked: 0, unverified: 0});
+    assert.equal(report.verdict, "success");
+  });
+}
+
+for (const [label, cases, status, verdict] of [
+  ["missing required case", [{...passed, id: "B"}], "unverified", "incomplete"],
+  ["missing evidence", [{...passed, evidence: " "}], "unverified", "incomplete"],
+  ["not run", [{...passed, status: "not_run"}], "unverified", "incomplete"],
+  ["required failure", [{...passed, status: "failed"}], "failed", "failure"],
+  ["blocked dependency", [{...passed, status: "blocked"}], "blocked", "incomplete"],
+]) {
+  test(label, () => {
+    const report = dashboard.summarize({requiredIds: ["A"], cases});
+    assert.equal(report.cases[0].id, "A");
+    assert.equal(report.totals.total, 1);
+    assert.equal(report.totals[status], 1);
+    assert.equal(report.verdict, verdict);
+  });
+}
+
+test("an empty selection never succeeds", () => {
+  for (const cases of [[], [passed]]) {
+    const report = dashboard.summarize({requiredIds: [], cases});
+    assert.equal(report.verdict, "incomplete");
+    assert.equal(report.totals.total, 0);
+    assert.deepEqual(report.additional, cases);
+  }
+});
 
 const skill = new URL("../skills/test-dashboard/", import.meta.url);
 const script = new URL("scripts/validate-batch.mjs", skill);
+
+test("ships a self-contained results example with explicit required coverage", async () => {
+  const path = "test-dashboard/templates/results/";
+  const aliases = JSON.parse(await readFile(new URL("../../installer-assets/opencode-resources.json", skill)));
+  const html = await readFile(new URL("templates/results/index.html", skill), "utf8");
+  const report = JSON.parse(html.match(/<script id="report" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(report.demo, true);
+  assert.deepEqual(report.requiredIds, report.cases.map(item => item.id));
+  assert.ok(report.cases.some(item => item.status === "not_run"));
+  assert.ok(report.cases.some(item => item.status === "blocked"));
+  for (const file of ["index.html", "dashboard.css", "dashboard.js"]) {
+    const source = await readFile(new URL("templates/results/" + file, skill));
+    assert.equal(aliases[path + file], "skills/" + path + file);
+    for (const root of ["plugins/team-harness/skills/", "installer-assets/pi-skills/"]) {
+      assert.deepEqual(await readFile(new URL("../../" + root + path + file, skill)), source);
+    }
+  }
+});
 const validate = async value => (await import(script)).validateBatch(value);
 const api = () => ({
   schemaVersion: 1, id: "login", name: "Login checks", cases: [{

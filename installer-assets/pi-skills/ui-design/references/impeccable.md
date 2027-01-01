@@ -32,7 +32,7 @@ Update has **no provider selector** and refreshes **all providers recorded in
 that scope**. Inspect actual effects; run only when authorization covers them.
 Otherwise retain usable capabilities and report the exact pending maintenance
 scope. TH update maintains Impeccable only when selected under the
-[dependency maintenance contract](../../spec/references/dependency-maintenance.md),
+[dependency maintenance contract](../../plan/references/dependency-maintenance.md),
 with the same ownership and provider-scope limits.
 
 The researched baseline at source `245ad82def45831dc56a21b683c7a1ff530b06cc`

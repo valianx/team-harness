@@ -60,8 +60,9 @@ assert (root / 'skills/setup/optional.md').is_file(), 'missing shared configurat
 assert 'default_agent' not in config, 'fresh install replaced native general agent'
 assert not list((root / 'agents').glob('*.md')), 'fresh install registered TH agents'
 assert config['instructions'].count(guide.as_posix()) == 1 and guide.is_file()
-for skill in ('spec', 'implement', 'validate', 'review-pr', 'create-pr'):
+for skill in ('analyze', 'plan', 'implement', 'validate', 'review-pr', 'create-pr'):
     assert (root / 'skills' / skill / 'SKILL.md').is_file(), skill
+assert not (root / 'skills/spec/SKILL.md').exists(), 'fresh install registered retired Spec skill'
 config['default_agent'] = 'custom-general'
 config['model'] = 'native/provider-model'
 agent = root / 'agents/custom-general.md'

@@ -12,7 +12,7 @@ access, verify each object/action capability and read back the result. Local
 delivery remains available for reports and other artifacts.
 
 For completed repository changes, continue the Publication phase of
-[the shared development flow](../spec/references/development-phases.md).
+[the shared development flow](../plan/references/development-phases.md).
 Recover the evidence, workspace, review decision and requested endpoint. Local
 completion is valid when no PR is requested; PR preparation does not imply publication.
 

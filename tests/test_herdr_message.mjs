@@ -11,9 +11,9 @@ const base = {
   initiative: "payment-flow",
   repository: "/repos/transactions",
   workspace: "/vault/zippy/2026-08-24_payment-flow",
-  purpose: "coordinate service-owned OpenSpec",
+  purpose: "coordinate service-owned implementation",
   responseRequired: true,
-  message: "Validate your own OpenSpec binding.",
+  message: "Validate your own workspace binding.",
   messageId: "msg-123",
 };
 

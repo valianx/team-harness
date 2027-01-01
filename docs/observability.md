@@ -127,9 +127,9 @@ Core event names are:
 | `kg_write` | One reason-coded knowledge write batch; no `kg.started` family |
 | `compaction.trigger` | Context-compaction breadcrumb |
 
-There is no `plan_structure` event in v5: the former deterministic plan-structure phase is
-retired. Design validates the bound OpenSpec change and the freshness of Main's read-only
-projection; invalid or missing artifacts return through the normal design correction path.
+Historical v5 records omitted `plan_structure` after retiring the deterministic
+plan-structure phase. Their design stage validated a bound planning change and
+its read-only projection. Current work uses the selected skill's evidence.
 
 ### Declared Codex agent lifecycle
 
@@ -141,9 +141,9 @@ it directly observes. It does not mine rollouts, callbacks, transcripts,
 prompts, tool output, or native IDs to fill the schema.
 
 Agent telemetry uses the universal `ts`, `event`, and `feature` envelope plus
-one concise `observation`. Role and task labels are optional diagnostics; only
-the exact architect/design pair is interpreted by the OpenSpec Gate-1
-preflight. Close records `status`. SLA observations do not require attempt
+one concise `observation`. Role and task labels are optional diagnostics.
+Historical Gate-1 preflights interpreted the architect/design pair.
+Close records `status`. SLA observations do not require attempt
 ordinals, context strategies, follow-up counters, heartbeat fields, artifact
 probes, quality verdicts, or per-attempt metrics. Older events may retain those
 fields and remain readable without migration.
@@ -431,7 +431,8 @@ Each service-scoped event carries a `service` key so `/trace` can group events b
 
 Service-scoped `phase.*` and agent events carry a `service` key in this same
 stream. Service directories may contain validation evidence but never a second
-gate stream. One consolidated Gate-1 event binds the ordered OpenSpec aggregate.
+gate stream. Historical consolidated Gate-1 events bound the ordered service
+planning identities.
 
 **`/th:pipelines` and `/trace` rendering.** Both read the coordinator's generated
 control projection, bound workspace inputs and ordered service identities,

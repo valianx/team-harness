@@ -4,8 +4,8 @@ Developer mode no longer replaces the native general agent. TH provides skills
 for written intent, implementation, review and delivery; the host supplies
 permissions, sandboxing, approvals and sessions.
 
-Useful collaboration guidance remains: discover the current skills, use spec
-when decisions and tasks help, delegate bounded questions as needed,
+Useful collaboration guidance remains: discover the current skills, honor an
+explicit user choice of `analyze` and use `plan` when tasks help, delegate bounded questions as needed,
 keep shared local/Obsidian workspace context, and respect language/voice preferences.
 Reviewers contribute evidence and recommendations; Main judges them.
 

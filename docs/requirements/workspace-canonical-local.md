@@ -244,7 +244,7 @@ survive configuration-persistence failure as partial readiness with a repair
 action, without creating a replacement. Text Page creation SHALL NOT be claimed
 to have an exactly-once guarantee.
 
-#### Scenario: Direct work and spec share workspace context
+#### Scenario: Direct work and planning share workspace context
 - **WHEN** either workflow resolves an existing effort
 - **THEN** it reuses the selected locator and makes context updates under its existing native authorization.
 
@@ -267,7 +267,7 @@ material unresolved design decisions require resolution before dependent work.
 - **WHEN** the user requests a preview during development
 - **THEN** Main creates the relevant sketch in the same selected workspace and incorporates agreed decisions without a second approval ceremony.
 
-#### Scenario: The user requests a preview during spec work
+#### Scenario: The user requests a preview during planning
 - **WHEN** the user asks to see the proposed interface, contract or interaction before implementation
 - **THEN** Main creates or reuses the relevant sketch in the same local or Obsidian workspace and presents it through the existing design discussion
 
@@ -285,7 +285,7 @@ material unresolved design decisions require resolution before dependent work.
 
 #### Scenario: Database and frontend work share one design phase
 - **WHEN** work affects both the database and frontend
-- **THEN** its Spec phase presents both applicable previews, links them from the same workspace plan and records agreed decisions in canonical intent before Implementation
+- **THEN** the current agent presents both applicable previews, links them from the same workspace plan and records agreed decisions in canonical intent before implementation
 
 #### Scenario: Resume or direct implementation has no applicable preview
 - **WHEN** implementation is requested directly or resumed and its database model or frontend wireframe is missing or stale

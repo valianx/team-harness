@@ -70,6 +70,20 @@ offline state or moved/deleted/renamed Pages preserve the locator and pending
 operation. Independent authorized work may continue when it needs no unavailable
 context. Do not create a replacement Page or local context home.
 
+## Milestones and initiatives
+
+Match a named milestone to its existing plan and workspace. Reuse that home
+across dates and retain progress in the existing tasks and summaries. A missing
+legacy control log does not prevent continuation. Execute dependent milestones
+in order and give independent work clear ownership.
+
+An initiative groups related repositories around a common outcome. Reuse one
+whose identity and repositories match the request. Worktrees of one repository
+remain the same project. Keep one shared overview with one row per project and
+update it in place. Ask only when multiple plausible initiatives would change
+the scope or destination. For sequencing and the overview, use
+[initiative coordination](../../references/ref-dispatch-machinery.md).
+
 ## Keep context useful
 
 Write context notes as Markdown (`.md`) in the selected file workspace in local

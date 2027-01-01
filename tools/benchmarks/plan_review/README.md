@@ -6,7 +6,7 @@ for preparation, reporting and tests. Live execution also needs the selected
 native CLI and its existing authentication. The runner installs nothing and
 does not read or copy credentials or change provider settings.
 
-`spec` is the default. The `pipeline` label is retained for historical comparisons. This measures one structured
+`plan` is the default. The `spec` and `pipeline` labels remain available for historical comparisons. This measures one structured
 textual plan review, including its proposed correction, coverage and preservation
 checks. It does not execute either workflow, implement the proposed plan, measure
 coordinator repairs or observe the total consumption of a development session.
@@ -22,7 +22,7 @@ rejected before writing evidence. The examples below use an ignored workspace.
 python3 tools/benchmarks/plan_review/benchmark.py prepare \
   --repo . --baseline-ref '<baseline-commit>' --candidate-ref '<candidate-commit>' \
   --out workspaces/plan-review-ab/study \
-  --runtimes codex --flows spec --cases all \
+  --runtimes codex --flows plan --cases all \
   --repetitions 2 --seed 42 --workers 1 --timeout 180 \
   --codex-model '<model-id>' --codex-effort '<effort>'
 
@@ -32,11 +32,15 @@ python3 tools/benchmarks/plan_review/benchmark.py summarize \
 
 Preparation calls no models. It freezes `agents/plan-reviewer.md`,
 `skills/plan-review/SKILL.md` and
-`skills/spec/references/development-phases.md` from each commit, together with
+`skills/plan/references/development-phases.md` from each commit, together with
 prompts, fixtures, answer schema, commands, seed, repetitions and concurrency.
 The manifest records commits/trees, source/file, case, runner and protocol hashes.
 Only source bodies and case inputs reach the model: source frontmatter, variant
 labels, commit identities and case oracles are excluded.
+
+Historical revisions use `agents/plan-reviewer.md` or
+`skills/spec/references/development-phases.md` when their current paths are absent.
+The snapshot records the actual paths and contents from each immutable revision.
 
 Each runtime uses the same explicitly chosen model and effort for A and B.
 `codex` and `claude` resolve through `PATH`; `--codex-binary` and

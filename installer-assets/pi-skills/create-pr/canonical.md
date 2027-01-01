@@ -12,7 +12,7 @@ issue-closing actions each retain their existing scope.
 
 ## Checkpoint 1: prepare the candidate
 
-This is candidate assembly within [the shared development phases](../spec/references/development-phases.md).
+This is candidate assembly within [the shared development phases](../plan/references/development-phases.md).
 Recover the existing plan, selected capabilities and exact evidence links. Resolve
 missing relevant validation within the authorized scope; do not restart completed
 stages, relabel stale receipts or treat pending accepted review as declined.
@@ -45,7 +45,7 @@ unrelated commit or change global settings to repair a local gap.
 - Confirm applicable repository-owned requirements and delivery checks. Link
   completed provider assessments when they still apply.
 - When independent author review applies, follow
-  [author review](../spec/references/author-review.md). Honor explicit
+  [author review](../plan/references/author-review.md). Honor explicit
   review-before-publication instructions and keep each result and correction
   tied to its candidate.
 - Keep the draft body in declared local operational storage when a file is needed.

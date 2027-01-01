@@ -13,7 +13,7 @@ Pi owns the package declaration and resource discovery. Use `/reload` to activat
 changed resources, `pi update <source>` to reconcile that package, and
 `pi remove <source>` to unregister it. Pinned references remain pinned.
 Use `/skill:th-setup` only to customize TH preferences. Workflow names have the `th-` prefix,
-for example `/skill:th-spec` and `/skill:th-review-pr`.
+for example `/skill:th-plan` and `/skill:th-review-pr`.
 
 ## Select the workspace
 

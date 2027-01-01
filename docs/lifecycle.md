@@ -4,8 +4,9 @@ Team Harness ships one canonical role system to Claude Code (CC), Codex,
 opencode and Pi. Pi owns its native package, extension and generated skill
 lifecycle; see the [Pi runtime guide](./pi-runtime.md). The table retains the detailed CC/opencode comparison; Codex uses the
 same tag/version namespace, consumes the tagged Git tree through its repository
-marketplace. Use `init` for intake, `spec` for a Markdown plan or `implement`
-for a direct change. Setup configures preferences. See
+marketplace. Use `init` to frame a task, `plan` for a task sequence or `implement`
+for a direct change. The user can explicitly choose `analyze` to investigate
+scope and evidence. Setup configures preferences. See
 [`codex-runtime.md`](./codex-runtime.md).
 
 Each stage is marked:

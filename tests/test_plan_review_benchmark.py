@@ -49,8 +49,12 @@ def make_repository(repo):
     git("init", "-q")
     (repo / ".gitignore").write_text("/ignored-output/\n", encoding="utf-8")
     for version in ["baseline", "candidate"]:
+        development = ("skills/spec/references/development-phases.md" if version == "baseline"
+                       else "skills/plan/references/development-phases.md")
+        if version == "candidate":
+            (repo / "skills/spec/references/development-phases.md").unlink()
         for name in ("agents/plan-reviewer.md", "skills/plan-review/SKILL.md",
-                     "skills/spec/references/development-phases.md"):
+                     development):
             path = repo / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("---\nmodel: fixture-hidden\n---\n" + version + " guidance\n",
@@ -78,7 +82,7 @@ def make_runtime_manifest(out, scripts, workers=1):
         (directory / "cwd").mkdir(parents=True)
         (directory / "prompt.txt").write_text("Review only", encoding="utf-8")
         trials.append({"trial_id": tid, "pair_id": index // 2 + 1, "runtime": "codex",
-                       "case_id": "producer_order", "flow": "spec", "variant": "AB"[index % 2],
+                       "case_id": "producer_order", "flow": "plan", "variant": "AB"[index % 2],
                        "prompt_sha256": __import__("hashlib").sha256(b"Review only").hexdigest(),
                        "config": dict(config),
                        "command": BENCH.native_command("codex", **config, cwd=directory / "cwd",
@@ -96,13 +100,27 @@ class BenchmarkTests(unittest.TestCase):
     def setUp(self):
         self.assertIsNotNone(BENCH, "Benchmark behavior is not implemented yet")
 
+    def test_snapshot_follows_development_guide_move_between_revisions(self):
+        with tempfile.TemporaryDirectory(prefix="th-plan-review-snapshot-") as tmp:
+            repo = make_repository(Path(tmp) / "repository")
+            baseline = BENCH.snapshot(repo, "HEAD~1")
+            candidate = BENCH.snapshot(repo, "HEAD")
+            old_path = "skills/spec/references/development-phases.md"
+            new_path = "skills/plan/references/development-phases.md"
+            self.assertIn(old_path, baseline["files"])
+            self.assertNotIn(new_path, baseline["files"])
+            self.assertIn(new_path, candidate["files"])
+            self.assertNotIn(old_path, candidate["files"])
+            self.assertEqual(candidate["file_sha256"][new_path],
+                             __import__("hashlib").sha256(candidate["files"][new_path].encode()).hexdigest())
+
     def test_seeded_order_is_balanced_within_each_runtime_and_flow(self):
         # Catches fixed AB order or balance achieved only by mixing runtimes.
-        pairs = BENCH.balanced_pairs(["a", "b", "c", "d"], ["codex", "claude"], ["spec", "pipeline"], 2, 691)
-        self.assertEqual(pairs, BENCH.balanced_pairs(["a", "b", "c", "d"], ["codex", "claude"], ["spec", "pipeline"], 2, 691))
-        self.assertNotEqual(pairs, BENCH.balanced_pairs(["a", "b", "c", "d"], ["codex", "claude"], ["spec", "pipeline"], 2, 692))
+        pairs = BENCH.balanced_pairs(["a", "b", "c", "d"], ["codex", "claude"], ["plan", "pipeline"], 2, 691)
+        self.assertEqual(pairs, BENCH.balanced_pairs(["a", "b", "c", "d"], ["codex", "claude"], ["plan", "pipeline"], 2, 691))
+        self.assertNotEqual(pairs, BENCH.balanced_pairs(["a", "b", "c", "d"], ["codex", "claude"], ["plan", "pipeline"], 2, 692))
         for runtime in ["codex", "claude"]:
-            for flow in ["spec", "pipeline"]:
+            for flow in ["plan", "pipeline"]:
                 orders = [p["order"] for p in pairs if p["runtime"] == runtime and p["flow"] == flow]
                 self.assertEqual(orders.count(["A", "B"]), 4)
                 self.assertEqual(orders.count(["B", "A"]), 4)
@@ -282,7 +300,7 @@ class BenchmarkTests(unittest.TestCase):
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
                 BENCH.summarize(SimpleNamespace(manifest=out / "manifest.json"))
-            group = json.loads(output.getvalue())["groups"]["codex/spec/A"]
+            group = json.loads(output.getvalue())["groups"]["codex/plan/A"]
             self.assertEqual(group["valid_reviews"], 0)
             self.assertEqual(group["errors"], 1)
             self.assertEqual(group["tokens"]["total_tokens"]["sum_reported"], 110)
@@ -402,7 +420,7 @@ class BenchmarkTests(unittest.TestCase):
     def test_preparation_pins_workers_runner_and_protocol_identity(self):
         # A changed execution protocol must be visible and must stop reuse before a launch.
         with tempfile.TemporaryDirectory(prefix="th-plan-review-") as tmp:
-            args = SimpleNamespace(out=Path(tmp), cases_file=ROOT / "cases.json", cases="producer_order", runtimes="codex", flows="spec", repetitions=1, seed=691, timeout=2,
+            args = SimpleNamespace(out=Path(tmp), cases_file=ROOT / "cases.json", cases="producer_order", runtimes="codex", flows="plan", repetitions=1, seed=691, timeout=2,
                                    repo=make_repository(Path(tmp) / "repo"), baseline_ref="HEAD~1", candidate_ref="HEAD",
                                    codex_binary=sys.executable, codex_model="gpt-6.1-sol", codex_effort="max", claude_binary="unused", claude_model=None, claude_effort=None, workers=2)
             with contextlib.redirect_stdout(io.StringIO()):
@@ -461,7 +479,7 @@ else:
                                       env=environment, cwd=base, capture_output=True, text=True, timeout=15)
             prepared = cli("prepare", "--repo", repo, "--baseline-ref", "HEAD~1", "--candidate-ref", "HEAD",
                            "--out", output, "--cases", "producer_order", "--runtimes", "codex,claude",
-                           "--flows", "spec", "--repetitions", "2", "--codex-model", "fixture-model",
+                           "--flows", "plan", "--repetitions", "2", "--codex-model", "fixture-model",
                            "--codex-effort", "high", "--claude-model", "fixture-model", "--claude-effort", "high")
             self.assertEqual(prepared.returncode, 0, prepared.stderr)
             self.assertFalse(calls.exists())
@@ -471,6 +489,9 @@ else:
             snapshots = json.loads((output / "snapshots.json").read_text())
             self.assertNotEqual(snapshots["A"]["commit"], snapshots["B"]["commit"])
             self.assertIn("baseline", snapshots["A"]["files"]["agents/plan-reviewer.md"])
+            self.assertIn("skills/spec/references/development-phases.md", snapshots["A"]["files"])
+            self.assertIn("skills/plan/references/development-phases.md", snapshots["B"]["files"])
+            self.assertNotIn("skills/spec/references/development-phases.md", snapshots["B"]["files"])
             (repo / "agents/plan-reviewer.md").write_text("uncommitted change")
             summary = cli("summarize", "--manifest", output / "manifest.json")
             self.assertEqual(summary.returncode, 0, summary.stderr)
@@ -508,7 +529,7 @@ else:
         with tempfile.TemporaryDirectory(prefix="th-plan-review-output-") as tmp:
             base = Path(tmp)
             repo = make_repository(base / "repo")
-            common = dict(cases_file=ROOT / "cases.json", cases="producer_order", runtimes="codex", flows="spec",
+            common = dict(cases_file=ROOT / "cases.json", cases="producer_order", runtimes="codex", flows="plan",
                           repetitions=1, seed=42, timeout=2, repo=repo, baseline_ref="HEAD~1", candidate_ref="HEAD",
                           codex_binary="codex", codex_model="fixture-model", codex_effort="high",
                           claude_binary="claude", claude_model=None, claude_effort=None, workers=1)
@@ -624,7 +645,7 @@ else:
             with contextlib.redirect_stdout(output):
                 BENCH.summarize(SimpleNamespace(manifest=base / "current/manifest.json"))
             summary = json.loads(output.getvalue())
-            group = summary["groups"]["codex/spec/A"]
+            group = summary["groups"]["codex/plan/A"]
             self.assertEqual(group["valid_reviews"], 0)
             self.assertEqual(group["excluded_evidence"], 1)
             self.assertIsNone(group["tokens"]["total_tokens"]["sum_reported"])

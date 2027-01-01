@@ -1,9 +1,9 @@
 # Deterministic Quality Runner
 
-The maintained quality-runner guide lives with the `spec` skill so the same
-workflow reference is available to Codex, Claude Code and OpenCode:
+The maintained quality-runner guide lives with the `plan` skill and supplies
+the shared workflow reference to all four clients.
 
-[Quality runner reference](../skills/spec/references/quality-runner.md)
+[Quality runner reference](../skills/plan/references/quality-runner.md)
 
 This file remains a repository-facing pointer for contributors. The runner
 itself is a diagnostic evidence tool: it records exact checks against one

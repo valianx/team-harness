@@ -98,7 +98,8 @@ test("native Pi installs, discovers, reloads and removes TH in a custom root wit
     assert.ok(first.probe.allTools.includes("th_workspace_context"), client.diagnostics());
     assert.ok(!first.probe.allTools.some((name) => name.startsWith("th_worker_")));
     assert.ok(!first.commands.some((command) => command.name === "th-worker-models"));
-    for (const name of ["skill:th-spec", "skill:th-workspace", "skill:th-setup", "skill:th-review-pr", "skill:th-verify"]) assert.ok(first.commands.some((command) => command.name === name), name);
+    for (const name of ["skill:th-analyze", "skill:th-plan", "skill:th-workspace", "skill:th-setup", "skill:th-review-pr", "skill:th-verify"]) assert.ok(first.commands.some((command) => command.name === name), name);
+    assert.ok(!first.commands.some((command) => command.name === "skill:th-spec"));
     assert.ok(first.commands.some((command) => command.name === "th-native-reload"));
     assert.equal((await client.request("prompt", { message: "/th-native-reload" })).disposition, "handled");
     const second = await snapshot(client);
@@ -118,7 +119,7 @@ test("native Pi installs, discovers, reloads and removes TH in a custom root wit
   try {
     const removed = await snapshot(client);
     assert.ok(!removed.probe.allTools.includes("th_workspace_context"));
-    assert.ok(!removed.commands.some((command) => command.name === "skill:th-spec"));
+    for (const name of ["skill:th-analyze", "skill:th-plan"]) assert.ok(!removed.commands.some((command) => command.name === name));
   } finally { assert.equal((await client.close()).code, 0); }
   t.diagnostic("Pi 1.3.0 native package lifecycle and handled commands; external model requests: 0");
 });

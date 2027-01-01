@@ -121,11 +121,11 @@ After installing, two optional scaffolds are available via `/th:bootstrap`:
 
 ## Implementing fixes and features
 
-After install, the native general agent discovers TH skills and coordinates the workflow you select. In Claude Code, use `spec` for written intent and independent review, or `implement` for an agreed task:
+After install, the native general agent discovers TH skills and coordinates the workflow you select. Use `plan` to sequence agreed work or `implement` for a clear task. The user can explicitly choose `analyze` in chat to investigate scope and evidence. The agent does not select it automatically, and an analysis-only request ends with the findings.
 
 ```
-/th:spec fix the pagination bug in the users list
-/th:spec add an export-to-CSV feature to the invoices page
+/th:plan fix the pagination bug in the users list
+/th:plan add an export-to-CSV feature to the invoices page
 /th:implement refactor the auth middleware to use the new JWT library
 ```
 

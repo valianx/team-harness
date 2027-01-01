@@ -7,7 +7,7 @@ description: "Update the Pi-owned Team Harness package, reconcile settings, and 
 
 # Update Team Harness in Pi
 
-For a TH update, execute [selected TH dependency maintenance](../spec/references/dependency-maintenance.md)
+For a TH update, execute [selected TH dependency maintenance](../plan/references/dependency-maintenance.md)
 from the validated resulting snapshot as an independent pass before the final report.
 Use the consuming operator’s active project/host selections, not this repository’s
 development dependencies. Keep dependency outcomes separate from native TH update
@@ -52,7 +52,7 @@ Report invalid preferences and incomplete maintenance as diagnostics. The update
 leaves remote Pages untouched.
 
 When the operator selected an upstream provider update, use only its owner and
-Pi route from [upstream tools](../spec/references/upstream-tools.md), preserving
+Pi route from [upstream tools](../plan/references/upstream-tools.md), preserving
 its selected root/scope. Maintain only selected TH dependencies through the
 shared maintenance pass; preserve unrelated providers. Check installed, discoverable and usable
 states independently.

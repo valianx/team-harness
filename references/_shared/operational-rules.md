@@ -11,6 +11,12 @@ operator's configured language for conversation prose; keep commands, paths,
 identifiers and any provider-defined fields in English. Report evidence instead
 of narrating tool use.
 
+Use the user's requested language immediately. Keep a session preference in the
+conversation. An explicit request to remember it uses the active runtime's TH
+configuration and preserves unrelated keys and secrets. Use the installed
+`learn-english` skill for correction and immersion preferences. Enabling
+corrections does not change the response language without a request.
+
 ## Assignment and ownership
 
 Main assigns a bounded objective, owned files or a read-only scope, the

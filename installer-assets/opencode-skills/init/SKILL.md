@@ -1,6 +1,6 @@
 ---
 name: init
-description: "Discover Team Harness workflows and begin lightweight intake."
+description: "Discover Team Harness workflows and select the next useful step."
 metadata:
   team-harness/config: "__TEAM_HARNESS_OPENCODE_CONFIG__"
 ---

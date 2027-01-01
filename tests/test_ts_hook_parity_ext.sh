@@ -25,7 +25,7 @@ else
     ss_status=$?
     ss_context=$(printf '%s' "$ss_output" | node -e 'let s=""; process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s||"{}").hookSpecificOutput?.additionalContext||""))}catch{}})' 2>/dev/null)
     rm -rf "$ss_home"
-    if [ "$ss_status" -eq 0 ] && printf '%s' "$ss_context" | grep -qF "Team Harness workflow discovery" && printf '%s' "$ss_context" | grep -qF "/th:spec"; then
+    if [ "$ss_status" -eq 0 ] && printf '%s' "$ss_context" | grep -qF "Team Harness workflow discovery" && printf '%s' "$ss_context" | grep -qF "Reserve analyze for explicit user invocation" && printf '%s' "$ss_context" | grep -qF "/th:plan"; then
         assert_pass "SessionStart exposes workflow discovery"
     else
         assert_fail "SessionStart workflow discovery is missing"
