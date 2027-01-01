@@ -19,7 +19,8 @@ const labels = {
   api: "Backend", ui: "Frontend", flow: "Integrated", name: "Requirement",
   expected: "Expected", observed: "Observed", evidence: "Evidence",
   missing: "Not recorded", empty: "No matching results", clear: "Clear filters",
-  invalid: "Invalid report", noData: "No cases reported"
+  invalid: "Invalid report", noData: "No required cases",
+  additional: "Additional results outside the selection"
 };
 const statuses = ["passed", "failed", "blocked", "unverified"];
 const origins = ["requested", "discovered", "edge"];
@@ -28,7 +29,37 @@ const marks = {passed: "✓", failed: "×", blocked: "−", unverified: "?"};
 const present = value => typeof value === "string" && value.trim().length > 0;
 const normalize = value => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
+function summarize(report) {
+  const results = new Map();
+  for (const item of report.cases) {
+    if (!present(item.id) || results.has(item.id) || !present(item.name) ||
+        !origins.includes(item.origin) || !layers.includes(item.layer)) throw Error("Invalid case");
+    const documented = [item.expected, item.observed, item.evidence].every(present);
+    const status = item.status === "error" ? "blocked" :
+      !statuses.includes(item.status) || (item.status === "passed" && !documented)
+        ? "unverified" : item.status;
+    results.set(item.id, {...item, status});
+  }
+
+  // Compare against the original selection, independently of collected outcomes.
+  const required = new Set(report.requiredIds);
+  if (!Array.isArray(report.requiredIds) || required.size !== report.requiredIds.length)
+    throw Error("Invalid selection");
+  const cases = [];
+  for (const id of required) {
+    if (!present(id)) throw Error("Invalid identity");
+    cases.push(results.get(id) || {id, status: "unverified"});
+    results.delete(id);
+  }
+  const totals = { total: cases.length };
+  for (const key of statuses) totals[key] = cases.filter(item => item.status === key).length;
+  const verdict = totals.failed ? "failure" :
+    totals.total && totals.passed === totals.total ? "success" : "incomplete";
+  return {cases, additional: [...results.values()], totals, verdict};
+}
+
 function render(report) {
+  const {cases, additional, totals, verdict} = summarize(report);
   const t = {...labels, ...report.labels};
   document.documentElement.lang = report.lang || "en";
   get("demo").hidden = report.demo === false;
@@ -38,31 +69,6 @@ function render(report) {
     field.append(make("span", t[key]), make("strong", report[key] || t.missing));
     get("meta").append(field);
   }
-
-  const ids = new Set();
-  const cases = report.cases.map(item => {
-    if (!present(item.id) || ids.has(item.id) || !present(item.name) ||
-        !origins.includes(item.origin) || !layers.includes(item.layer)) throw Error("Invalid case");
-    ids.add(item.id);
-    const documented = [item.expected, item.observed, item.evidence].every(present);
-    const status = item.status === "error" ? "blocked" :
-      !statuses.includes(item.status) || (item.status === "passed" && !documented)
-        ? "unverified" : item.status;
-    return {...item, status};
-  });
-
-  // Compare against the original selection, independently of collected outcomes.
-  const required = new Set(report.requiredIds);
-  if (!Array.isArray(report.requiredIds) || required.size !== report.requiredIds.length ||
-      (!required.size && cases.length)) throw Error("Invalid selection");
-  for (const id of required) {
-    if (!present(id)) throw Error("Invalid identity");
-    if (!ids.has(id)) cases.push({id, name: t.missing, status: "unverified"});
-  }
-  const totals = { total: cases.length };
-  for (const key of statuses) totals[key] = cases.filter(item => item.status === key).length;
-  const verdict = totals.failed ? "failure" :
-    totals.total && totals.passed === totals.total ? "success" : "incomplete";
   const state = {failure: "failed", success: "passed", incomplete: "blocked"}[verdict];
   get("verdict").className = state;
   get("verdict").replaceChildren(mark(state), document.createTextNode(t[verdict]));
@@ -93,12 +99,12 @@ function render(report) {
     document.querySelector(".columns").append(make("span", t[key]));
   }
   const first = cases.find(item => item.status === "failed") || cases.find(item => item.status !== "passed");
-  const rows = cases.map(item => {
+  function resultRow(item) {
     const details = document.createElement("details");
     details.open = item === first;
     const summary = make("summary", "", "row");
     const title = make("span", "", "title");
-    title.append(make("code", item.id), make("strong", item.name));
+    title.append(make("code", item.id), make("strong", item.name || t.missing));
     const badge = make("span", t[item.status + "Case"] || t[item.status], "badge " + item.status);
     badge.prepend(mark(item.status));
     const origin = make("span", t[item.origin] || t.missing, "origin");
@@ -111,8 +117,17 @@ function render(report) {
       info.append(group);
     }
     details.append(summary, info);
+    return details;
+  }
+  if (additional.length) {
+    get("extra-heading").textContent = t.additional;
+    for (const item of additional) get("additional").querySelector(".list").append(resultRow(item));
+    get("additional").hidden = false;
+  }
+  const rows = cases.map(item => {
+    const details = resultRow(item);
     get("results").append(details);
-    return {details, item, text: normalize(item.id + " " + item.name)};
+    return {details, item, text: normalize(item.id + " " + (item.name || t.missing))};
   });
   function filter() {
     const query = normalize(get("search").value.trim());
@@ -144,10 +159,14 @@ function mark(status) {
   return icon;
 }
 
-try {
-  render(JSON.parse(get("report").textContent));
-} catch {
-  get("verdict").className = "failed";
-  get("verdict").textContent = labels.invalid;
-  get("filters").hidden = true;
+if (typeof document === "undefined") {
+  module.exports = {summarize};
+} else {
+  try {
+    render(JSON.parse(get("report").textContent));
+  } catch {
+    get("verdict").className = "failed";
+    get("verdict").textContent = labels.invalid;
+    get("filters").hidden = true;
+  }
 }

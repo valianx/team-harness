@@ -40,6 +40,7 @@ h2 { font-size: 1.35rem; letter-spacing: -.025em }
 .unverified { --color: #9da9c1; --ink: #d2d9e9; --wash: #292f3d }
 .mark { display: inline-grid; place-items: center; background: var(--color); color: #111217; border-radius: 50%; width: 16px; height: 16px; font: bold 12px/1 Arial; flex-shrink: 0 }
 #verdict .mark { width: 26px; height: 26px; font-size: 21px }
+#additional h2 { margin: 32px 0 16px }
 .section-heading { gap: 12px }
 #count { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums }
 #filters { gap: 12px; margin: 16px 0 }

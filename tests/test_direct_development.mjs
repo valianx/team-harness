@@ -4,6 +4,14 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+for (const [path, control] of [
+  ["skills/analyze/SKILL.md", /^disable-model-invocation: true$/m],
+  ["installer-assets/pi-skills/analyze/SKILL.md", /^disable-model-invocation: true$/m],
+  ["installer-assets/opencode-skills/analyze/SKILL.md", /^  opencode\/autoinvoke: "false"$/m],
+  ["plugins/team-harness/skills/analyze/agents/openai.yaml", /^policy:\r?\n  allow_implicit_invocation: false$/m],
+]) {
+  assert.match(await readFile(join(root, path), "utf8"), control, path);
+}
 const packages = [
   "skills",
   "plugins/team-harness/skills",

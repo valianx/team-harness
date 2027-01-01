@@ -64,6 +64,11 @@ consumer's declared retry/fixture policy.
 
 ## Result shape
 
+In the static report, `requiredIds` defines the selection. Only those IDs
+contribute to totals, proportions, filters and the verdict. Show additional
+results separately. A missing required ID counts as unverified. An empty
+selection is incomplete even when additional cases passed.
+
 Keep results addressable by run ID and case ID, with:
 
 - Status: `not_run`, `queued`, `running`, `passed`, `failed`, `skipped`, `blocked`,

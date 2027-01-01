@@ -1,6 +1,7 @@
 
 # Analyze
 
+Proceed only when the user explicitly invokes Analyze in chat.
 Work read-only in the current chat. Recover the goal, exclusions, constraints
 and prior decisions from relevant task and project context. Check nearby
 patterns, tests and actual behavior. Separate evidence from assumptions.

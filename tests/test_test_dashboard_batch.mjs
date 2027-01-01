@@ -5,6 +5,46 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import dashboard from "../skills/test-dashboard/templates/results/dashboard.js";
+
+const passed = {id: "A", name: "Payment", origin: "requested", layer: "api",
+  status: "passed", expected: "201", observed: "201", evidence: "trace 1"};
+
+for (const status of ["passed", "failed"]) {
+  test(`keeps an extra ${status} result visible but outside selected totals`, () => {
+    const extra = {...passed, id: "B", status};
+    const report = dashboard.summarize({requiredIds: ["A"], cases: [extra, passed]});
+    assert.deepEqual(report.cases, [passed]);
+    assert.deepEqual(report.additional, [extra]);
+    assert.deepEqual(report.totals, {total: 1, passed: 1, failed: 0, blocked: 0, unverified: 0});
+    assert.equal(report.verdict, "success");
+  });
+}
+
+for (const [label, cases, status, verdict] of [
+  ["missing required case", [{...passed, id: "B"}], "unverified", "incomplete"],
+  ["missing evidence", [{...passed, evidence: " "}], "unverified", "incomplete"],
+  ["not run", [{...passed, status: "not_run"}], "unverified", "incomplete"],
+  ["required failure", [{...passed, status: "failed"}], "failed", "failure"],
+  ["blocked dependency", [{...passed, status: "blocked"}], "blocked", "incomplete"],
+]) {
+  test(label, () => {
+    const report = dashboard.summarize({requiredIds: ["A"], cases});
+    assert.equal(report.cases[0].id, "A");
+    assert.equal(report.totals.total, 1);
+    assert.equal(report.totals[status], 1);
+    assert.equal(report.verdict, verdict);
+  });
+}
+
+test("an empty selection never succeeds", () => {
+  for (const cases of [[], [passed]]) {
+    const report = dashboard.summarize({requiredIds: [], cases});
+    assert.equal(report.verdict, "incomplete");
+    assert.equal(report.totals.total, 0);
+    assert.deepEqual(report.additional, cases);
+  }
+});
 
 const skill = new URL("../skills/test-dashboard/", import.meta.url);
 const script = new URL("scripts/validate-batch.mjs", skill);
