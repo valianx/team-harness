@@ -8,6 +8,24 @@ import test from "node:test";
 
 const skill = new URL("../skills/test-dashboard/", import.meta.url);
 const script = new URL("scripts/validate-batch.mjs", skill);
+
+test("ships a self-contained results example with explicit required coverage", async () => {
+  const path = "test-dashboard/templates/results/";
+  const aliases = JSON.parse(await readFile(new URL("../../installer-assets/opencode-resources.json", skill)));
+  const html = await readFile(new URL("templates/results/index.html", skill), "utf8");
+  const report = JSON.parse(html.match(/<script id="report" type="application\/json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(report.demo, true);
+  assert.deepEqual(report.requiredIds, report.cases.map(item => item.id));
+  assert.ok(report.cases.some(item => item.status === "not_run"));
+  assert.ok(report.cases.some(item => item.status === "blocked"));
+  for (const file of ["index.html", "dashboard.css", "dashboard.js"]) {
+    const source = await readFile(new URL("templates/results/" + file, skill));
+    assert.equal(aliases[path + file], "skills/" + path + file);
+    for (const root of ["plugins/team-harness/skills/", "installer-assets/pi-skills/"]) {
+      assert.deepEqual(await readFile(new URL("../../" + root + path + file, skill)), source);
+    }
+  }
+});
 const validate = async value => (await import(script)).validateBatch(value);
 const api = () => ({
   schemaVersion: 1, id: "login", name: "Login checks", cases: [{

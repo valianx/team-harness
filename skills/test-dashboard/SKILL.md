@@ -1,9 +1,23 @@
 ---
 name: test-dashboard
-description: Create or adapt a simple functional test dashboard in a consumer project, with selectable API and frontend batches and per-case results. Use after development is ready for functional validation.
+description: Present functional results by requirement or adapt a consumer dashboard for API and frontend batches. Use after development for functional validation.
 ---
 
-# Test dashboard
+# Test Dashboard
+
+## Results only
+
+For a results report, copy the [static template](templates/results/index.html)
+with its sibling CSS and JS. Replace the embedded `report` JSON with the full
+required case inventory and redacted observations. Keep `requiredIds` independent
+of collected results. Use `requested`, `discovered` or `edge` for origin and
+`api`, `ui` or `flow` for layer. Escape `<` as `\u003c`
+when serializing JSON into HTML. Set `demo` to false only for real evidence.
+Choose backend, product UI or integrated checks per requirement. Include
+requested cases, findings during development and agent-identified edge cases,
+even when blocked or unverified. Open the file locally and stop here.
+
+## Consumer dashboard
 
 Prepare a clean interface for inspecting and running functional cases in the
 consumer application. A functional API case consumes the actual endpoint and

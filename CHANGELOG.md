@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Select `analyze` explicitly for a read-only assessment of scope, existing contracts and affected consumers. Use `plan` for written tasks or start with `implement` for a clear change.
 - `implement` now checks contract reuse and explains input and output changes, compatibility and validation evidence at delivery.
+- Test Dashboard includes a dark, offline results template with filters, expandable evidence and explicit coverage gaps.
 
 ### Removed
 
