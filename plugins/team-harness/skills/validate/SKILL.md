@@ -5,7 +5,7 @@ description: Validate delivered behavior with proportionate checks and independe
 
 # Validate
 
-Continue the Validation phase of [the shared development flow](../spec/references/development-phases.md).
+Continue the Validation phase of [the shared development flow](../plan/references/development-phases.md).
 Recover the current candidate, acceptance criteria and applicable evidence.
 Run the repository's checks and any diagnostics selected for concrete questions.
 Record actual outcomes and gaps in the existing plan or handoff.

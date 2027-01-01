@@ -26,7 +26,7 @@ method for any technology the installed dependency supports.
 
 ## Use the upstream workflow
 
-Read [REA application research](../spec/references/upstream-tools.md#rea-application-research)
+Read [REA application research](../plan/references/upstream-tools.md#rea-application-research)
 for selected-capability preparation, ownership and portable results. Resolve
 `reverse-engineer-anything` instructions matching the actual package/server and
 relevant guides, then follow actual MCP schemas or public CLI help. Reuse usable capabilities;
@@ -62,6 +62,6 @@ For each material opportunity, explain user value, project fit or exploratory
 assumptions, required adaptation and a concrete acceptance example. Link its
 supporting Evidence or identify the inference. Findings remain advisory; Main
 decides material follow-up and dispositions. Hand selected ideas and their evidence
-to [architecture-design](../architecture-design/SKILL.md) or [spec](../spec/SKILL.md)
+to [architecture-design](../architecture-design/SKILL.md) or [plan](../plan/SKILL.md)
 within the existing scope.
 Continue to implementation when requested.

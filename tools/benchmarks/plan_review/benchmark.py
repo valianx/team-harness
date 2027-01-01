@@ -18,7 +18,11 @@ import time
 
 
 ROOT = Path(__file__).resolve().parent
-SOURCE_PATHS = ("skills/plan-review/SKILL.md", "skills/spec/references/development-phases.md")
+SOURCE_PATHS = ("skills/plan-review/SKILL.md",)
+DEVELOPMENT_GUIDES = (
+    "skills/plan/references/development-phases.md",
+    "skills/spec/references/development-phases.md",  # Historical immutable baselines.
+)
 MATERIAL = {"functional", "security", "structural"}
 NON_TOOL_ITEMS = {"agent_message", "reasoning", "error"}
 DIAGNOSTIC_LIMIT = 8
@@ -160,7 +164,11 @@ def snapshot(repo, ref):
     guide = "references/plan-reviewer.md"
     if not git("ls-tree", "--name-only", commit, "--", guide):
         guide = "agents/plan-reviewer.md"  # Historical baselines before v4.2.
-    files = {path: git("show", f"{commit}:{path}") for path in (guide, *SOURCE_PATHS)}
+    development = next((path for path in DEVELOPMENT_GUIDES
+                        if git("ls-tree", "--name-only", commit, "--", path)), None)
+    if development is None:
+        raise ValueError("Revision has no shared development guidance")
+    files = {path: git("show", f"{commit}:{path}") for path in (guide, *SOURCE_PATHS, development)}
     return {"repository": str(Path(repo).resolve()), "commit": commit, "tree": tree,
             "source_sha256": digest(files), "file_sha256": {p: hashlib.sha256(t.encode()).hexdigest() for p, t in files.items()}, "files": files}
 
@@ -527,7 +535,7 @@ def prepare(args):
     if any(case not in cases for case in chosen):
         raise ValueError("Unknown case ID")
     runtimes, flows = args.runtimes.split(","), args.flows.split(",")
-    if not set(runtimes) <= {"codex", "claude"} or not set(flows) <= {"spec", "pipeline"}:
+    if not set(runtimes) <= {"codex", "claude"} or not set(flows) <= {"plan", "spec", "pipeline"}:
         raise ValueError("Unsupported runtime or flow")
     workers = getattr(args, "workers", 1)
     if workers not in {1, 2}:
@@ -766,7 +774,7 @@ def main():
     prep.add_argument("--cases-file", type=Path, default=ROOT / "cases.json")
     prep.add_argument("--cases", default="all")
     prep.add_argument("--runtimes", default="codex")
-    prep.add_argument("--flows", default="spec")
+    prep.add_argument("--flows", default="plan", help="plan, or historical spec/pipeline labels")
     prep.add_argument("--repetitions", type=int, default=2)
     prep.add_argument("--seed", type=int, default=691)
     prep.add_argument("--timeout", type=int, default=180)

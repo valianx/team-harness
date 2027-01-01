@@ -11,11 +11,15 @@ using the active host and the [read fallback](../../references/_shared/gh-fallba
 If the issue cannot be fetched, use its supplied description or ask for the
 issue body. Text descriptions need no GitHub access.
 
-Use [spec](../spec/SKILL.md) to capture acceptance criteria, dependencies and
-tasks in one workspace plan. Label work that can proceed independently and
+Reuse the existing [workspace](../workspace/SKILL.md) plan or Page and any
+available findings. The [plan template](assets/plan.md)
+is optional. Record acceptance criteria, dependencies, decisions and tasks.
+For database or frontend work, link the applicable [sketch](../sketch/SKILL.md).
+Label tasks and checks by repository when needed. Identify independent work and
 preserve material scope decisions. Create GitHub issues for tasks only when
 that external action is authorized.
 
 A planning-only request ends with the plan. For `plan-and-execute` or an
 explicit request to also implement, continue directly from the plan through
-implementation, applicable validation and the authorized delivery.
+[implementation](../implement/SKILL.md), applicable validation and the
+authorized delivery using the [development guide](references/development-phases.md).

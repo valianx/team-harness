@@ -80,7 +80,7 @@ Match provider names as complete words in the requested target, never as
 substrings: `team` and `team-harness` do not select `tea`. TH-only options apply
 only to a separately requested TH operation.
 
-For an explicit `rea` target, follow [REA application research](../spec/references/upstream-tools.md#rea-application-research)
+For an explicit `rea` target, follow [REA application research](../plan/references/upstream-tools.md#rea-application-research)
 for the active client and return from this provider-only route. REA is separate
 from quality selection and is never prepared by unrelated setup or update.
 
@@ -90,7 +90,7 @@ remains ambiguous, ask which owner is intended before installing or updating.
 An explicit `sentry find-bugs` or `getsentry/skills` selects the provider route;
 TH's OpenCode entry is `th-find-bugs`.
 
-Read [the shared upstream-tool integration reference](../spec/references/upstream-tools.md)
+Read [the shared upstream-tool integration reference](../plan/references/upstream-tools.md)
 when the operator names Superpowers, TEA, or a quality capability. For an explicit
 request, use the official Superpowers plugin lifecycle, BMAD TEA module
 lifecycle, or the selected quality provider's owner route. Preserve
@@ -102,7 +102,7 @@ limitation or observed stale activation.
 
 `quality`/`quality-tools` is a selector, not an install-all command. Ask for the applicable
 objective and stack before preparing one capability. Read
-the [shared upstream-tool reference](../spec/references/upstream-tools.md), then:
+the [shared upstream-tool reference](../plan/references/upstream-tools.md), then:
 
 1. Reuse a healthy project-managed executable or native skill on the active OpenCode host.
 2. For missing/unusable selected tools, use the official route: Semgrep CE via Brew/Python/uv/

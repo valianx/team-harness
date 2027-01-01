@@ -9,7 +9,8 @@ old gates or rebuilding a journal.
 Reuse the original workspace and compare its plan and handoff with Git.
 Reference existing project requirements when relevant. Keep independently
 installed tools and their files intact. If work remains, continue with
-`implement` or use `spec` to record an unresolved decision. To inspect a
+`implement` or use `plan` to sequence agreed tasks. The user can explicitly
+choose `analyze` to investigate unresolved questions. To inspect a
 handoff without taking action, use `resume-session`.
 
 ## Historical tools

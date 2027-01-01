@@ -1,9 +1,8 @@
 # Team Harness — Shared Development Workflows
 
 Team Harness contributes a shared way of working to **Claude Code**, **Codex**,
-**OpenCode** and **Pi** through four visible phases: Spec, Implementation, Validation
-and Publication. The native general agent coordinates the work, while the
-selected skills provide the methods and evidence for each phase.
+**OpenCode** and **Pi**. The native general agent uses skills to analyze a request,
+plan useful tasks, implement changes, validate results and prepare publication.
 
 TH's role is workflow guidance. The native harness owns agent execution,
 permissions, sandboxing, approvals, and session controls. TH uses those
@@ -14,7 +13,8 @@ The current general agent selects and reads the relevant skill:
 
 | Need | Workflow |
 | --- | --- |
-| Development with written intent and tasks | [`spec`](skills/spec/SKILL.md) |
+| Explicitly request analysis of scope, contracts and evidence | [`analyze`](skills/analyze/SKILL.md) |
+| Break agreed scope into tasks | [`plan`](skills/plan/SKILL.md) |
 | Propose a functional and technical solution | [`architecture-design`](skills/architecture-design/SKILL.md) |
 | Inspect a proposed solution before implementation | [`sketch`](skills/sketch/SKILL.md), on demand in any flow |
 | Create or refine product-grounded visual UI with Impeccable | [`ui-design`](skills/ui-design/SKILL.md) |
@@ -31,7 +31,7 @@ The current general agent selects and reads the relevant skill:
 | Prepare or publish a completed change | [`create-pr`](skills/create-pr/SKILL.md) |
 | Keep useful context across tasks, flows and sessions | [`workspace`](skills/workspace/SKILL.md) |
 
-The [development guide](skills/spec/references/development-phases.md) describes
+The [development guide](skills/plan/references/development-phases.md) describes
 how one agent carries work through to the requested result. Load specialist
 guidance only when a task needs it.
 
@@ -52,8 +52,11 @@ both PDFs from the same revision. Explicit deliverables and formats take precede
 Use `architecture-proposal` to write these proposals from agreed decisions.
 `design` remains an explicit compatibility alias for `architecture-design`.
 
-Use `implement` directly for a clear task. Use `spec` to keep one Markdown
-plan with acceptance criteria, decisions and remaining work when that helps.
+Select `analyze` explicitly in chat to inspect evidence, scope and existing
+consumers before proposing a change. The agent does not select it automatically.
+It ends with a brief handoff and leaves implementation for an authorized
+request. Use `implement` directly for a clear task, or `plan` to keep acceptance
+criteria, decisions and remaining work in one Markdown plan when that helps.
 
 Independent specialists contribute findings and recommendations. The coordinator
 judges them against the objective and available evidence, verifies corrections,
@@ -69,9 +72,9 @@ for brief conversations and read-only status requests.
 
 > Team Harness runs under **Claude Code**, **Codex** (POSIX-only beta), **opencode** and **Pi**. See [`docs/lifecycle.md`](./docs/lifecycle.md), the [Codex runtime guide](./docs/codex-runtime.md) and the [Pi runtime guide](./docs/pi-runtime.md).
 
-**Upgrading to 4.0.** Replace `pipeline` with `spec` or `implement`.
+**Upgrading from older workflows.** Explicitly select `analyze` to investigate a request,
+`plan` for a task sequence or `implement` for an agreed change.
 Keep existing project specifications and reference them where useful.
-Team Harness no longer requires OpenSpec or manages project archives.
 See the [migration plan](docs/decisions/direct-development.md).
 
 ---
@@ -111,7 +114,7 @@ codex plugin add team-harness@team-harness
 3. Select the workflow that fits the request in your current thread:
 ```text
 @Team-Harness init explain how this repository is structured
-@Team-Harness spec add an export-to-CSV feature to invoices
+@Team-Harness plan add an export-to-CSV feature to invoices
 @Team-Harness implement fix a missing CSV header
 ```
 
@@ -126,8 +129,10 @@ The same canonical capability catalog is shipped to Claude Code, Codex,
 opencode and Pi. Runtime adapters translate native paths, tools, permissions, and
 delegation without maintaining separate feature lists.
 
-The native general agent selects the current skill. `init` helps frame the task;
-`spec` retains written intent and tasks. `implement` can start directly.
+The native general agent selects the current skill. `init` helps frame the task,
+`plan` sequences agreed work, and the user may explicitly choose `analyze` to
+investigate scope and evidence. The agent does not route requests into `analyze`.
+`implement` can start directly.
 Use `verify` for a local commit and request an independent opinion when needed.
 `verify`, `security` and `review-pr` share a [review method](references/_shared/inline-review-contract.md)
 that compares committed changes, reuses CI evidence and suggests focused checks.
@@ -260,7 +265,7 @@ Alternatively, type `/th-update` inside opencode. The command instructs the agen
 
 After install, work with your runtime's native general agent. It discovers Team Harness skills and coordinates the workflow you select without replacing its native identity. The entry points in Claude Code are:
 
-- `/th:spec <request>` — develop from written intent, tasks, and independent review
+- `/th:plan <request>` — sequence tasks and acceptance checks
 - `/th:implement <request>` — implement and validate a change
 - `/th:review-pr <PR>` — review an existing pull request
 - `/th:create-pr` — prepare and publish completed work using existing authorization

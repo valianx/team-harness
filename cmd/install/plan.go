@@ -258,7 +258,15 @@ var retiredOpencodeComponents = func() map[string]string {
 		"setup/references/worker-models.md",
 		"setup/scripts/worker-model-profiles.json",
 		"setup/scripts/worker-models.mjs",
+		"spec/SKILL.md",
+		"spec/canonical.md",
+		"spec/assets/plan.md",
+		"spec/references/author-review.md",
+		"spec/references/dependency-maintenance.md",
+		"spec/references/development-phases.md",
 		"spec/references/lifecycle.md",
+		"spec/references/quality-runner.md",
+		"spec/references/upstream-tools.md",
 	} {
 		retired["skill-"+replacer.Replace(rel)] = "skills/" + rel
 	}
@@ -267,6 +275,7 @@ var retiredOpencodeComponents = func() map[string]string {
 		"_shared/orchestrator-state.md",
 		"_shared/plan-consolidation.md",
 		"ref-direct-modes.md",
+		"ref-intake-flows.md",
 		"ref-pipeline.md",
 	} {
 		retired["reference-"+strings.TrimPrefix(replacer.Replace(rel), "-")] = "th-references/agents/" + rel

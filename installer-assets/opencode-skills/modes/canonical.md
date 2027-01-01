@@ -15,6 +15,7 @@ text. Keep mode names and invocations exact.
 
 | Mode | Purpose | Availability |
 |---|---|---|
+| `analyze` | Examine scope, evidence and contract reuse on explicit user invocation only. | Claude Code + opencode + Codex + Pi |
 | `apply-review` | Apply PR review feedback using the conservative author-side workflow. | Claude Code + opencode + Codex |
 | `architecture-design` | Design a solution and write full low-level and concise team proposals by default. | Claude Code + opencode + Codex + Pi |
 | `architecture-proposal` | Write full low-level and concise team proposals from agreed decisions. | Claude Code + opencode + Codex + Pi |
@@ -40,7 +41,7 @@ text. Keep mode names and invocations exact.
 | `gcp-infra` | Inspect, plan and carry out authorized GCP changes. | Claude Code + opencode + Codex |
 | `hookify` | Report recurring friction and workflow or native-runtime improvements. | Claude Code + opencode + Codex |
 | `implement` | Implement directly and continue to applicable validation. | Claude Code + opencode + Codex |
-| `init` | Discover the available workflows and begin intake. | Claude Code + opencode + Codex |
+| `init` | Discover the available workflows. | Claude Code + opencode + Codex |
 | `inline` | Declare, exit, or query the operator-controlled inline posture. | Claude Code + opencode + Codex |
 | `interactive-presentation` | Create or improve web presentations for live meetings. | Claude Code + opencode + Codex |
 | `issue` | Fetch a GitHub issue and route its requested work. | Claude Code + opencode + Codex |
@@ -70,7 +71,6 @@ text. Keep mode names and invocations exact.
 | `security` | Audit a target against OWASP, CWE, and ASVS. | Claude Code + opencode + Codex |
 | `setup` | Configure Team Harness integrations and operator preferences. | Claude Code + opencode + Codex |
 | `sketch` | Present a model before DB changes and a wireframe before frontend work; other previews on demand. | Claude Code + opencode + Codex |
-| `spec` | Plan bounded work in Markdown and continue to the requested endpoint. | Claude Code + opencode + Codex |
 | `spike` | Prototype quickly to test a technical hypothesis. | Claude Code + opencode + Codex |
 | `test` | Design and run tests for a feature or component. | Claude Code + opencode + Codex |
 | `test-cross-browser` | Run a suite across browser engines and branded channels. | Claude Code + opencode + Codex |

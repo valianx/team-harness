@@ -1,4 +1,4 @@
-# Retire Pipeline and OpenSpec from Team Harness
+# Direct development with native agents
 
 Maintainers can use this plan to move all four clients to one principal agent while preserving independent review and verifiable delivery.
 
@@ -17,7 +17,7 @@ For development in this repository, finish with a PR unless the operator request
 
 1. Inventory the 3.60.6 baseline at `887f1202`. Identify live consumers of helpers, generated projections, specialist roles and existing product requirements. Keep consumer-owned files and unrelated installations intact.
 2. Move shared code to its surviving owners before retiring the Pipeline entry point, exclusive roles, state transitions and obsolete tests. Prove that identity checks, bounded commands, review scope and independent review still work.
-3. Make spec a Markdown planning skill. Remove required OpenSpec provisioning, validation and archiving from setup, development and delivery. Preserve applicable product requirements in maintained documentation and tests. Leave external projects' specifications alone.
+3. Keep useful task planning in `plan` and offer `analyze` only when explicitly selected by the user. Retire the separate specification workflow and its provisioning, validation and archive machinery. Preserve applicable product requirements in maintained documentation and tests. Leave external projects' specifications alone.
 4. Align setup, resume, contribution guides and generated packages. Check independent installation and update paths for Claude Code, Codex, OpenCode and Pi. Verify stale managed assets disappear without deleting user assets.
 5. Replace the five PR review roles with a [single review guide](../../skills/review-pr/references/checks.md). Retain the frozen snapshot, explicit focuses, acceptance checks, optional external evidence, challenge of blockers and approval-bound publication. Prove review works with no specialist installed. A same-agent check cannot count as an independent opinion.
 6. Compare a small fix, a feature with a saved plan and a sensitive change with independent local review. Check for missing requirements, duplicate work, publication without authorization and retries without progress. Run the maintained suite and inspect the generated diff before opening the PR.

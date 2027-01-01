@@ -155,16 +155,16 @@ func TestApplyPlan_Idempotent(t *testing.T) {
 	_ = dataDir
 }
 
-func TestApplyPlan_PreservesProjectOwnedOpenSpecIntegration(t *testing.T) {
+func TestApplyPlan_PreservesProjectOwnedWorkflow(t *testing.T) {
 	_, cleanup := ledgerTestEnv(t)
 	defer cleanup()
 
 	configRoot := t.TempDir()
-	external := filepath.Join(configRoot, "skills", "openspec-propose", "SKILL.md")
+	external := filepath.Join(configRoot, "skills", "company-workflow", "SKILL.md")
 	if err := os.MkdirAll(filepath.Dir(external), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	const externalBytes = "metadata:\n  author: openspec\n  generatedBy: 1.9.0\n"
+	const externalBytes = "metadata:\n  author: company\n  version: 1.0.0\n"
 	if err := os.WriteFile(external, []byte(externalBytes), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -181,10 +181,10 @@ func TestApplyPlan_PreservesProjectOwnedOpenSpecIntegration(t *testing.T) {
 	}
 	got, err := os.ReadFile(external)
 	if err != nil {
-		t.Fatalf("OpenSpec integration was removed: %v", err)
+		t.Fatalf("project workflow was removed: %v", err)
 	}
 	if string(got) != externalBytes {
-		t.Fatalf("OpenSpec integration was modified: %q", got)
+		t.Fatalf("project workflow was modified: %q", got)
 	}
 }
 

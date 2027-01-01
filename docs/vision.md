@@ -29,9 +29,9 @@ Everything below describes that end-state and the path to it. The single line th
 The foundation already exists. Team-harness is built around one idea — a developer working alongside agents as a member of the team — and that idea is encoded in concrete mechanisms, not slogans. The same mechanisms that make one developer's work legible are what let it flow into the wider human team, so the two levels are built on the same foundation rather than two separate systems.
 
 - **Keep durable intent when useful.** Record constraints, acceptance criteria and decisions in a single Markdown plan.
-- **The developer engages before the system commits.** The Discover phase is patient by default — it waits for an explicit advance signal rather than racing ahead and planning the wrong thing. The developer and the system think through the problem together first.
+- **Clarify the objective before dependent work.** Examine the request, evidence and existing consumers. Ask about material gaps and keep analysis-only requests at analysis. The user explicitly chooses the `analyze` skill when desired.
 - **Scale planning to the work.** A clear task can begin directly with implementation.
-- **Spec co-authoring runs in both directions.** The developer can seed the intent, an approach, the gotchas they already know. The architect treats that as a strong prior, not a mandate — and when the seeded approach is deficient, it dissents explicitly, in writing. Neither party is assumed right by default. Disagreement is surfaced and resolved.
+- **Evaluate proposed approaches against evidence.** The developer can supply intent, an approach and known constraints. The current agent checks that proposal against the code and contracts, explains concrete contradictions and resolves material decisions before dependent work.
 - **Keep decisions connected to the objective.** The principal uses the agreed scope and asks for unresolved material decisions.
 
 This is the trusted foundation. The destination is reached by deepening it — extending each developer's reach without moving them off-center, and letting that amplification compound across the team.

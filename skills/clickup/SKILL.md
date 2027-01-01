@@ -11,6 +11,12 @@ Sub-commands: `setup`, `tasks`, `task <id>`, `create`, `update`
 
 Analyze the input: $ARGUMENTS
 
+For conversational task requests, use the configured native connector and the
+requested operation. Read/list requests remain read-only. Resolve an unambiguous
+task ID or ask about ambiguous matches. Reuse existing authorization for requested
+updates or messages. Status names come from the selected workspace. A task can
+supply objective and context; fetching it does not start development by itself.
+
 ---
 
 ## Voice

@@ -105,7 +105,9 @@ Run `$team-harness:modes` for the catalog, or use Codex's skill picker.
 
 ## Native models and optional review
 
-Run `spec`, `implement`, and `review-pr` in the current conversation. For an
+Run `plan`, `implement`, and `review-pr` in the current conversation. The user can
+explicitly choose `analyze` for a lightweight investigation. The agent does not
+select it automatically. For an
 independent local review with `verify`, use a separate native read-only
 assignment when available. Pass the pinned commit, the relevant questions and
 the [review guidance](../references/_shared/inline-review-contract.md). Respect the

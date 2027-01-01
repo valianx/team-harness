@@ -42,7 +42,7 @@ Match provider names as complete words in the requested target, never as
 substrings: `team` and `team-harness` do not select `tea`. TH-only options apply
 only to a separately requested TH operation.
 
-For an explicit `rea` target, follow [REA application research](../spec/references/upstream-tools.md#rea-application-research)
+For an explicit `rea` target, follow [REA application research](../plan/references/upstream-tools.md#rea-application-research)
 for the active client and return from this provider-only route. REA is separate
 from quality selection and is never prepared by unrelated setup or update.
 
@@ -52,7 +52,7 @@ remains ambiguous, ask which owner is intended before installing or updating.
 An explicit `sentry find-bugs` or `getsentry/skills` selects the provider route;
 TH's OpenCode entry is `th-find-bugs`.
 
-Read [the shared upstream-tool integration reference](../spec/references/upstream-tools.md)
+Read [the shared upstream-tool integration reference](../plan/references/upstream-tools.md)
 when the operator names Superpowers, TEA, or a quality capability. When one is explicitly requested, use its official
 mechanism under native permissions:
 

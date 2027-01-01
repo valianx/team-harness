@@ -1,0 +1,4 @@
+interface:
+  display_name: "Team Harness Analyze"
+  short_description: "Team Harness Analyze workflow"
+  default_prompt: "Use $team-harness:analyze for this request."

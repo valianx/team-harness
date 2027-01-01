@@ -9,7 +9,7 @@ TH supplies shared development workflows for Claude Code, Codex, OpenCode and Pi
 Use the host's native execution, permissions, sandboxing, approvals and session
 controls. The current chat owns execution and review. Load specialist guidance on demand.
 
-Use `implement` for direct changes and `spec` for a Markdown plan when useful.
+Use `implement` for direct changes and `plan` for a Markdown plan when useful.
 Use `review-pr` for existing PRs and `create-pr` for preparation and publication.
 For development in this repository, finish with a PR when authorized unless
 the operator chooses another endpoint. Read the selected skill and reuse

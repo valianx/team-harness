@@ -67,7 +67,7 @@ Do not run reload after an updater failure or `installed ahead`.
 
 After `already current` or `updated`, validate the resulting installation at the
 selected opencode config root and load its
-`skills/spec/references/dependency-maintenance.md`. Execute that selected-dependency
+`skills/plan/references/dependency-maintenance.md`. Execute that selected-dependency
 pass before the final report, including when TH itself needed no writes. Use the
 installed reference rather than stale command instructions; do not rerun the TH
 updater or substitute a different config root. If the reference cannot be loaded

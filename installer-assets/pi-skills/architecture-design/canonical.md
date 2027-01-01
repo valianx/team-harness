@@ -32,4 +32,4 @@ specialist evidence.
 Reuse the current intent and record material design changes in the existing
 plan. Use [sketch](../sketch/SKILL.md) for affected data models and wireframes.
 End design-only work with the proposal and open decisions. Continue authorized
-implementation using the [shared development guidance](../spec/references/development-phases.md).
+implementation using the [shared development guidance](../plan/references/development-phases.md).

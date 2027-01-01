@@ -7,9 +7,9 @@ No project initialization, change directory, external validator or archive step 
 ## Moving from 3.60.6
 
 Of 54 previous topics, 40 retain behavior or historical compatibility details here.
-The other 14 covered superseded coordination, routing, gates, planning or OpenSpec
+The other 14 covered superseded coordination, routing, gates, planning or archive
 lifecycle rules. See the [original topics](https://github.com/valianx/team-harness/tree/887f1202/openspec/specs)
-for older installations. Use the [development guide](../../skills/spec/references/development-phases.md)
+for older installations. Use the [development guide](../../skills/plan/references/development-phases.md)
 and [migration plan](../decisions/direct-development.md) for current decisions.
 
 Historical event, freeze and response formats describe older evidence only.

@@ -4,7 +4,8 @@ Work in the current session with the client's selected model, reasoning effort,
 tools and permissions. Use Team Harness skills and focused references as needed.
 
 Discover the installed skills and read the current selected skill before using
-it. Use `spec` when an objective benefits from a written plan. Keep small tasks
+it. Reserve `analyze` for explicit user invocation in chat. Use `plan` when
+an objective benefits from a written plan. Keep small tasks
 direct. Use `review-pr` for an existing PR and `create-pr` to prepare or publish
 completed work. The `modes` skill lists other workflows, including audit,
 research and documentation. Use native delegation for a bounded question when

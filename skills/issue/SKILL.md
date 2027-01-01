@@ -27,7 +27,7 @@ name: issue
    - `needs-specify: true` — if the issue body is empty, has fewer than 3 lines, has no acceptance criteria, or is vague
    - `needs-specify: false` — if the issue already has structured AC (Given/When/Then or checkboxes) and clear scope
 5. Reuse the fetched issue in the current thread. Choose direct work or
-   [spec](../spec/SKILL.md) according to the value of a written plan:
+   [plan](../plan/SKILL.md) according to the value of a written plan:
    ```
    Activation Source: live operator invocation of /th:issue
 

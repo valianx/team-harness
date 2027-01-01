@@ -75,10 +75,10 @@ def make_study(root, seed=42):
     fixture_hash = hashlib.sha256(json.dumps(cases, sort_keys=True, ensure_ascii=False,
                                             separators=(",", ":")).encode()).hexdigest()
     trials = [{"trial_id": tid, "pair_id": pair, "variant": variant, "runtime": "codex",
-               "flow": "spec", "case_id": case, "command": ["never-call-this-client"]}
+               "flow": "plan", "case_id": case, "command": ["never-call-this-client"]}
               for tid, pair, variant, case in [("a1", 1, "A", "defect"), ("b1", 1, "B", "defect"),
                                               ("a2", 2, "A", "control"), ("b2", 2, "B", "control")]]
-    manifest = {"benchmark_version": 2, "flows": ["spec"], "case_ids": ["defect", "control"],
+    manifest = {"benchmark_version": 2, "flows": ["plan"], "case_ids": ["defect", "control"],
                 "runtime_configs": {"codex": {"binary": "never-call-this-client", "model": "fixture", "effort": "high"}},
                 "workers": 1, "runner_sha256": "a" * 64, "protocol_sha256": "b" * 64,
                 "fixture_sha256": fixture_hash, "seed": seed, "repetitions": 1, "trials": trials}
@@ -171,7 +171,7 @@ class AnalysisTests(unittest.TestCase):
     def test_pair_differences_and_study_span_match_manual_calculation(self):
         records = []
         for tid, pair, variant, start, latency in [("a1", 1, "A", 100, 10), ("b1", 1, "B", 110, 15), ("a2", 2, "A", 105, 20), ("b2", 2, "B", 130, 10)]:
-            records.append({"trial": {"trial_id": tid, "pair_id": pair, "variant": variant, "flow": "spec", "case_id": "example"}, "result": {"status": "ok", "wall_seconds": latency}, "started": {"started_at_unix": start}, "adjudication": None, "tokens": ANALYSIS.trial_tokens({})})
+            records.append({"trial": {"trial_id": tid, "pair_id": pair, "variant": variant, "flow": "plan", "case_id": "example"}, "result": {"status": "ok", "wall_seconds": latency}, "started": {"started_at_unix": start}, "adjudication": None, "tokens": ANALYSIS.trial_tokens({})})
         paired = ANALYSIS.pair_summary(records)
         self.assertEqual(paired["both_complete"], 2)
         self.assertEqual(paired["latency_B_minus_A_seconds"]["mean"], -2.5)

@@ -448,7 +448,7 @@ await check("persisted transition output rejects relative and symlinked coordina
   });
 });
 
-await check("the CLI also accepts the OpenSpec-style operation plus JSON object", async () => {
+await check("the CLI also accepts an operation plus JSON object", async () => {
   await repository(async (context) => {
     const options = redOptions(context.repo, context.base, context.contractPath);
     delete options.transition;

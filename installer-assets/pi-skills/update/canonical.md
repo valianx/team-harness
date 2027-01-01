@@ -7,7 +7,7 @@ Analyze the input: $ARGUMENTS
 
 ## Upstream provider updates
 
-For a TH update, execute [selected TH dependency maintenance](../spec/references/dependency-maintenance.md)
+For a TH update, execute [selected TH dependency maintenance](../plan/references/dependency-maintenance.md)
 from the validated resulting snapshot as an independent pass before the final report.
 Use the consuming operator’s active project/host selections, not this repository’s
 development dependencies. Keep dependency outcomes separate from native TH update
@@ -29,7 +29,7 @@ Match provider names as complete words in the requested target, never as
 substrings: `team` and `team-harness` do not select `tea`. TH-only options apply
 only to a separately requested TH operation.
 
-For an explicit `rea` target, follow [REA application research](../spec/references/upstream-tools.md#rea-application-research)
+For an explicit `rea` target, follow [REA application research](../plan/references/upstream-tools.md#rea-application-research)
 for the active client and return from this provider-only route. REA is separate
 from quality selection; maintain it during TH update only when already selected.
 
@@ -39,7 +39,7 @@ remains ambiguous, ask which owner is intended before installing or updating.
 An explicit `sentry find-bugs` or `getsentry/skills` selects the provider route;
 TH's OpenCode entry is `th-find-bugs`.
 
-Read [the shared upstream-tool integration reference](../spec/references/upstream-tools.md)
+Read [the shared upstream-tool integration reference](../plan/references/upstream-tools.md)
 when the operator explicitly requests a Superpowers, TEA, or quality-provider
 update. Unselected providers remain untouched. Selected dependencies follow the
 maintenance pass above; explicit provider requests use their official mechanisms
